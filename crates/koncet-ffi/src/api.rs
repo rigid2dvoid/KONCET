@@ -590,6 +590,75 @@ fn parse_run_id(value: &str) -> BridgeResult<RunId> {
     value.parse().map_err(|_| BridgeError::invalid_id("run"))
 }
 
+// ---------------------------------------------------------------------------
+// M1 puzzle turn
+// ---------------------------------------------------------------------------
+//
+// The turn, loadout, result, and diagnosis are nested read models. They cross
+// the bridge as canonical JSON so the Dart layer can render them without a
+// second hand-maintained copy of the schema.
+
+/// Starts (or restarts) the authored M1 turn.
+pub fn puzzle_start_m1() -> BridgeResult<String> {
+    with_app(|app| app.start_m1_puzzle()).and_then(puzzle_json)
+}
+
+/// Returns the current puzzle state.
+pub fn puzzle_get() -> BridgeResult<String> {
+    with_app(|app| app.puzzle_state()).and_then(puzzle_json)
+}
+
+/// Activates an inactive socket (runtime install, memory upgrade, or DB rental).
+pub fn puzzle_install(socket_id: String) -> BridgeResult<String> {
+    with_app(|app| app.puzzle_install(&socket_id)).and_then(puzzle_json)
+}
+
+/// Removes a previously purchased installation.
+pub fn puzzle_uninstall(socket_id: String) -> BridgeResult<String> {
+    with_app(|app| app.puzzle_uninstall(&socket_id)).and_then(puzzle_json)
+}
+
+/// Binds a piece need to a socket, replacing any previous binding for that need.
+pub fn puzzle_bind(piece_id: String, need: String, socket_id: String) -> BridgeResult<String> {
+    with_app(|app| app.puzzle_bind(&piece_id, &need, &socket_id)).and_then(puzzle_json)
+}
+
+/// Removes a piece need binding.
+pub fn puzzle_unbind(piece_id: String, need: String) -> BridgeResult<String> {
+    with_app(|app| app.puzzle_unbind(&piece_id, &need)).and_then(puzzle_json)
+}
+
+/// Clears the loadout and returns to the compose phase.
+pub fn puzzle_reset() -> BridgeResult<String> {
+    with_app(|app| app.puzzle_reset()).and_then(puzzle_json)
+}
+
+/// Validates and resolves the current loadout.
+pub fn puzzle_commit() -> BridgeResult<String> {
+    with_app(|app| app.puzzle_commit()).and_then(puzzle_json)
+}
+
+/// Submits one diagnosis hypothesis.
+pub fn puzzle_submit_diagnosis(hypothesis_id: String) -> BridgeResult<String> {
+    with_app(|app| app.puzzle_submit_diagnosis(&hypothesis_id)).and_then(puzzle_json)
+}
+
+/// Applies a repair and returns to compose with the modified loadout.
+pub fn puzzle_apply_repair(repair_id: String) -> BridgeResult<String> {
+    with_app(|app| app.puzzle_apply_repair(&repair_id)).and_then(puzzle_json)
+}
+
+fn puzzle_json(state: koncet_app::PuzzleState) -> BridgeResult<String> {
+    serde_json::to_string(&state).map_err(|error| {
+        BridgeError::new(
+            "serialize_puzzle",
+            format!("could not serialise the puzzle state: {error}"),
+            "puzzle",
+            false,
+        )
+    })
+}
+
 fn template_from_dto(value: ProjectTemplateDto) -> ProjectTemplate {
     match value {
         ProjectTemplateDto::StaticWeb => ProjectTemplate::StaticWeb,

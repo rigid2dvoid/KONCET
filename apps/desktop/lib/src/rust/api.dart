@@ -9,7 +9,7 @@ import 'frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `existing_info`, `finish_init`, `history_filter`, `log_filter`, `parse_preset`, `parse_project_id`, `parse_run_id`, `parse_scenario_id`, `system_clock`, `template_from_dto`
+// These functions are ignored because they are not marked as `pub`: `existing_info`, `finish_init`, `history_filter`, `log_filter`, `parse_preset`, `parse_project_id`, `parse_run_id`, `parse_scenario_id`, `puzzle_json`, `system_clock`, `template_from_dto`
 
 /// Opens the default XDG database and reconciles interrupted runs.
 ///
@@ -317,3 +317,48 @@ Future<void> quickCheck() => RustLib.instance.api.crateApiQuickCheck();
 
 Future<DiagnosticsDto> getDiagnosticsInfo() =>
     RustLib.instance.api.crateApiGetDiagnosticsInfo();
+
+/// Starts (or restarts) the authored M1 turn.
+Future<String> puzzleStartM1() => RustLib.instance.api.crateApiPuzzleStartM1();
+
+/// Returns the current puzzle state.
+Future<String> puzzleGet() => RustLib.instance.api.crateApiPuzzleGet();
+
+/// Activates an inactive socket (runtime install, memory upgrade, or DB rental).
+Future<String> puzzleInstall({required String socketId}) =>
+    RustLib.instance.api.crateApiPuzzleInstall(socketId: socketId);
+
+/// Removes a previously purchased installation.
+Future<String> puzzleUninstall({required String socketId}) =>
+    RustLib.instance.api.crateApiPuzzleUninstall(socketId: socketId);
+
+/// Binds a piece need to a socket, replacing any previous binding for that need.
+Future<String> puzzleBind({
+  required String pieceId,
+  required String need,
+  required String socketId,
+}) => RustLib.instance.api.crateApiPuzzleBind(
+  pieceId: pieceId,
+  need: need,
+  socketId: socketId,
+);
+
+/// Removes a piece need binding.
+Future<String> puzzleUnbind({required String pieceId, required String need}) =>
+    RustLib.instance.api.crateApiPuzzleUnbind(pieceId: pieceId, need: need);
+
+/// Clears the loadout and returns to the compose phase.
+Future<String> puzzleReset() => RustLib.instance.api.crateApiPuzzleReset();
+
+/// Validates and resolves the current loadout.
+Future<String> puzzleCommit() => RustLib.instance.api.crateApiPuzzleCommit();
+
+/// Submits one diagnosis hypothesis.
+Future<String> puzzleSubmitDiagnosis({required String hypothesisId}) => RustLib
+    .instance
+    .api
+    .crateApiPuzzleSubmitDiagnosis(hypothesisId: hypothesisId);
+
+/// Applies a repair and returns to compose with the modified loadout.
+Future<String> puzzleApplyRepair({required String repairId}) =>
+    RustLib.instance.api.crateApiPuzzleApplyRepair(repairId: repairId);
