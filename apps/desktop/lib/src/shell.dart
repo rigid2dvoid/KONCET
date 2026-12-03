@@ -27,8 +27,9 @@ class AppShell extends ConsumerWidget {
   }
 
   int get _selectedIndex {
-    if (location.startsWith('/runs')) return 1;
-    if (location.startsWith('/settings')) return 2;
+    if (location.startsWith('/puzzle')) return 1;
+    if (location.startsWith('/runs')) return 2;
+    if (location.startsWith('/settings')) return 3;
     return 0;
   }
 
@@ -51,7 +52,7 @@ class AppShell extends ConsumerWidget {
               const SizedBox(width: 14),
               Flexible(
                 child: Text(
-                  'Deployment simulation workbench',
+                  'Systems composition simulator',
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
@@ -94,8 +95,10 @@ class AppShell extends ConsumerWidget {
                   case 0:
                     context.go('/projects');
                   case 1:
-                    context.go('/runs');
+                    context.go('/puzzle');
                   case 2:
+                    context.go('/runs');
+                  case 3:
                     context.go('/settings');
                 }
               },
@@ -104,6 +107,11 @@ class AppShell extends ConsumerWidget {
                   icon: Icon(Icons.folder_outlined),
                   selectedIcon: Icon(Icons.folder),
                   label: Text('Projects'),
+                ),
+                NavigationRailDestination(
+                  icon: Icon(Icons.extension_outlined),
+                  selectedIcon: Icon(Icons.extension),
+                  label: Text('Puzzle'),
                 ),
                 NavigationRailDestination(
                   icon: Icon(Icons.history_outlined),

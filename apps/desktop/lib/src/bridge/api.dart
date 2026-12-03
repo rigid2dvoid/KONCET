@@ -271,4 +271,38 @@ class KoncetApi {
   Future<void> quickCheck() => rust.quickCheck();
 
   Future<DiagnosticsDto> getDiagnosticsInfo() => rust.getDiagnosticsInfo();
+
+  // M1 puzzle turn. These return the canonical JSON state produced by Rust.
+  Future<String> puzzleStartM1() => rust.puzzleStartM1();
+
+  Future<String> puzzleGet() => rust.puzzleGet();
+
+  Future<String> puzzleInstall(String socketId) =>
+      rust.puzzleInstall(socketId: socketId);
+
+  Future<String> puzzleUninstall(String socketId) =>
+      rust.puzzleUninstall(socketId: socketId);
+
+  Future<String> puzzleBind({
+    required String pieceId,
+    required String need,
+    required String socketId,
+  }) => rust.puzzleBind(pieceId: pieceId, need: need, socketId: socketId);
+
+  Future<String> puzzleUnbind({
+    required String pieceId,
+    required String need,
+  }) => rust.puzzleUnbind(pieceId: pieceId, need: need);
+
+  Future<String> puzzleReset() => rust.puzzleReset();
+
+  Future<String> puzzleRecompose() => rust.puzzleRecompose();
+
+  Future<String> puzzleCommit() => rust.puzzleCommit();
+
+  Future<String> puzzleSubmitDiagnosis(String hypothesisId) =>
+      rust.puzzleSubmitDiagnosis(hypothesisId: hypothesisId);
+
+  Future<String> puzzleApplyRepair(String repairId) =>
+      rust.puzzleApplyRepair(repairId: repairId);
 }

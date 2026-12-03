@@ -6,6 +6,7 @@ import 'screens/history_screen.dart';
 import 'screens/new_project_screen.dart';
 import 'screens/project_detail_screen.dart';
 import 'screens/projects_screen.dart';
+import 'screens/puzzle_screen.dart';
 import 'screens/run_workspace_screen.dart';
 import 'screens/scenario_editor_screen.dart';
 import 'screens/settings_screen.dart';
@@ -67,6 +68,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                 scenarioId: state.pathParameters['scenarioId']!,
               ),
             ),
+          ),
+          GoRoute(
+            path: '/puzzle',
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: PuzzleScreen()),
           ),
           GoRoute(
             path: '/runs',
