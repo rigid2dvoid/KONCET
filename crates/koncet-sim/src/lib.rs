@@ -7,8 +7,10 @@
 
 mod engine;
 mod ids;
+mod puzzle;
 mod rng;
 
 pub use engine::{
     SimulationEngine, SimulationInputs, SimulationOutput, SimulationSnapshot, TICK_MS,
 };
+pub use puzzle::allocate;
