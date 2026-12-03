@@ -13,4 +13,4 @@ mod rng;
 pub use engine::{
     SimulationEngine, SimulationInputs, SimulationOutput, SimulationSnapshot, TICK_MS,
 };
-pub use puzzle::allocate;
+pub use puzzle::{allocate, resolve_turn};

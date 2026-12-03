@@ -1,88 +1,10 @@
 //! Static allocator tests for the M1 `Shared Fate` turn.
 
-use koncet_domain::{
-    Binding, InstallAction, Loadout, NeedKind, PuzzleTurn, SocketId, ValidationReport,
-};
+mod common;
+
+use common::{bind, build_a, build_b, install_database, install_runtime, turn, FIXTURE};
+use koncet_domain::{InstallAction, Loadout, NeedKind, PuzzleTurn, SocketId, ValidationReport};
 use koncet_sim::allocate;
-
-const FIXTURE: &str = include_str!("../../koncet-domain/tests/fixtures/m1_shared_fate.json");
-
-fn turn() -> PuzzleTurn {
-    serde_json::from_str(FIXTURE).expect("fixture matches the puzzle schema")
-}
-
-fn bind(piece: &str, need: NeedKind, socket: &str) -> Binding {
-    Binding {
-        piece: piece.into(),
-        need,
-        socket: socket.into(),
-    }
-}
-
-fn install_runtime(socket: &str) -> InstallAction {
-    InstallAction::Runtime {
-        socket: socket.into(),
-    }
-}
-
-fn install_memory(socket: &str) -> InstallAction {
-    InstallAction::MemoryUpgrade {
-        socket: socket.into(),
-    }
-}
-
-fn install_database(socket: &str) -> InstallAction {
-    InstallAction::Database {
-        socket: socket.into(),
-    }
-}
-
-fn auth_bindings(runtime: &str, database: &str) -> Vec<Binding> {
-    vec![
-        bind("auth", NeedKind::Runtime, runtime),
-        bind("auth", NeedKind::Port, "port-8080"),
-        bind("auth", NeedKind::Memory, "mem-main"),
-        bind("auth", NeedKind::Database, database),
-    ]
-}
-
-fn catalog_bindings() -> Vec<Binding> {
-    vec![
-        bind("catalog", NeedKind::Runtime, "rt-r1"),
-        bind("catalog", NeedKind::Port, "port-8081"),
-        bind("catalog", NeedKind::Memory, "mem-main"),
-        bind("catalog", NeedKind::Database, "db-shared"),
-    ]
-}
-
-fn worker_bindings() -> Vec<Binding> {
-    vec![
-        bind("worker", NeedKind::Runtime, "rt-r1"),
-        bind("worker", NeedKind::Memory, "mem-main"),
-        bind("worker", NeedKind::Database, "db-shared"),
-    ]
-}
-
-fn build_b() -> Loadout {
-    let mut bindings = auth_bindings("rt-r2", "db-dedicated");
-    bindings.extend(catalog_bindings());
-    Loadout {
-        installs: vec![install_runtime("rt-r2"), install_database("db-dedicated")],
-        bindings,
-        ..Loadout::default()
-    }
-}
-
-fn build_a() -> Loadout {
-    let mut bindings = auth_bindings("rt-r2", "db-shared");
-    bindings.extend(catalog_bindings());
-    bindings.extend(worker_bindings());
-    Loadout {
-        installs: vec![install_runtime("rt-r2"), install_memory("mem-main")],
-        bindings,
-        ..Loadout::default()
-    }
-}
 
 fn error_codes(report: &ValidationReport) -> Vec<&str> {
     report.errors().map(|issue| issue.code.as_str()).collect()
