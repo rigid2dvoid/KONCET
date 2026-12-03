@@ -350,6 +350,10 @@ Future<String> puzzleUnbind({required String pieceId, required String need}) =>
 /// Clears the loadout and returns to the compose phase.
 Future<String> puzzleReset() => RustLib.instance.api.crateApiPuzzleReset();
 
+/// Returns to compose while keeping the current loadout.
+Future<String> puzzleRecompose() =>
+    RustLib.instance.api.crateApiPuzzleRecompose();
+
 /// Validates and resolves the current loadout.
 Future<String> puzzleCommit() => RustLib.instance.api.crateApiPuzzleCommit();
 

@@ -633,6 +633,11 @@ pub fn puzzle_reset() -> BridgeResult<String> {
     with_app(|app| app.puzzle_reset()).and_then(puzzle_json)
 }
 
+/// Returns to compose while keeping the current loadout.
+pub fn puzzle_recompose() -> BridgeResult<String> {
+    with_app(|app| app.puzzle_recompose()).and_then(puzzle_json)
+}
+
 /// Validates and resolves the current loadout.
 pub fn puzzle_commit() -> BridgeResult<String> {
     with_app(|app| app.puzzle_commit()).and_then(puzzle_json)

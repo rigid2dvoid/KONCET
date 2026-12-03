@@ -205,6 +205,10 @@ impl PuzzleSession {
         self.enter_compose();
     }
 
+    fn recompose(&mut self) {
+        self.enter_compose();
+    }
+
     fn commit(&mut self) -> AppResult<()> {
         recompute(&mut self.state);
         if !self.state.validation.is_valid() {
@@ -322,6 +326,12 @@ impl App {
     pub fn puzzle_reset(&mut self) -> AppResult<PuzzleState> {
         let session = self.puzzle_session_mut()?;
         session.reset();
+        Ok(session.state.clone())
+    }
+
+    pub fn puzzle_recompose(&mut self) -> AppResult<PuzzleState> {
+        let session = self.puzzle_session_mut()?;
+        session.recompose();
         Ok(session.state.clone())
     }
 

@@ -186,6 +186,22 @@ fn diagnosis_repair_and_retry_improve_the_result() {
 }
 
 #[test]
+fn recompose_keeps_the_loadout_and_clears_the_result() {
+    let temp = TempDir::new("recompose");
+    let mut app = open(&temp);
+    app.start_m1_puzzle().unwrap();
+    build_b(&mut app);
+
+    let resolved = app.puzzle_commit().unwrap();
+    assert_eq!(resolved.phase, PuzzlePhase::Resolved);
+    let recomposed = app.puzzle_recompose().unwrap();
+    assert_eq!(recomposed.phase, PuzzlePhase::Compose);
+    assert_eq!(recomposed.points_spent, 65);
+    assert!(recomposed.result.is_none());
+    assert!(recomposed.diagnosis.is_none());
+}
+
+#[test]
 fn reset_clears_the_loadout() {
     let temp = TempDir::new("reset");
     let mut app = open(&temp);
