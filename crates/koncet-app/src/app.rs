@@ -11,6 +11,7 @@ use koncet_storage::{Database, OpenOptions, StoragePaths};
 
 use crate::clock::{Clock, SystemClock};
 use crate::error::{AppError, AppResult};
+use crate::puzzle::PuzzleSession;
 use crate::session::{RunFrame, RunSession, RunUpdate};
 
 const BUILD_COMMIT: &str = match option_env!("KONCET_BUILD_COMMIT") {
@@ -39,6 +40,7 @@ pub struct App {
     pub(crate) database: Database,
     pub(crate) clock: Arc<dyn Clock>,
     pub(crate) active: Option<RunSession>,
+    pub(crate) puzzle: Option<PuzzleSession>,
     /// Drained output kept until its transaction commits. A failed flush is
     /// retried on the next call instead of losing events.
     pub(crate) pending: Option<RunUpdate>,
@@ -89,6 +91,7 @@ impl App {
             database,
             clock,
             active: None,
+            puzzle: None,
             pending: None,
             reconciled_runs,
             app_version: env!("CARGO_PKG_VERSION").to_string(),

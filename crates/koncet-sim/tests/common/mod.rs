@@ -4,7 +4,7 @@
 
 use koncet_domain::{Binding, InstallAction, Loadout, NeedKind, PuzzleTurn};
 
-pub const FIXTURE: &str = include_str!("../../../koncet-domain/tests/fixtures/m1_shared_fate.json");
+pub const FIXTURE: &str = include_str!("../../../koncet-app/assets/m1_shared_fate.json");
 
 pub fn turn() -> PuzzleTurn {
     serde_json::from_str(FIXTURE).expect("fixture matches the puzzle schema")

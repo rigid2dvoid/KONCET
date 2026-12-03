@@ -153,6 +153,16 @@ impl NeedKind {
             Self::Database => "database",
         }
     }
+
+    pub fn parse(value: &str) -> Option<Self> {
+        match value {
+            "runtime" => Some(Self::Runtime),
+            "port" => Some(Self::Port),
+            "memory" => Some(Self::Memory),
+            "database" => Some(Self::Database),
+            _ => None,
+        }
+    }
 }
 
 /// Whether a piece requires a database at all.

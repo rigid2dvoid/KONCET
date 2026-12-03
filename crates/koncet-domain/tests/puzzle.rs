@@ -2,7 +2,7 @@
 
 use koncet_domain::{BasisPoints, PuzzleTurn};
 
-const FIXTURE: &str = include_str!("fixtures/m1_shared_fate.json");
+const FIXTURE: &str = include_str!("../../koncet-app/assets/m1_shared_fate.json");
 
 fn fixture_value() -> serde_json::Value {
     serde_json::from_str(FIXTURE).expect("fixture is valid JSON")
