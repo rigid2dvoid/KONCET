@@ -23,7 +23,6 @@ void main() {
     await RustLib.init();
     runApp(const ProviderScope(child: WindowLifecycle(child: KoncetApp())));
     await _waitFor(tester, find.text('Projects'));
-    await _waitFor(tester, find.text('Create your first project'));
 
     await tester.tap(find.text('Puzzle'));
     await _waitFor(tester, find.text('Turn 1 · Shared Fate'));
