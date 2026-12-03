@@ -1,0 +1,126 @@
+{
+  "schema_version": 2,
+  "seed": "6641770497",
+  "turn": {
+    "index": 1,
+    "title": "Shared Fate",
+    "resolve_seconds": 120
+  },
+  "point_allowance": 80,
+  "pieces": [
+    {
+      "id": "auth",
+      "name": "Auth Service",
+      "weight": 90,
+      "needs": {
+        "runtime": "R2",
+        "port": 8080,
+        "memory_mb": 384,
+        "database": "required"
+      }
+    },
+    {
+      "id": "catalog",
+      "name": "Catalog",
+      "weight": 70,
+      "needs": {
+        "runtime": "R1",
+        "port": 8081,
+        "memory_mb": 256,
+        "database": "required"
+      }
+    },
+    {
+      "id": "worker",
+      "name": "Batch Worker",
+      "weight": 10,
+      "needs": {
+        "runtime": "R1",
+        "port": null,
+        "memory_mb": 512,
+        "database": "required"
+      }
+    }
+  ],
+  "sockets": {
+    "runtime": [
+      {
+        "id": "rt-r1",
+        "version": "R1",
+        "capacity": 2,
+        "active": true,
+        "install_points": 0
+      },
+      {
+        "id": "rt-r2",
+        "version": "R2",
+        "capacity": 1,
+        "active": false,
+        "install_points": 15
+      }
+    ],
+    "ports": [
+      {
+        "id": "port-8080",
+        "port": 8080
+      },
+      {
+        "id": "port-8081",
+        "port": 8081
+      }
+    ],
+    "memory": [
+      {
+        "id": "mem-main",
+        "capacity_mb": 1024,
+        "upgrade": {
+          "mb": 256,
+          "points": 20,
+          "max": 1
+        }
+      }
+    ],
+    "database": [
+      {
+        "id": "db-shared",
+        "mode": "shared",
+        "capacity": 3,
+        "active": true,
+        "points": 0
+      },
+      {
+        "id": "db-dedicated",
+        "mode": "dedicated",
+        "capacity": 1,
+        "active": false,
+        "points": 25
+      }
+    ]
+  },
+  "point_costs": {
+    "ops_per_128mb": 5
+  },
+  "events": [
+    {
+      "kind": "traffic_surge",
+      "id": "traffic-surge",
+      "target": "catalog",
+      "start_s": 20,
+      "end_s": 50,
+      "offered_percent": 150
+    },
+    {
+      "kind": "db_latency_spike",
+      "id": "db-spike",
+      "target": "db-shared",
+      "start_s": 60,
+      "end_s": 120,
+      "availability_percent": 30
+    }
+  ],
+  "targets": {
+    "uptime": 7500,
+    "flow": 7500,
+    "points_left": 25
+  }
+}
