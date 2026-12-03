@@ -74,3 +74,6 @@ jobs:
 
       - name: Run Linux end-to-end journey
         run: xvfb-run -a -s "-screen 0 1600x1200x24" just e2e
+
+      - name: Run Linux M1 composition loop
+        run: xvfb-run -a -s "-screen 0 1600x1200x24" just puzzle-e2e

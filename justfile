@@ -39,6 +39,10 @@ e2e:
     rm -rf /tmp/koncet-e2e
     cd apps/desktop && XDG_DATA_HOME=/tmp/koncet-e2e flutter test integration_test/app_flow_test.dart -d linux
 
+puzzle-e2e:
+    rm -rf /tmp/koncet-puzzle-e2e /tmp/koncet-puzzle-screenshots
+    cd apps/desktop && XDG_DATA_HOME=/tmp/koncet-puzzle-e2e KONCET_SCREENSHOT_DIR=/tmp/koncet-puzzle-screenshots flutter test integration_test/puzzle_flow_test.dart -d linux
+
 screenshots:
     rm -rf /tmp/koncet-screenshots
     XDG_DATA_HOME=/tmp/koncet-screenshots cargo run -q -p koncet-app --example seed_demo
