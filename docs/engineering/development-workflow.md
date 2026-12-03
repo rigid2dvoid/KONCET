@@ -31,9 +31,10 @@ debug build using the README, `just`, and documented packages only.
 4. `./run.sh` — fetch Dart dependencies and launch the Flutter desktop app.
 5. `./run.sh --install` — build release and install as `~/.local/bin/koncet`.
 6. `just check` — format check, lint, Rust tests, Dart analyse/tests.
-7. `just e2e` — run the Linux integration journey on a display.
-8. `just codegen` — regenerate the committed bridge after changing the FFI surface.
-9. `just build-release` / `just package` — produce and verify release artifacts.
+7. `just e2e` — run the Linux deployment integration journey on a display.
+8. `just puzzle-e2e` — run the M1 composition loop on a display with a fresh local profile.
+9. `just codegen` — regenerate the committed bridge after changing the FFI surface.
+10. `just build-release` / `just package` — produce and verify release artifacts.
 
 The documented toolchain for this tree is in [Toolchain versions](toolchain.md). Generated
 bridge code is committed, so a fresh checkout can build without running codegen.
