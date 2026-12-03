@@ -1,7 +1,7 @@
 # Use Cases and User Journeys
 
-> **Status:** Baseline · **Applies to:** `v0.1.0`  
-> **Last updated:** 2026-11-24  
+> **Status:** Baseline · **Applies to:** `v0.1.0` through `v0.3.0`  
+> **Last updated:** 2026-12-03  
 > **Related:** [PRD](prd.md) · [Screens and flows](../design/screens-and-flows.md) · [Event catalogue](../reference/event-catalog.md)
 
 This document describes the behaviours KONCET must support from the user's point of
@@ -173,6 +173,36 @@ sequenceDiagram
 - Backup and restore/rollback instructions are available in the UI or documentation.
 - No network access occurs during any use case.
 
+## UC-07 — Compose, diagnose, and retry an M1 turn
+
+**Goal:** Practise resource allocation and correlated-failure diagnosis in a deterministic
+turn.
+**Precondition:** The app is open; the **Puzzle** entry is available.
+
+1. The operator opens `Shared Fate` and reads the briefing: pieces, sockets, events, targets,
+   and the 80-point allowance.
+2. The operator composes the trap: install R2 and the memory upgrade, then bind all three
+   pieces to the shared database.
+3. Commit resolves 120 seconds. The result shows 0/3 targets and a database-latency primary
+   reason.
+4. The operator inspects the evidence, selects **Shared database saturation**, and applies the
+   isolation repair.
+5. The operator recomposes: worker offline, memory upgrade removed, auth on the dedicated
+   database.
+6. Commit resolves again to 2/3 targets (uptime 79.7%, flow 76.3%, 65/80 points).
+7. The operator may recompose or restart the turn; M1 does not persist the session across app
+   restarts.
+
+**Acceptance criteria**
+
+- The four conflicts are visible and block commit when they are blocking errors.
+- An offline piece is a valid choice and still counts in weighted uptime/flow.
+- Points are described as a per-turn allowance that resets, not as currency.
+- The evidence is sufficient to identify the shared database without guessing.
+- The canvas and list view produce the same bindings and validation.
+- The result reports 0–3 targets and no star rating.
+- Closing the app discards the current turn; this limitation is visible in the product docs.
+
 ## Coverage map
 
 | Journey | Requirements |
@@ -183,3 +213,4 @@ sequenceDiagram
 | UC-04 | FR-CNT-02..05, FR-OBS-04..05 |
 | UC-05 | FR-HIS-01..02, FR-OBS-06 |
 | UC-06 | FR-SYS-02..07, FR-RUN-06 |
+| UC-07 | M1 C-01..C-10 (PRD §15) |

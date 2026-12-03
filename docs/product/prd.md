@@ -1,7 +1,7 @@
 # KONCET — Product Requirements Document
 
-> **Status:** Baseline · **Applies to:** `v0.1.0`  
-> **Last updated:** 2026-11-24  
+> **Status:** Baseline + `v0.3.0` amendment · **Applies to:** `v0.1.0` through `v0.3.0`  
+> **Last updated:** 2026-12-03  
 > **Related:** [Use cases](use-cases.md) · [Roadmap](roadmap.md) · [Architecture](../architecture/overview.md)
 
 ## 1. Summary
@@ -323,3 +323,72 @@ comes from tests, release QA, and structured feedback.
 | Auto-update | None | Not planned; conflicts with offline principle |
 | Portable project export | Database backup only | `v0.2` |
 | Run replay UI | Read-only history only | `v0.2` |
+
+## 15. `v0.3.0` amendment — composition layer (M1)
+
+This amendment extends the product beyond the single-service deployment workbench without
+replacing it. It is normative for `v0.3.0`.
+
+### 15.1 Problem
+
+The deployment workbench is a linear pipeline. It teaches the release lifecycle, but it does
+not let the user practise the allocation decisions that dominate real systems work: which
+runtime to install, which port to assign, how much memory to reserve, and whether a shared
+database is worth its correlated risk. The product direction is a systems simulator whose
+composition layer makes those decisions visible, reproducible, and diagnosable.
+
+### 15.2 Goals
+
+- G-10: Provide a turn-based composition loop: Briefing → Compose → Validate → Resolve →
+  Diagnose → Result → Repair/Retry.
+- G-11: Make four conflicts first-class: runtime version, port allocation, memory capacity,
+  and database capacity.
+- G-12: Model shared-database failure as correlated, cascading degradation, and dedicated
+  isolation as a real point trade-off.
+- G-13: Use per-turn points and 0–3 engineering targets instead of currency, stars, or
+  meta-progression.
+- G-14: Require diagnosis from evidence, not guessing.
+- G-15: Preserve determinism, the offline boundary, and the "simulator, not game" identity.
+
+### 15.3 Requirements
+
+| ID | Requirement |
+| --- | --- |
+| C-01 | The M1 turn `Shared Fate` contains three app pieces and runtime, port, memory, and database sockets. |
+| C-02 | The composition canvas supports free placement with snap to sockets, and a list view exposes the same bindings. |
+| C-03 | Static validation covers runtime compatibility, single-piece ports, memory capacity, and database capacity. |
+| C-04 | A shared database creates correlated failure; a dedicated database isolates one piece at a point cost. |
+| C-05 | Points are a per-turn allowance that resets; they are never a balance, currency, or permanent progression. |
+| C-06 | The turn reports uptime, flow, and remaining points, with a 0–3 target outcome and no star rating. |
+| C-07 | Resolution is deterministic on the virtual clock and produces events, samples, per-piece metrics, and a primary reason. |
+| C-08 | Diagnosis presents event, log, metric, and observation evidence, a hypothesis choice, and a repair action. |
+| C-09 | M1 state is in-memory; closing the application discards the current turn. SQLite persistence is deferred until the playtest gate. |
+| C-10 | The layer is documented in the README, ADR-0009, architecture notes, glossary, and screen-flow/testing docs in the same release. |
+
+### 15.4 Non-goals for `v0.3.0`
+
+- Campaign generator, multi-turn progression, or seed sharing.
+- Permanent points, unlocks, meta-currency, or roguelite meta-progression.
+- Multiplayer, accounts, cloud sync, or telemetry.
+- Real infrastructure, real containers, or network calls.
+- Replacing the deployment workbench.
+
+### 15.5 Release criteria for `v0.3.0`
+
+- `Shared Fate` can be composed, resolved, diagnosed, repaired, and retried end-to-end.
+- Build A (all three pieces, shared database) yields 0/3 targets; build B (auth isolated,
+  worker offline) yields 2/3 targets with the documented meters.
+- The M1 integration test passes on Linux.
+- README, CHANGELOG, ADR-0009, PRD, roadmap, architecture, glossary, and screenshots describe
+  the shipped behaviour.
+- The in-memory limitation is stated in the README and release notes.
+- `check-version.sh v0.3.0`, codegen check, Rust tests, Dart tests, and the existing e2e gate
+  pass from a clean tree.
+
+### 15.6 Success signals for the M1 gate
+
+- Testers can explain that a shared database causes correlated failure.
+- Testers voluntarily retry after seeing the first result.
+- Testers choose the isolation build after diagnosis.
+- The "place everything" trap is recognised as a trade-off, not as the optimal build.
+- Median time from briefing to first commit is at most three minutes.

@@ -1,7 +1,7 @@
 # KONCET Design System
 
-> **Status:** Baseline · **Applies to:** `v0.1.0`  
-> **Last updated:** 2026-11-24  
+> **Status:** Baseline · **Applies to:** `v0.1.0` through `v0.3.0`  
+> **Last updated:** 2026-12-03  
 > **Related:** [Screens and flows](screens-and-flows.md) · [PRD principles](../product/prd.md#4-product-principles)
 
 ## 1. Brand direction
@@ -233,7 +233,33 @@ can be tested without a database.
 - Shortcuts in `v0.1`: `Ctrl+S` save, `Ctrl+Enter` start/run, `Esc` close overlay. A full
   command palette is deferred.
 
-## 12. Consistency rules (review checklist)
+## 12. Composition canvas (v0.3.0)
+
+The M1 canvas reuses the existing tokens and components rather than introducing a second visual
+language:
+
+| Element | Treatment |
+| --- | --- |
+| Piece card | Surface card, weight badge in the secondary container, drag header, plug chips |
+| Runtime socket | Info tone; version label and capacity |
+| Port socket | Active tone; numbered port and occupancy |
+| Memory socket | Warning tone; capacity bar and optional upgrade |
+| Database socket | Healthy tone for dedicated, warning/info for shared fate; fan-in label |
+| Bound edge | Solid curve; colour by need; danger colour when the piece/socket has a blocking issue |
+| Selected plug | Tonal container and stronger border |
+| Offline piece | Neutral tray chip; weight remains visible |
+
+Interaction rules:
+
+- A plug chip is both draggable and tappable. Tapping selects it; tapping a compatible socket
+  binds it. The list view provides the keyboard-complete alternative.
+- A socket is a drop target; incompatible sockets never highlight.
+- Points are shown as `spent / allowance` plus remaining. Never use coin, wallet, balance, or
+  permanent-score metaphors.
+- Targets are labelled with “target”, not stars. The result shows `2/3 target terpenuhi`.
+- The canvas is presentation-only: moving a piece never changes the simulation.
+
+## 13. Consistency rules (review checklist)
 
 - [ ] Uses design tokens from `koncet_ui`; no hard-coded colours, radii, or spacing in screens.
 - [ ] Status always has icon + label and comes from the canonical mapping.

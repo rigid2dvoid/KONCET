@@ -1,7 +1,7 @@
 # Technology Stack and Selection Rationale
 
-> **Status:** Baseline · **Applies to:** `v0.1.0`  
-> **Last updated:** 2026-11-24  
+> **Status:** Baseline · **Applies to:** `v0.1.0` through `v0.3.0`  
+> **Last updated:** 2026-12-03  
 > **Related:** [Architecture overview](overview.md) · [ADRs](adr/README.md)
 
 KONCET deliberately uses a small stack. The goal is a performant, native-feeling Linux
@@ -15,6 +15,7 @@ constraints around upgrading.
 | --- | --- | --- | --- |
 | Desktop UI | **Flutter + Dart, Material 3** | Productive custom UI, mature Linux desktop support, first-class Material 3, strong animation and testing tools | Qt/C++ (slower iteration), GTK4 (weaker cross-platform path), Tauri/web UI (webview inconsistency), egui (less mature form/accessibility ecosystem) |
 | Core engine | **Rust (stable)** | Predictable performance, strong type system, memory safety, excellent deterministic, I/O-free libraries, good FFI | Pure Dart (less headroom for engine simulation and native packaging), C++ (higher maintenance risk), Go (runtime and FFI packaging overhead) |
+| Composition layer | **Rust domain/sim modules + Flutter canvas** | Reuses the deterministic clock, seed, event, and golden-run discipline; no second runtime | Separate game engine (duplicates the simulation and release process) |
 | UI ↔ core | **`flutter_rust_bridge` v2, in-process** | No network, no sidecar process, typed codegen, async commands and streams, single distributable app | Local HTTP/WebSocket sidecar (adds ports/security/lifecycle), gRPC (heavy), hand-written C ABI (unsafe and costly) |
 | State management | **Riverpod** | Testable dependency injection, async/stream providers, good fit for generated immutable bridge data | Provider (less safety), BLoC (more ceremony), global singletons (untestable) |
 | Navigation | **`go_router`** | Declarative desktop routes, deep-linkable run/project URLs within the app, testable | Navigator 1.0 (harder to structure) |

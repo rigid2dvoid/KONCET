@@ -1,7 +1,7 @@
 # Testing Strategy
 
-> **Status:** Baseline · **Applies to:** `v0.2.0`
-> **Last updated:** 2026-11-24
+> **Status:** Baseline · **Applies to:** `v0.2.0` through `v0.3.0`
+> **Last updated:** 2026-12-03
 > **Related:** [Development workflow](development-workflow.md) · [Simulation engine](../architecture/simulation-engine.md) · [Phase 1 plan](../project/phase-1-plan.md)
 
 ## 1. Principles
@@ -180,7 +180,7 @@ Until CI exists, the same `just` recipes are the local gate; no release is made 
 - No network at runtime; no unexpected writes outside XDG dirs.
 - Keyboard-only main journey; screen-reader smoke test where tooling permits.
 
-## 10. `v0.2.0` implementation status
+## 12. `v0.2.0` implementation status
 
 Implemented and runnable:
 
@@ -208,3 +208,36 @@ Not yet checked in for this release branch:
 - The full Linux distribution matrix, accessibility audit evidence, and offline syscall proof.
 
 These gaps are release gates, not optional polish, and are tracked in the phase-1 plan.
+
+## 13. `v0.3.0` composition tests
+
+The M1 layer adds a vertical test stack:
+
+- **Domain:** strict M1 seed deserialization, invariant validation, unknown-field rejection.
+- **Allocator:** 11 tests covering runtime activation/version, port uniqueness, memory
+  capacity, database capacity, offline pieces, incomplete bindings, and point overspend.
+- **Resolver:** golden A–D builds, determinism, one sample per second, ordered events, and an
+  empty loadout.
+- **Diagnosis:** evidence for build A, no occupied isolation socket for build B, inactive
+  diagnosis for build D, deterministic output, repair rebinding, and unknown repairs.
+- **Application session:** start, build B resolution, invalid loadout, diagnosis → repair →
+  retry, recompose, reset, and binding replacement.
+- **Bridge:** `puzzle_*` endpoints return a parseable canonical state and complete a loop.
+- **Flutter:** model parsing, socket options, canvas drag/drop and snap compatibility, install,
+  and offline tray behavior.
+- **Linux integration:** `integration_test/puzzle_flow_test.dart` runs the full trap → diagnosis
+  → repair → retry loop and writes screenshots `10-14` to `docs/assets/screenshots`.
+
+Run the composition loop directly with:
+
+```bash
+just puzzle-e2e
+```
+
+The recipe uses a dedicated `XDG_DATA_HOME` and screenshot directory so it can run after the
+deployment journey without a stale lock. Because the integration test overwrites the debug
+bundle entrypoint with a test listener, run `flutter build linux --debug` before launching
+`apps/desktop/build/linux/x64/debug/bundle/koncet` manually afterwards.
+
+M1 has no SQLite tests because the session is in-memory; persistence tests become a release
+gate when those tables land.

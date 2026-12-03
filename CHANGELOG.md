@@ -5,7 +5,49 @@ All notable changes to KONCET are documented here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html) with a single product
 version across the monorepo.
 
-## [0.2.0] — Not released
+## [0.3.0] — 2026-12-03
+
+### Added
+
+- Turn-based composition layer (M1) for the deterministic simulator: an authored `Shared Fate`
+  turn with three app pieces, runtime/port/memory/database sockets, a free-form canvas with
+  socket snap, and an accessible list-view fallback.
+- Four conflict classes: runtime version, port allocation, memory capacity, and shared database
+  capacity. The shared database introduces correlated failure and cascading degradation.
+- Deterministic turn resolver on the existing 100 ms virtual clock: scheduled traffic surge and
+  database latency spike, weighted uptime/flow, 120 one-second samples, and a primary reason.
+- Per-turn point allowance (reset each turn, not a currency), three meters (uptime, flow, points),
+  and 0–3 target outcomes without star ratings.
+- Evidence-based diagnosis loop: symptom, event/log/metric evidence, hypotheses, and repair
+  options (`fix-dedicated`, with `fix-memory` as a distractor), plus recompose and retry.
+- FFI surface for the M1 session (`puzzle_*`) and regenerated Dart bindings.
+- Domain/simulation tests (allocator, golden resolver A–D, diagnosis), bridge smoke test, Flutter
+  model/canvas tests, and a full-loop Linux integration test.
+- In-app Puzzle navigation entry, composition canvas, list fallback, and diagnosis panels.
+
+### Changed
+
+- Product version advanced to `0.3.0`.
+- KONCET is presented as a systems simulator with a puzzle lens; the deployment workbench remains
+  available. The composition layer is explicitly not a game economy.
+- README and product/architecture docs describe the M1 composition layer and its limits.
+- Release documentation applies to `v0.3.0`.
+
+### Known limitations
+
+- M1 puzzle state is in-memory: closing the app discards the current turn. SQLite persistence is
+  deferred until after the M1 playtest gate.
+- One curated turn; no campaign generator, multi-turn progression, or seed sharing yet.
+- The composition layer is a vertical slice for evaluation, not a claim of a complete game.
+
+### Documentation
+
+- ADR-0009: turn-based composition layer.
+- README concept, quick start, screenshots, and limitations.
+- PRD amendment, roadmap update, architecture/domain/simulation/data-model notes, glossary, and
+  screen-flow/testing updates.
+
+## [0.2.0] — 2026-11-25
 
 ### Added
 

@@ -1,7 +1,7 @@
 # Desktop Bridge and Runtime Integration
 
-> **Status:** Baseline · **Applies to:** `v0.1.0`  
-> **Last updated:** 2026-11-24  
+> **Status:** Baseline · **Applies to:** `v0.1.0` through `v0.3.0`  
+> **Last updated:** 2026-12-03  
 > **Related:** [Architecture overview](overview.md) · [Simulation engine](simulation-engine.md) · [Data model](data-model.md)
 
 ## 1. Decision
@@ -268,3 +268,37 @@ Implementation notes:
   returned as `internal_error` with a diagnostic id.
 - `run_commands` are persisted atomically with the effects of the command. The finalised run
   detail exposes the command trace for replay-oriented inspection.
+
+## 11. M1 puzzle surface (v0.3.0)
+
+The composition layer is a request/response surface, not a stream. Every mutation returns the
+complete canonical `PuzzleState` as a JSON string:
+
+```text
+puzzle_start_m1() -> JSON
+puzzle_get() -> JSON
+puzzle_install(socket_id) -> JSON
+puzzle_uninstall(socket_id) -> JSON
+puzzle_bind(piece_id, need, socket_id) -> JSON
+puzzle_unbind(piece_id, need) -> JSON
+puzzle_reset() -> JSON
+puzzle_recompose() -> JSON
+puzzle_commit() -> JSON
+puzzle_submit_diagnosis(hypothesis_id) -> JSON
+puzzle_apply_repair(repair_id) -> JSON
+```
+
+The JSON contains the authored turn, loadout, phase, allocation, validation report, result,
+diagnosis, diagnosis outcome, attempt counter, and the M1 retry policy. Nested puzzle models
+use JSON because they are large read models and the M1 boundary is expected to evolve; the Dart
+layer parses one canonical shape.
+
+Rules:
+
+- The Rust session remains the source of truth; Flutter never computes allocation or meters.
+- `puzzle_commit` returns a state with validation issues instead of throwing when the loadout
+  is invalid; the UI stays in Compose.
+- `puzzle_apply_repair` returns to Compose and may leave an overspent loadout; the next commit
+  is blocked until the player recomposes.
+- There is no puzzle stream or ticker. Resolution happens synchronously inside `puzzle_commit`.
+- M1 state is in memory in `koncet-app`; there is no database or persistence contract yet.

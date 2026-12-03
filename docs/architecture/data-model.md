@@ -1,7 +1,7 @@
 # Data and Persistence Model
 
-> **Status:** Baseline · **Applies to:** `v0.1.0`, schema version 1  
-> **Last updated:** 2026-11-24  
+> **Status:** Baseline · **Applies to:** `v0.1.0` through `v0.3.0`, deployment schema version 1  
+> **Last updated:** 2026-12-03  
 > **Related:** [Domain model](domain-model.md) · [Desktop bridge](desktop-bridge.md) · [Security](security.md)
 
 ## 1. Storage principles
@@ -421,3 +421,18 @@ action may run `PRAGMA incremental_vacuum` when free pages exceed a threshold.
 - Backups and DB are user-private files; no encryption is promised in `v0.1` (rely on OS disk
   encryption if needed).
 - Database schema and migration checksums are included in diagnostics, never sensitive data.
+
+## 13. M1 composition state (in-memory)
+
+`v0.3.0` does not add SQLite tables for the composition layer. The M1 `PuzzleSession` lives in
+`koncet-app` memory for the lifetime of the process:
+
+- the authored `PuzzleTurn` is embedded as an asset;
+- the loadout, allocation, result, diagnosis, and repair choice are held in the session;
+- closing the application discards the current turn;
+- canvas coordinates are presentation-only and are not persisted.
+
+Persistence is deferred until the M1 playtest gate passes. When it lands, the expected tables
+are `puzzle_turns`, `puzzle_loadouts`, `puzzle_results`, `puzzle_diagnoses`, and
+`puzzle_repairs`, with the same migration, backup, and retention rules as the deployment
+schema. Until then, no migration or schema-version change is required for `v0.3.0`.

@@ -1,7 +1,7 @@
 # Release and Distribution
 
-> **Status:** Baseline · **Applies to:** `v0.2.0` and later
-> **Last updated:** 2026-11-24
+> **Status:** Baseline · **Applies to:** `v0.3.0` and later
+> **Last updated:** 2026-12-03
 > **Related:** [ADR-0007](../architecture/adr/0007-gpl-3.0-or-later.md) · [ADR-0008](../architecture/adr/0008-github-only-distribution.md) · [Monorepo](monorepo.md)
 
 ## 1. Release model
@@ -61,6 +61,8 @@ All must pass:
 12. Artifact checksums and SBOM generated and verified.
 13. No P0/P1 defects open; security advisories triaged.
 14. Release notes describe user-visible changes, migration notes, and limitations.
+15. For composition releases, the M1 integration loop passes and the README, ADR, PRD,
+    roadmap, architecture, glossary, screenshots, and in-memory limitation are current.
 
 ## 5. Build procedure
 
@@ -93,7 +95,7 @@ Packaging rules:
 - Publish `SHA256SUMS` and include verification commands in the release notes.
 - Prefer GitHub artifact attestations/build provenance for CI-produced assets.
 - A detached GPG signature may be added when a stable maintainer key exists; it is not required
-  for `v0.2.0`. Checksums and GitHub HTTPS are the baseline, with artifact attestations preferred
+  for `v0.3.0`. Checksums and GitHub HTTPS are the baseline, with artifact attestations preferred
   once the release workflow is public.
 - Users are instructed to download only from the official GitHub Releases page.
 - Third-party notices and the GPL source link are mandatory on every release.
@@ -107,6 +109,12 @@ Packaging rules:
 - Call out simulation-fidelity changes and deterministic golden updates.
 - Link to the diff and the exact source tag.
 - Do not promise dates or unsupported platforms.
+
+For `v0.3.0`, lead with the M1 composition layer: the turn loop, the four conflicts, per-turn
+points, the three targets, and evidence-based diagnosis. State explicitly that the deployment
+workbench remains, that M1 is a single curated turn, and that puzzle state is in-memory (it is
+discarded when the app closes). Do not describe `v0.3.0` as a complete game or a stable 1.0
+contract.
 
 ## 8. Upgrade, migration, and rollback
 

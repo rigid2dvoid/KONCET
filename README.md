@@ -6,9 +6,10 @@
 
 **Kit for Operations, Network, Configuration, Environment & Testing**
 
-A local-first deployment simulation workbench for Linux.
+A local-first systems simulator for Linux. Deployments, resources, and resilience decisions —
+offline, deterministic, and observable.
 
-[![Version](https://img.shields.io/badge/version-v0.2.0-00696E?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-v0.3.0-00696E?style=flat-square)](CHANGELOG.md)
 [![Platform](https://img.shields.io/badge/platform-Linux%20x86__64-00696E?style=flat-square)](docs/engineering/toolchain.md)
 [![Licence](https://img.shields.io/badge/licence-GPL--3.0--or--later-8A5A00?style=flat-square)](LICENSE)
 [![Runtime](https://img.shields.io/badge/runtime-offline-1B7F4B?style=flat-square)](docs/architecture/overview.md)
@@ -20,10 +21,20 @@ container → deployment → logs and monitoring — without operating Docker, K
 reverse proxy, a real firewall, or any external service. Everything runs inside one desktop
 application process, on a deterministic virtual clock.
 
-> **Project status: `v0.2.0` release candidate.** The deterministic core, SQLite
-> storage, Flutter↔Rust bridge, and Linux desktop loop are implemented and tested. Local
-> AppImage and `.tar.gz` artifacts are built and verified; publishing is performed from a
-> tagged commit through GitHub Releases.
+`v0.3.0` adds an experimental **turn-based composition layer (M1)**: place app pieces on
+infrastructure sockets, resolve four resource conflicts, then diagnose and repair a cascading
+failure. The deployment workbench remains available; the composition layer is a different lens
+on the same deterministic core.
+
+> **Project status: `v0.3.0` release candidate — M1 composition layer.** The deterministic
+> core, SQLite storage, Flutter↔Rust bridge, and Linux desktop loop remain. M1 adds one curated
+> turn, `Shared Fate`, with a free-form canvas, socket snap, four conflicts, per-turn points,
+> three meters, and an evidence-based diagnosis loop.
+>
+> **This is a simulator, not a game.** Points are a per-turn allowance that resets each turn,
+> not a currency or permanent score. There is no unlock tree, meta-currency, or star rating.
+> M1 puzzle state is currently kept in memory; closing the app discards the turn. SQLite
+> persistence is deferred until the playtest gate passes.
 
 | See | Do |
 | --- | --- |
@@ -47,36 +58,61 @@ the full deployment loop observable, deterministic, and disposable.
 ## See it in action
 
 <p align="center">
-  <img src="docs/assets/screenshots/04-live-server.png" alt="KONCET live run workspace showing the release conveyor, simulated host stack, and resource monitor" width="100%" />
+  <img src="docs/assets/screenshots/10-puzzle-compose.png" alt="KONCET M1 composition canvas with app pieces, runtime and port sockets, memory bank, and shared database" width="100%" />
 </p>
-<p align="center"><em>One operations board for the whole simulated release: build stages, image, container, proxy, health, and resource samples.</em></p>
+<p align="center"><em>The M1 composition canvas: drag app pieces, bind each need to a socket, and see the point cost before committing.</em></p>
 
-| Follow the route | Read the evidence |
+| Resolve and measure | Read the evidence |
 | :---: | :---: |
-| ![KONCET traffic path through browser, proxy, firewall, and service](docs/assets/screenshots/04b-traffic-path.png) <br><sub>Follow requests through the proxy and firewall. A blocked or degraded segment explains itself.</sub> | ![KONCET structured logs with level and source filters](docs/assets/screenshots/05-logs.png) <br><sub>Ordered, structured logs show exactly what changed and why.</sub> |
-| ![KONCET metrics dashboard with CPU, memory, network, and uptime](docs/assets/screenshots/06-metrics.png) <br><sub>CPU, memory, network RX/TX, restarts, and uptime are sampled deterministically.</sub> | ![KONCET run history with healthy, degraded, and failed runs](docs/assets/screenshots/07-run-history.png) <br><sub>Every run keeps its snapshot, command trace, result, and primary reason.</sub> |
+| ![KONCET M1 turn result with uptime, flow, points, and per-piece metrics](docs/assets/screenshots/11-puzzle-result.png) <br><sub>Three meters, 0–3 targets, and a deterministic sample of the whole turn.</sub> | ![KONCET M1 diagnosis with event, log, metric, and observation evidence](docs/assets/screenshots/12-puzzle-diagnosis.png) <br><sub>Diagnosis is evidence-first: event, log, metric, and per-piece observations.</sub> |
+| ![KONCET M1 repair with an over-budget loadout and a blocking conflict](docs/assets/screenshots/13-puzzle-repair.png) <br><sub>Repairs are applied to the loadout; overspending is a visible, blockable decision.</sub> | ![KONCET M1 retry with two of three targets met](docs/assets/screenshots/14-puzzle-retry.png) <br><sub>Retry with isolation: uptime and flow recover, while the point target is the remaining trade-off.</sub> |
 
 All screenshots come from the simulated app. No real Docker daemon, proxy, firewall,
 network listener, or cloud account is involved.
 
-## What you can do
+### Deployment workbench
 
-KONCET is built around the questions you ask during a real deployment:
+The v0.2.0 deployment loop remains available alongside the composition layer:
+
+<p align="center">
+  <img src="docs/assets/screenshots/04-live-server.png" alt="KONCET live deployment run workspace showing the release conveyor, simulated host stack, and resource monitor" width="100%" />
+</p>
+<p align="center"><em>One operations board for the whole simulated release: build stages, image, container, proxy, health, and resource samples.</em></p>
+
+## What you can do
 
 | Question | What KONCET gives you |
 | --- | --- |
-| **What is happening right now?** | A live operations board with the release conveyor, simulated host stack, route, health, and resource monitor. |
-| **Why did it fail?** | Build stage failures, restart exhaustion, firewall denials, proxy mistakes, health failures, and a primary reason with an explanation. |
-| **Can I reproduce it?** | A source snapshot, scenario revision, seed, and recorded command trace. The same inputs replay the same deterministic run. |
-| **What changed between runs?** | Immutable history with run status, result, duration, seed, logs, metrics, and the exact scenario snapshot. |
-| **Can I practise safely?** | Build failures, blocked ports, crash loops, and restarts are first-class presets. Nothing touches a real host. |
-| **Can I move quickly?** | Run at 1×, 2×, 4×, or 8×; pause, resume, restart, probe connectivity, and stop without waiting for real infrastructure. |
-| **Where does my data live?** | A local SQLite database under XDG data, with verified backups, retention, and diagnostics. No accounts, telemetry, or network calls. |
+| **Which app can I afford to lose?** | A weighted composition puzzle: every app has an importance weight, and an offline app still counts against weighted uptime. |
+| **Why did uptime drop?** | Evidence-first diagnosis: event, log, metric, and observation clues, then a hypothesis and a repair. |
+| **Is a shared database worth the risk?** | A shared database is cheap but creates correlated failure. A dedicated database isolates one app at a point cost. |
+| **Can I reproduce it?** | A seed, an authored turn, a loadout, and a deterministic resolver. The same inputs produce the same meters. |
+| **Can I practise safely?** | Everything is simulated; no Docker, network, or host state is touched. |
+| **Where does my data live?** | Deployment data is local SQLite; M1 puzzle state is in memory for now. No accounts, telemetry, or network calls. |
+| **Can I still run a deployment?** | Yes. The v0.2.0 deployment workbench remains: source tree, scenario, build, container, proxy, firewall, logs, metrics. |
 
-<p align="center">
-  <img src="docs/assets/screenshots/02-project-overview.png" alt="KONCET project overview with scenarios, run starter, virtual source, and recent runs" width="100%" />
-</p>
-<p align="center"><em>Authoring stays close to the run: scenarios, the virtual source tree, and the primary Start run action live on one project page.</em></p>
+## Composition layer (M1)
+
+The M1 turn is deliberately small: one authored scenario called `Shared Fate`, three app
+pieces, and a deterministic 120-second resolution.
+
+- **Turn loop:** Briefing → Compose → Validate → Resolve → Diagnose → Result → Repair/Retry.
+- **Canvas:** free placement with snap to sockets. Each plug is a typed need; a socket is a
+  compatible provider. The List view exposes the same bindings without a pointer.
+- **Four conflicts:** runtime version, port allocation, memory capacity, and shared database
+  capacity.
+- **Shared fate:** a shared database couples every dependent app. A latency spike degrades all
+  of them; a dedicated database isolates one app at a cost.
+- **Points, not currency:** 80 points are available on this turn and reset next turn. A repair
+  is an actual point decision, not a permanent balance.
+- **Targets, not stars:** uptime, flow, and remaining points each have a target. M1 deliberately
+  has no 3-of-3 solution.
+- **Diagnosis:** the symptom is visible; the evidence is event, log, metric, and observation.
+  The user chooses a hypothesis and then a repair. Wrong hypotheses are not punished.
+- **Scope:** in-memory session, one curated turn, no campaign generator, multi-turn progression,
+  or seed sharing yet. SQLite persistence is deferred until the playtest gate.
+
+Read the decision record: [ADR-0009: turn-based composition layer](docs/architecture/adr/0009-puzzle-composition-layer.md).
 
 ## How it works
 
@@ -89,8 +125,19 @@ A run follows one deterministic loop:
 4. **Observe** the live board, timeline, logs, metrics, and details panels, then stop and reopen the
    run from history without re-running it.
 
+The composition layer uses the same deterministic core with a different loop:
+
+1. **Brief** the turn: pieces, sockets, events, targets, and the point allowance are known.
+2. **Compose** a loadout on the canvas or in the list view; validate runtime, port, memory, and
+   database constraints as you go.
+3. **Resolve** 120 simulated seconds on the existing 100 ms tick, including the announced
+   traffic surge and database latency spike.
+4. **Diagnose** the result from evidence, choose a repair, and **retry** with a modified loadout.
+
 The engine is local Rust on a virtual clock. Flutter is the instrument panel. SQLite is the only
-persistent store. The source editor never compiles or executes your files.
+persistent store for the deployment workbench. M1 puzzle state lives in the application process
+for now; canvas coordinates are presentation-only and never affect resolution. Neither loop
+compiles or executes your files.
 
 ## Installation
 
@@ -104,7 +151,7 @@ small user-local installer: no `sudo`, package repository, account, or daemon is
 | `install.sh` | One-command user-local install, desktop entry, and uninstall |
 
 Download the latest assets from the project's GitHub Releases page. The examples below use
-`v0.2.0`; substitute the version you downloaded.
+`v0.3.0`; substitute the version you downloaded.
 
 ### Requirements
 
@@ -120,7 +167,7 @@ Download the artifact, `install.sh`, and `SHA256SUMS`, then install into `~/.loc
 
 ```bash
 chmod +x install.sh
-./install.sh KONCET-0.2.0-linux-x86_64.AppImage
+./install.sh KONCET-0.3.0-linux-x86_64.AppImage
 
 # Launch by name from now on:
 koncet
@@ -157,14 +204,14 @@ is still private or has no release yet, the installer stops with an actionable m
 sha256sum -c SHA256SUMS --ignore-missing
 
 # 2. Make it executable and launch it.
-chmod +x KONCET-0.2.0-linux-x86_64.AppImage
-./KONCET-0.2.0-linux-x86_64.AppImage
+chmod +x KONCET-0.3.0-linux-x86_64.AppImage
+./KONCET-0.3.0-linux-x86_64.AppImage
 ```
 
 If FUSE is unavailable on your system:
 
 ```bash
-./KONCET-0.2.0-linux-x86_64.AppImage --appimage-extract-and-run
+./KONCET-0.3.0-linux-x86_64.AppImage --appimage-extract-and-run
 ```
 
 ### Option C — `.tar.gz` fallback
@@ -174,21 +221,22 @@ If FUSE is unavailable on your system:
 sha256sum -c SHA256SUMS --ignore-missing
 
 # 2. Extract and run from the bundle directory.
-tar -xzf KONCET-0.2.0-linux-x86_64.tar.gz
-./KONCET-0.2.0-linux-x86_64/koncet
+tar -xzf KONCET-0.3.0-linux-x86_64.tar.gz
+./KONCET-0.3.0-linux-x86_64/koncet
 ```
 
 Or install the extracted bundle with the same user-local installer:
 
 ```bash
-./install.sh --bundle KONCET-0.2.0-linux-x86_64
+./install.sh --bundle KONCET-0.3.0-linux-x86_64
 koncet
 ```
 
 ### First launch and local data
 
-The first launch creates the local database and opens the Projects screen. KONCET stores all
-state in the XDG data directory:
+The first launch creates the local database and opens the Projects screen. The **Puzzle** item
+in the navigation rail opens the M1 composition turn. Deployment data is written to the XDG data
+directory; the M1 puzzle session is kept in memory for now and is not part of SQLite:
 
 ```text
 ${XDG_DATA_HOME:-$HOME/.local/share}/koncet
@@ -213,7 +261,7 @@ published. Then either:
 ./install.sh --latest
 
 # Or download the new artifact and install it explicitly
-./install.sh KONCET-0.2.0-linux-x86_64.AppImage
+./install.sh KONCET-0.3.0-linux-x86_64.AppImage
 ```
 
 The installer replaces the installed application while keeping local data. SQLite migrations
@@ -243,9 +291,22 @@ AppImage or extracted bundle manually, remove that file/directory instead.
 | AppImage reports a FUSE error | Run it with `--appimage-extract-and-run`, or install FUSE 2 |
 | Startup shows a lock error | Close every KONCET window. Only remove a stale lock from the recovery screen after confirming no other process is running |
 | Window is too large for the desktop | Resize it once; KONCET persists window geometry and enforces a 1024×720 minimum |
+| Puzzle state disappears after closing the app | Expected in M1: the current turn is in memory. SQLite persistence is planned |
 | Database cannot be opened | Use **Copy diagnostics** on the recovery screen and check the data directory permissions |
 
-## Quick start
+## Try the M1 composition turn
+
+1. Open **Puzzle** in the navigation rail.
+2. Start with the trap: install `R2` and the memory upgrade, then bind all three pieces to
+   `db-shared`. Commit.
+3. The result should be **0/3 targets**, with the shared database as the primary reason.
+4. Choose **Shared database saturation**, then apply **Isolate auth on a dedicated database**.
+5. Recompose: take the worker offline and remove the memory upgrade. Commit again.
+6. The retry should reach **2/3 targets** — uptime 79.7%, flow 76.3%, 65/80 points.
+
+The point is the trade-off, not a perfect score. M1 deliberately has no 3-of-3 build.
+
+## Deployment workbench quick start
 
 1. **Create a project** from the Static Web or HTTP Service template.
 2. **Review the virtual source tree** and the generated Happy Path scenario.
@@ -262,6 +323,11 @@ Everything is simulated. The `.koncet.local` endpoint and every port are virtual
 
 | Area | Simulated behaviour |
 | --- | --- |
+| Composition turn (M1) | Authored pieces, runtime/port/memory/database sockets, player bindings |
+| Resource conflicts | Runtime version compatibility, one-piece ports, memory capacity, database fan-in |
+| Points and targets | Per-turn allowance that resets; uptime, flow, and remaining-point targets |
+| Diagnosis | Event, log, metric, and observation evidence; hypotheses; repairs |
+| Shared database | Correlated failure across dependents; dedicated isolation at a point cost |
 | Project management | Projects, virtual source trees, templates, snapshots |
 | Source code | Editing and validation only; nothing is compiled or executed |
 | Build process | Staged, deterministic builds with logs and injected failures |
@@ -281,8 +347,10 @@ Hostnames use the reserved `.koncet.local` suffix and all ports are virtual.
 | --- | --- |
 | Desktop UI | Flutter, Dart, Material 3 |
 | Core engine and persistence | Rust |
+| Composition rules | Rust domain and deterministic simulation modules |
 | UI ↔ core boundary | In-process FFI via `flutter_rust_bridge` |
-| Local database | SQLite (WAL mode) |
+| Local database | SQLite (WAL mode) for the deployment workbench |
+| M1 puzzle state | In-memory application session; SQLite persistence deferred |
 | Target platform | Linux x86_64, glibc 2.35+ |
 | Distribution | GitHub Releases: AppImage (primary) and `.tar.gz` |
 | Licence | GPL-3.0-or-later |
@@ -404,9 +472,18 @@ Ubuntu 22.04 baseline before publishing.
 
 ```bash
 just check            # format, clippy, Rust tests, Dart analyze/tests
-just e2e              # Linux end-to-end journey
+just e2e              # Linux deployment end-to-end journey
+just puzzle-e2e       # Linux M1 composition loop; writes screenshots to /tmp
 just codegen-check    # fail if generated bridge output is stale
 just package          # release artifacts
+```
+
+After any `flutter test integration_test/...`, the debug bundle in
+`apps/desktop/build/linux/x64/debug/bundle` points at a test listener. Rebuild before launching
+it directly:
+
+```bash
+flutter build linux --debug --dart-define=KONCET_INITIAL_ROUTE=/puzzle
 ```
 
 | Command | Purpose |
@@ -421,7 +498,8 @@ just package          # release artifacts
 | `just rust-test` | Run the Rust workspace test suite |
 | `just dart-analyze` | Analyze the Flutter app and design system |
 | `just dart-test` | Run Dart unit/controller/theme tests |
-| `just e2e` | Run the Linux desktop integration journey |
+| `just e2e` | Run the Linux desktop deployment integration journey |
+| `just puzzle-e2e` | Run the M1 composition loop and capture its screenshots |
 | `just screenshots` | Seed demo runs and regenerate the README showcase at 1440×900 |
 | `just run` | Launch the app in development mode |
 | `just version-check` | Verify all manifests agree on `VERSION` |
@@ -436,10 +514,10 @@ KONCET/
 │   ├── linux/             native runner + Rust cdylib build
 │   └── packaging/         AppImage/desktop/icon assets
 ├── crates/                Rust workspace
-│   ├── koncet-domain/     Pure domain model and state machines
-│   ├── koncet-sim/        Deterministic simulation engine
+│   ├── koncet-domain/     Pure domain model, state machines, puzzle types
+│   ├── koncet-sim/        Deterministic engine, turn allocator/resolver/diagnosis
 │   ├── koncet-storage/    SQLite migrations and repositories
-│   ├── koncet-app/        Use cases, orchestration, event fan-out
+│   ├── koncet-app/        Use cases, orchestration, puzzle session, fan-out
 │   └── koncet-ffi/        flutter_rust_bridge API surface
 ├── packages/koncet_ui/    Shared Material 3 design system
 ├── .github/workflows/     Linux CI and tagged release automation
@@ -467,6 +545,7 @@ Start at the [documentation index](docs/README.md).
 | --- | --- |
 | Product and scope | [PRD](docs/product/prd.md) · [Use cases](docs/product/use-cases.md) · [Roadmap](docs/product/roadmap.md) |
 | Engineering | [Architecture](docs/architecture/overview.md) · [Simulation engine](docs/architecture/simulation-engine.md) · [Data model](docs/architecture/data-model.md) |
+| Composition layer | [ADR-0009](docs/architecture/adr/0009-puzzle-composition-layer.md) · [Puzzle schema](docs/reference/puzzle-schema.md) · [Glossary](docs/reference/glossary.md) |
 | Design | [Design system](docs/design/design-system.md) · [Screens and flows](docs/design/screens-and-flows.md) |
 | Delivery | [Monorepo](docs/engineering/monorepo.md) · [Workflow](docs/engineering/development-workflow.md) · [Release](docs/engineering/release-and-distribution.md) |
 | Toolchain | [Verified toolchain versions](docs/engineering/toolchain.md) |

@@ -1,12 +1,12 @@
 # KONCET Documentation
 
-> **Status:** Phase 0 — Baseline for `v0.1.0`  
-> **Last updated:** 2026-11-24
+> **Status:** Implemented through `v0.3.0` (M1 composition layer)  
+> **Last updated:** 2026-12-03
 
 This directory is the source of truth for KONCET's product intent, architecture,
-interaction design, engineering process, and release plan. The application has not
-been implemented yet; these documents are the contract that implementation must
-satisfy.
+interaction design, engineering process, and release plan. The deployment workbench
+is implemented through `v0.2.0`; `v0.3.0` adds the M1 composition layer. These
+documents are the contract that implementation must satisfy.
 
 ## Reading paths
 
@@ -14,6 +14,7 @@ satisfy.
 | --- | --- |
 | Evaluating the product | [PRD](product/prd.md) → [Use cases](product/use-cases.md) → [Roadmap](product/roadmap.md) |
 | Implementing the core | [Architecture overview](architecture/overview.md) → [Simulation engine](architecture/simulation-engine.md) → [Domain model](architecture/domain-model.md) → [Data model](architecture/data-model.md) |
+| Understanding the M1 layer | [ADR-0009](architecture/adr/0009-puzzle-composition-layer.md) → [Architecture overview](architecture/overview.md) → [Screens and flows](design/screens-and-flows.md) |
 | Building the UI | [Design system](design/design-system.md) → [Screens and flows](design/screens-and-flows.md) → [Desktop bridge](architecture/desktop-bridge.md) |
 | Preparing a release | [Monorepo](engineering/monorepo.md) → [Testing](engineering/testing-strategy.md) → [Release and distribution](engineering/release-and-distribution.md) |
 | Contributing | [Development workflow](engineering/development-workflow.md) → [Phase 1 plan](project/phase-1-plan.md) |
@@ -36,11 +37,12 @@ docs/
 | --- | --- |
 | Product | [PRD](product/prd.md) · [Use cases](product/use-cases.md) · [Roadmap](product/roadmap.md) |
 | Architecture | [Overview](architecture/overview.md) · [Stack](architecture/stack.md) · [Simulation engine](architecture/simulation-engine.md) · [Domain model](architecture/domain-model.md) · [Data model](architecture/data-model.md) · [Desktop bridge](architecture/desktop-bridge.md) · [Security](architecture/security.md) · [ADRs](architecture/adr/README.md) |
+| Composition (M1) | [ADR-0009](architecture/adr/0009-puzzle-composition-layer.md) · [Glossary](reference/glossary.md) |
 | Design | [Design system](design/design-system.md) · [Screens and flows](design/screens-and-flows.md) |
 | Toolchain | [Toolchain versions](engineering/toolchain.md) |
 | Engineering | [Monorepo](engineering/monorepo.md) · [Workflow](engineering/development-workflow.md) · [Testing](engineering/testing-strategy.md) · [Release](engineering/release-and-distribution.md) |
 | Project | [Phase 1 plan](project/phase-1-plan.md) |
-| Reference | [Scenario schema](reference/scenario-schema.md) · [Event catalogue](reference/event-catalog.md) · [Glossary](reference/glossary.md) |
+| Reference | [Scenario schema](reference/scenario-schema.md) · [Puzzle schema](reference/puzzle-schema.md) · [Event catalogue](reference/event-catalog.md) · [Glossary](reference/glossary.md) |
 
 ## Conventions
 

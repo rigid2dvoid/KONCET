@@ -1,7 +1,7 @@
 # Monorepo Structure and Versioning
 
 > **Status:** Baseline · **Applies to:** all releases  
-> **Last updated:** 2026-11-24  
+> **Last updated:** 2026-12-03  
 > **Related:** [ADR-0001](../architecture/adr/0001-monorepo-single-version.md) · [Development workflow](development-workflow.md) · [Release](release-and-distribution.md)
 
 ## 1. Repository layout
@@ -18,10 +18,10 @@ KONCET/
 ├── packages/
 │   └── koncet_ui/               Material 3 design system (Dart package)
 ├── crates/
-│   ├── koncet-domain/           pure entities, value objects, state machines, schemas
-│   ├── koncet-sim/              deterministic engine (no I/O)
+│   ├── koncet-domain/           pure entities, value objects, state machines, puzzle schema
+│   ├── koncet-sim/              deterministic engine + composition allocator/resolver (no I/O)
 │   ├── koncet-storage/          SQLite migrations and repositories
-│   ├── koncet-app/              use cases, sessions, event fan-out
+│   ├── koncet-app/              use cases, run/puzzle sessions, event fan-out
 │   └── koncet-ffi/              flutter_rust_bridge facade and cdylib
 ├── .github/workflows/           Linux CI and tagged release automation
 ├── docs/                        source of truth for product and engineering
@@ -39,7 +39,7 @@ KONCET/
 └── SECURITY.md
 ```
 
-All workspaces above are implemented for `v0.2.0`. `apps/desktop` and `packages/koncet_ui` are
+All workspaces above are implemented for `v0.3.0`. `apps/desktop` and `packages/koncet_ui` are
 independent Dart packages linked by a path dependency; each keeps its own `pubspec.lock`. The
 Flutter release build compiles the `koncet-ffi` cdylib through CMake and bundles it under
 `lib/`.
@@ -100,7 +100,7 @@ Rules:
   - displayed build metadata if generated.
 - `scripts/check-version.sh` asserts every manifest equals `VERSION` and that a release tag
   matches exactly.
-- Publication is a **tag**, not a manifest change: `v0.2.0`, `v0.1.1`, `v0.2.0-rc.1`.
+- Publication is a **tag**, not a manifest change: `v0.3.0`, `v0.2.0`, `v0.3.0-rc.1`.
 - Internal crates and the UI package are never published independently.
 - Run metadata records app version, engine version (currently equal to product version),
   source commit, and schema versions.

@@ -188,3 +188,18 @@ envelope.
 - Golden fixtures updated intentionally when event output changes.
 - Historical runs keep their original events and render with the current catalogue plus generic
   fallback.
+
+## 12. M1 turn events (composition, v0.3.0)
+
+The composition turn uses two authored event kinds. They are part of the turn definition, not
+the persisted deployment event stream:
+
+| Kind | Target | Fields | Effect |
+| --- | --- | --- | --- |
+| `traffic_surge` | app piece | `start_s`, `end_s`, `offered_percent` | Caps served flow at `100 / offered_percent` for the window |
+| `db_latency_spike` | database socket | `start_s`, `end_s`, `availability_percent` | Degrades availability of every placed piece bound to that socket |
+
+The resolver emits `ResolvedEvent { id, kind, at_s, message }` for the result panel, ordered by
+start time and id. M1 events are fixed by the authored turn and are not persisted to SQLite.
+When composition persistence lands, these events will be stored in the turn snapshot and
+versioned with the puzzle schema.

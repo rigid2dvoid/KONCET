@@ -1,6 +1,8 @@
 # Scenario Schema — v1
 
 > **Status:** Baseline · **Schema version:** 1  
+> **Scope:** Deployment workbench only. The M1 composition turn uses the separate
+> [puzzle turn schema](puzzle-schema.md) (schema version 2).  
 > **Last updated:** 2026-11-24  
 > **Related:** [Simulation engine](../architecture/simulation-engine.md) · [Domain model](../architecture/domain-model.md) · [PRD](../product/prd.md)
 

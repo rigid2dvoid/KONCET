@@ -1,24 +1,28 @@
 # Toolchain Versions
 
-> **Status:** Verified locally · **Applies to:** `v0.2.0`
-> **Last updated:** 2026-11-24
+> **Status:** Verified locally · **Applies to:** `v0.3.0`
+> **Last updated:** 2026-12-03
 > **Related:** [Development workflow](development-workflow.md) · [Monorepo](monorepo.md)
 
 ## 1. Verified versions
 
-| Tool | Version used for `v0.2.0` verification |
+| Tool | Version used for `v0.3.0` verification |
 | --- | --- |
 | Flutter | 3.50.1 stable |
 | Dart | 3.14.0 |
-| Rust | 1.100.0 (edition 2021, MSRV 1.85) |
-| Cargo | 1.100.0 |
+| Rust | 1.99.1 (edition 2021, MSRV 1.85) |
+| Cargo | 1.99.0 |
 | `flutter_rust_bridge` / codegen | 2.13.0 |
 | SQLite | bundled `rusqlite` 0.37 / libsqlite3-sys |
-| CMake | 4.5.1 |
-| Ninja | available in the verified environment |
-| Clang | 23 |
-| GTK | GTK 3 development headers |
+| CMake | 4.5.0 |
+| Ninja | 1.13.2 |
+| Clang | 21.1.8 |
+| GTK | 3.24.52 development headers |
 | Linux | x86_64, glibc 2.35+ target baseline |
+
+The `v0.3.0` verification was performed on NixOS with Flutter 3.50.1 and a local Nix shell.
+The release workflow still builds on the documented Ubuntu 22.04 baseline; CI tracks the stable
+Rust toolchain with the 1.85 MSRV.
 
 Flutter and Dart versions travel together. Rust crates are pinned by `Cargo.lock`; Dart
 packages by each package's `pubspec.lock`. Generated bridge code is tied to the

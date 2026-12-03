@@ -1,7 +1,7 @@
 # Simulation Engine Design
 
-> **Status:** Baseline · **Applies to:** `v0.1.0`  
-> **Last updated:** 2026-11-24  
+> **Status:** Baseline · **Applies to:** `v0.1.0` through `v0.3.0`  
+> **Last updated:** 2026-12-03  
 > **Related:** [Domain model](domain-model.md) · [Scenario schema](../reference/scenario-schema.md) · [Event catalogue](../reference/event-catalog.md)
 
 ## 1. Purpose
@@ -322,3 +322,50 @@ Simulation::snapshot() -> RunView
 Golden tests serialise outputs to canonical JSON and compare against fixtures. The command
 trace used by a fixture is part of the fixture. Performance tests advance one simulated hour
 without rendering and assert the budget in the PRD.
+
+## 13. Turn resolver (v0.3.0)
+
+The M1 composition layer reuses the virtual clock but resolves a fixed turn instead of an
+interactive run.
+
+**Inputs:** `PuzzleTurn`, `Allocation`. No wall clock, I/O, or unseeded randomness.
+
+**Clock:** `turn.resolve_seconds` (120 s in M1) on the same 100 ms tick.
+
+**Per tick:**
+
+```text
+availability_i(t) = 0                      if the piece is offline or unplaced
+                  = availability_factor    while a database spike targets its socket
+                  = 10_000 bp              otherwise
+offered_i(t)      = offered_percent        while a traffic surge targets the piece
+                  = 100                    otherwise
+flow_i(t)         = availability_i(t) × min(1, 100 / offered_i(t))
+```
+
+`availability_factor` and `offered_percent` are integer percentages from the authored events.
+All output ratios are integer basis points; no floating point enters the result.
+
+**Aggregation:**
+
+```text
+uptime_bp = Σ(weight_i × mean_t availability_i) / Σ weight_i
+flow_bp   = Σ(weight_i × mean_t flow_i)         / Σ weight_i
+```
+
+The resolver also emits one sample per simulated second, the announced events, a per-piece
+breakdown, `targets_met` (0–3), and a stable `primary_reason`. Events are ordered by start time
+and id.
+
+**Golden M1 builds:**
+
+| Build | Uptime | Flow | Targets | Primary reason |
+| --- | ---: | ---: | ---: | --- |
+| A — all three, shared DB | 65.0% | 61.6% | 0/3 | `db_latency_spike` |
+| B — auth isolated, worker offline | 79.7% | 76.3% | 2/3 | `point_pressure` |
+| C — auth + catalog, shared | 61.2% | 57.7% | 1/3 | `db_latency_spike` |
+| D — auth isolated only | 52.9% | 52.9% | 1/3 | `coverage` |
+
+**Determinism:** identical turn, loadout, and seed produce identical events, samples, and
+meters. Layout coordinates are not an input. M1 has no campaign generator and no RNG in the
+turn path; events are authored and fixed.

@@ -1,7 +1,7 @@
 # Domain Model
 
-> **Status:** Baseline · **Applies to:** `v0.1.0`  
-> **Last updated:** 2026-11-24  
+> **Status:** Baseline · **Applies to:** `v0.1.0` through `v0.3.0`  
+> **Last updated:** 2026-12-03  
 > **Related:** [Simulation engine](simulation-engine.md) · [Data model](data-model.md) · [Glossary](../reference/glossary.md)
 
 ## 1. Modelling principles
@@ -173,6 +173,38 @@ Read-mostly aggregate describing the service exposed by a run.
 - Metrics are samples keyed by run, entity, metric, and simulation timestamp.
 - None of these records may be edited in place.
 
+### 2.12 Puzzle turn (v0.3.0)
+
+The composition layer is a separate domain aggregate from the deployment run. It does not
+replace or mutate the single-service deployment model.
+
+| Type | Meaning |
+| --- | --- |
+| `PuzzleTurn` | Authored, immutable turn: seed, metadata, point allowance, pieces, sockets, events, targets, point costs |
+| `AppPiece` | A composable application with a slug id, name, weight 1–100, and typed needs |
+| `PieceNeeds` | Runtime version, optional port, memory MiB, optional database requirement |
+| `SocketSet` | Runtime, port, memory, and database sockets with capacity, activation, and point costs |
+| `Loadout` | Player-owned installs, bindings, and canvas layout |
+| `Binding` | One piece need mapped to one socket |
+| `Allocation` | Validated static result: placed pieces, point spend, memory use, active sockets |
+| `TurnResolution` | Deterministic read model: weighted uptime/flow, 0–3 targets, samples, events, primary reason |
+| `DiagnosisReport` | Symptom, evidence, hypotheses, repairs, and the correct hypothesis id |
+| `DiagnosisOutcome` | Whether a submitted hypothesis was correct and the recommended repair |
+
+Rules:
+
+- A piece is **offline** when it has no bindings. Offline is a legitimate choice; its weight
+  still counts in weighted uptime and flow.
+- A piece with some but not all required bindings is invalid, not offline.
+- Runtime bindings must match the socket version and the socket must be active.
+- One port socket serves at most one piece; memory demand is checked against active capacity;
+  database bindings are checked against capacity and activation.
+- Points are computed per turn from operations plus installs; they are not persisted as a
+  balance.
+- `layout` exists only for presentation. It is excluded from resolution and from any
+  deterministic input hash.
+- M1 sessions are in-memory in `koncet-app`; no SQLite table is defined for this aggregate yet.
+
 ## 3. State machines
 
 ### 3.1 Run
@@ -310,3 +342,8 @@ safe generic message with a copyable diagnostic id.
 9. Log truncation never removes domain events.
 10. Running the same golden inputs twice produces identical canonical event/log/metric
     output.
+11. A valid allocation never overcommits runtime, port, memory, or database capacity.
+12. A shared-database degradation affects every dependent placed piece; a dedicated piece is
+    unaffected.
+13. Changing canvas coordinates never changes a turn result.
+14. An offline piece contributes its weight to the denominator but zero availability and flow.

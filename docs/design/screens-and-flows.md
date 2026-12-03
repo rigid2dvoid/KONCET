@@ -1,7 +1,7 @@
 # Screens and User Flows
 
-> **Status:** Baseline · **Applies to:** `v0.1.0`  
-> **Last updated:** 2026-11-24  
+> **Status:** Baseline · **Applies to:** `v0.1.0` through `v0.3.0`  
+> **Last updated:** 2026-12-03  
 > **Related:** [Design system](design-system.md) · [Use cases](../product/use-cases.md) · [PRD](../product/prd.md)
 
 ## 1. Information architecture
@@ -10,6 +10,7 @@
 flowchart LR
     Root["App shell"]
     Root --> Projects["Projects"]
+    Root --> Puzzle["Puzzle (M1)"]
     Root --> History["Run history"]
     Root --> Settings["Settings"]
     Projects --> Project["Project overview"]
@@ -25,8 +26,9 @@ flowchart LR
     History --> Historical["Read-only run"]
 ```
 
-Global navigation rail: **Projects**, **Run history**, **Settings**. The project overview
-contains scenarios, the primary Start run action, the virtual source tree, and recent runs.
+Global navigation rail: **Projects**, **Puzzle**, **Run history**, **Settings**. The project
+overview contains scenarios, the primary Start run action, the virtual source tree, and recent
+runs. The Puzzle entry opens the M1 composition turn.
 The source and scenario editors are separate routes. The run workspace has a persistent session
 header and five tabs: **Server**, **Timeline**, **Logs**, **Metrics**, **Details**. The
 active-run indicator appears in the top bar from anywhere.
@@ -329,3 +331,55 @@ No account, network, or update-check sections exist.
 - [ ] Live logs do not steal focus or scroll when follow is off.
 - [ ] Light/dark and 1024×720/1440×900 layouts reviewed.
 - [ ] Simulation clock and all metric values use tabular mono figures.
+
+## 13. Puzzle — M1 composition
+
+**Route:** `/puzzle`
+
+### 13.1 Layout
+
+- Page header: turn index and title, seed, `Canvas`/`List` segmented control, Restart.
+- Three meter cards: Uptime, Flow, Poin. Before resolution, Uptime and Flow show `—` and
+  “Resolve untuk mengukur”; Poin always shows spend and remaining allowance.
+- Main surface: composition canvas (default) or the accessible list view.
+- Side panel: briefing (events and targets), validation, commit, then result/diagnosis after
+  resolution.
+
+### 13.2 Flow
+
+1. **Briefing** — pieces, sockets, announced events, targets, and point allowance.
+2. **Compose** — drag a piece by its header, drag a plug chip onto a socket, or tap a plug and
+   then a socket. Inactive sockets show their install cost. The list view exposes the same
+   bindings through dropdowns.
+3. **Validate** — runtime/version, port uniqueness, memory capacity, database capacity, and
+   points. Blocking issues disable Commit.
+4. **Resolve** — 120 simulated seconds; the result panel shows three meters, 0–3 targets,
+   sparkline, per-piece metrics, and primary reason.
+5. **Diagnose** — evidence, hypothesis buttons, and a correct/incorrect callout. A correct
+   diagnosis reveals repairs.
+6. **Repair/Retry** — “Apply & retry” returns to Compose with the repair applied. The loadout
+   may overspend; the player must drop pieces or uninstall resources before committing again.
+   “Recompose” returns to Compose without changing the loadout.
+
+### 13.3 Canvas states
+
+| State | Visual |
+| --- | --- |
+| Compatible socket | Highlighted border and socket colour while a matching plug is selected/dragged |
+| Incompatible runtime | Not a drop target; socket stays neutral |
+| Bound | Edge from piece to socket; plug chip shows the socket id and a clear action |
+| Conflict | Piece or socket border in the danger colour; message in the validation panel |
+| Offline | Piece moves to the tray; weight remains in the meter denominator |
+| Inactive/upgradable | Install/upgrade cost on the socket; tapping installs |
+
+### 13.4 Puzzle acceptance checklist
+
+- [ ] Canvas and list view produce the same bindings and validation.
+- [ ] Every socket and plug is reachable by keyboard through the list view.
+- [ ] Points are described as a per-turn allowance that resets; no “currency”, “balance”, or
+  “stars”.
+- [ ] Offline pieces are visibly offline and still counted in the meters.
+- [ ] A resolved turn shows 0–3 targets and a primary reason.
+- [ ] Diagnosis evidence is sufficient to identify the shared database without guessing.
+- [ ] Overspending after repair is visible and blocks commit.
+- [ ] The in-memory limitation is stated; closing the app is not presented as saving the turn.

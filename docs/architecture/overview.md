@@ -1,7 +1,7 @@
 # Architecture Overview
 
-> **Status:** Baseline · **Applies to:** `v0.1.0`  
-> **Last updated:** 2026-11-24  
+> **Status:** Baseline · **Applies to:** `v0.1.0` through `v0.3.0`  
+> **Last updated:** 2026-12-03  
 > **Related:** [Stack](stack.md) · [Simulation engine](simulation-engine.md) · [Domain model](domain-model.md) · [Desktop bridge](desktop-bridge.md)
 
 ## 1. Architectural intent
@@ -9,6 +9,10 @@
 KONCET is a **single-process, local-first desktop simulator**. A Flutter UI renders a
 Material 3 workbench; an embedded Rust core owns simulation correctness, persistence, and
 long-running work. The process performs no network I/O and executes no user code.
+
+`v0.3.0` adds a second interaction loop, the M1 composition layer, on the same core: a
+turn-based composition canvas, a deterministic turn resolver, and an evidence-based diagnosis
+loop. The deployment workbench remains available.
 
 The architecture optimises for:
 
@@ -167,6 +171,8 @@ and rendered read-only; unknown fields/types from older versions degrade gracefu
   integer milliseconds and stored separately.
 - Scenario and event payloads are versioned JSON, canonicalised for hashing and golden tests.
 - Deleting a project cascades to all owned data after confirmation.
+- M1 puzzle sessions are held in `koncet-app` memory; they are not written to SQLite yet. A
+  restart discards the current turn. Persistence is deferred until the M1 gate passes.
 - See [Data model](data-model.md) for schema and retention policy.
 
 ## 7. Security architecture
@@ -211,3 +217,30 @@ covered in [Security](security.md).
 | [Desktop bridge](desktop-bridge.md) | FFI API, DTOs, streams, errors, threading, lifecycle |
 | [Security](security.md) | Threat model and controls |
 | [Design system](../design/design-system.md) | Visual language and components |
+| [ADR-0009](adr/0009-puzzle-composition-layer.md) | M1 composition layer decision and limits |
+
+## 11. Composition layer (v0.3.0)
+
+The M1 composition layer is a second loop over the same deterministic core, not a second
+runtime.
+
+| Layer | Composition responsibility |
+| --- | --- |
+| `koncet-domain::puzzle` | `PuzzleTurn`, pieces, needs, sockets, loadout, allocation, resolution, diagnosis |
+| `koncet-sim::puzzle` | Static allocator, deterministic turn resolver, evidence/hypothesis/repair generation |
+| `koncet-app` | In-memory `PuzzleSession`, loadout mutations, commit/diagnose/recompose |
+| `koncet-ffi` | `puzzle_*` endpoints returning the canonical state as JSON |
+| `apps/desktop` | Dart models, controller, composition canvas, list fallback, meters, diagnosis panels |
+
+Invariants:
+
+- The turn allocator is pure: no I/O, clock, or randomness.
+- The resolver uses the existing 100 ms tick, integer basis points, fixed event order, and
+  stable identifiers.
+- Canvas coordinates are presentation-only and are not part of the deterministic input.
+- Shared-database degradation is correlated; dedicated isolation is a point decision.
+- M1 state is in memory. It is intentionally outside the SQLite schema until the playtest gate
+  authorises persistence.
+
+See [ADR-0009](adr/0009-puzzle-composition-layer.md) for the decision and rejected
+alternatives, and [Simulation engine](simulation-engine.md) for the resolver contract.

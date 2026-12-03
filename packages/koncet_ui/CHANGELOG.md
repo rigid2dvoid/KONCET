@@ -1,3 +1,9 @@
+## 0.3.0
+
+- Version aligned with the product; no breaking token or component changes.
+- The M1 composition UI reuses the existing status colours, section cards, metric tiles,
+  buttons, and validation semantics.
+
 ## 0.2.0
 
 - Added the operations-board visual language: status-driven host slots, conveyor nodes, route
