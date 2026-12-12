@@ -372,7 +372,7 @@ and [Stack selection](docs/architecture/stack.md). Verified toolchain versions a
 
 ### Run from a checkout
 
-After the one-time toolchain setup below, a fresh checkout runs with one command:
+After the one-time toolchain setup below (or `nix develop` on Nix), a fresh checkout runs with one command:
 
 ```bash
 git clone <repository-url> KONCET
@@ -391,9 +391,21 @@ not require `just` or `flutter_rust_bridge_codegen` because the generated bridge
 ./run.sh --help
 ```
 
+### Nix (reproducible dev shell)
+
+On Nix, the flake provides the pinned toolchain and native libraries:
+
+```bash
+nix develop
+./run.sh --check
+```
+
+The shell contains Rust 1.99.1, Flutter 3.50.1, GTK 3.24.52, and the maintainer tools. See
+[Toolchain versions](docs/engineering/toolchain.md).
+
 ### Prerequisites
 
-- Rust **1.85+** (1.100.0 verified)
+- Rust **1.85+** (1.99.1 verified)
 - Flutter **3.50.x** stable with Dart **3.14**
 - CMake, Ninja, Clang, `pkg-config`
 - GTK 3, X11, and Xi development headers

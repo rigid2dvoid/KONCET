@@ -53,7 +53,10 @@ Decision recorded 2026-12-09. Implementation is tracked separately from the simu
 - No `LD_LIBRARY_PATH` workaround for NixOS. NixOS must work with `programs.appimage.enable` or `appimage-run`.
 - A minimal container without host GTK3 must run the artifact.
 - A size increase to roughly 35–60 MB compressed is accepted.
-- A Nix flake is deferred to `0.3.2`/`0.4.0`, not part of `0.3.1`.
+- A **development** flake (`devShells.default`) is available now for reproducible Rust, Flutter,
+  GTK, and maintainer tooling. It is not a distribution package.
+- The NixOS **distribution** flake (`packages.koncet`, AppImage wrapper) remains deferred to
+  `0.3.2`/`0.4.0`, not part of `0.3.1`.
 - Do not retag `v0.3.0`.
 
 Acceptance: `ldd` reports no `not found`; Ubuntu 22.04/24.04, Fedora, Arch, NixOS, and a minimal container pass; theme, input method, and basic accessibility remain usable; notices and SBOM list bundled libraries.

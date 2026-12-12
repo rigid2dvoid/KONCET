@@ -5,6 +5,21 @@ All notable changes to KONCET are documented here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html) with a single product
 version across the monorepo.
 
+## [Unreleased]
+
+### Added
+
+- Reproducible Nix development shell (`flake.nix`/`flake.lock`) pinning Rust 1.99.1,
+  Cargo 1.99.0, Flutter 3.50.1, GTK 3.24.52, X11/Xi, libepoxy, `just`, and
+  `flutter_rust_bridge_codegen` 2.13.0.
+- Topology v1 domain model: zones, nodes, services, components, edges, certificates, layout,
+  limits, validation, canonical JSON, semantic hashing, and unit tests.
+
+### Changed
+
+- NixOS contributors can use `nix develop` for the verified toolchain; the NixOS distribution
+  flake (`packages.koncet`) remains deferred to `0.3.2`/`0.4.0`.
+
 ## [0.3.0] — 2026-12-03
 
 ### Added

@@ -17,9 +17,13 @@ direction is a topology-first simulator delivered in stages L1 → L2 → L3.
 | Implementing the core | [Architecture overview](architecture/overview.md) → [Simulation engine](architecture/simulation-engine.md) → [Domain model](architecture/domain-model.md) → [Data model](architecture/data-model.md) |
 | Working on topology or scenarios | [Topology schema](reference/topology-schema.md) → [Scenario schema v2](reference/scenario-schema.md) → [Domain model](architecture/domain-model.md) |
 | Building the UI | [Design system](design/design-system.md) → [Screens and flows](design/screens-and-flows.md) → [Desktop bridge](architecture/desktop-bridge.md) |
+| Setting up a dev environment | [Toolchain](engineering/toolchain.md) → [Development workflow](engineering/development-workflow.md) |
 | Preparing a release | [Monorepo](engineering/monorepo.md) → [Testing](engineering/testing-strategy.md) → [Release and distribution](engineering/release-and-distribution.md) |
 | Understanding the direction | [ADR-0010](architecture/adr/0010-infrastructure-simulation-scope.md) → [ADR-0009 addendum](architecture/adr/0009-puzzle-composition-layer.md) |
 | Contributing | [Development workflow](engineering/development-workflow.md) → [Roadmap](product/roadmap.md) |
+
+The repository ships a pinned Nix dev shell; run `nix develop` to enter the same toolchain family
+used by CI.
 
 ## Structure
 

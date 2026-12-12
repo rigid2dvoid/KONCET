@@ -1,8 +1,8 @@
 # Toolchain Versions
 
-> **Status:** Verified locally · **Applies to:** `v0.3.0`
-> **Last updated:** 2026-12-03
-> **Related:** [Development workflow](development-workflow.md) · [Monorepo](monorepo.md)
+> **Status:** Baseline v2 — infrastructure simulation · **Applies to:** L1–L3
+> **Last updated:** 2026-12-12
+> **Related:** [Development workflow](development-workflow.md) · [Monorepo](monorepo.md) · [Release and distribution](release-and-distribution.md)
 
 ## 1. Verified versions
 
@@ -20,15 +20,33 @@
 | GTK | 3.24.52 development headers |
 | Linux | x86_64, glibc 2.35+ target baseline |
 
-The `v0.3.0` verification was performed on NixOS with Flutter 3.50.1 and a local Nix shell.
-The release workflow still builds on the documented Ubuntu 22.04 baseline; CI tracks the stable
-Rust toolchain with the 1.85 MSRV.
+The pinned Nix dev shell (`flake.nix`) uses nixpkgs 26.11 with Rust 1.99.1 / Cargo 1.99.0, Flutter 3.50.1,
+GTK 3.24.52, and `flutter_rust_bridge` codegen 2.13.0. The release workflow still builds on the
+documented Ubuntu 22.04 baseline; CI tracks the stable Rust toolchain with the 1.85 MSRV.
 
 Flutter and Dart versions travel together. Rust crates are pinned by `Cargo.lock`; Dart
 packages by each package's `pubspec.lock`. Generated bridge code is tied to the
 `flutter_rust_bridge` codegen version 2.13.0; regenerate with the same version.
 
+## 1.1 Reproducible Nix development shell
+
+`flake.nix` pins nixpkgs 26.11 and provides the verified toolchain in an isolated shell:
+
+```bash
+nix develop
+```
+
+It includes Rust 1.99.1 / Cargo 1.99.0, Flutter 3.50.1 with Dart, GTK 3.24.52 with X11/Xi and
+`libepoxy`, clang, cmake, ninja, pkg-config, `just`, and `flutter_rust_bridge_codegen` 2.13.0.
+Nix caches the closure in `/nix/store`, so later runs do not download it again.
+
+This is a **development** shell. The NixOS distribution package (`packages.koncet`) remains
+deferred to `0.3.2`/`0.4.0`; see [Release and distribution](release-and-distribution.md).
+
 ## 2. Required system packages (Linux)
+
+On NixOS, prefer `nix develop`; the flake supplies these packages. On other distributions,
+install the following.
 
 - `clang`, `cmake`, `ninja`, `pkg-config`
 - `libgtk-3-dev` (or distribution equivalent)
@@ -38,6 +56,7 @@ packages by each package's `pubspec.lock`. Generated bridge code is tied to the
 ## 3. Reproduce the checks
 
 ```bash
+nix develop           # optional: enter the pinned shell
 ./run.sh --check      # verify Rust, Flutter, native headers, GTK 3
 ./run.sh              # run from a checkout
 ./run.sh --install    # build and install as ~/.local/bin/koncet

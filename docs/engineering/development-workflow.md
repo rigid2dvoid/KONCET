@@ -1,31 +1,35 @@
 # Development Workflow and Standards
 
-> **Status:** Baseline · **Applies to:** implementation phase onward  
-> **Last updated:** 2026-11-24  
-> **Related:** [Monorepo](monorepo.md) · [Testing](testing-strategy.md) · [Contributing](../../CONTRIBUTING.md)
+> **Status:** Baseline v2 — infrastructure simulation · **Applies to:** L1–L3
+> **Last updated:** 2026-12-12
+> **Related:** [Monorepo](monorepo.md) · [Toolchain](toolchain.md) · [Testing](testing-strategy.md) · [Contributing](../../CONTRIBUTING.md)
 
 ## 1. Toolchain
 
-Exact versions are pinned at Milestone 1 and updated deliberately.
+Exact versions are pinned by `flake.nix`/`flake.lock` and by CI. Update them deliberately.
 
 | Tool | Purpose | Pin |
 | --- | --- | --- |
-| Flutter stable | Desktop UI | `.fvmrc` or documented version + CI runner |
-| Dart | UI language | Bundled with Flutter |
-| Rust stable | Core crates | `rust-toolchain.toml` |
-| `flutter_rust_bridge_codegen` | Bindings | Exact version in tooling docs/CI |
-| `just` | Task recipes | Documented minimum |
+| Flutter 3.50.1 | Desktop UI | `flake.nix` devShell + CI |
+| Dart 3.14.0 | UI language | Bundled with Flutter |
+| Rust 1.99.1 (MSRV 1.85) | Core crates | `flake.nix` devShell + CI |
+| `flutter_rust_bridge_codegen` 2.13.0 | Bindings | `flake.nix` devShell + CI |
+| `just` | Task recipes | `flake.nix` devShell + CI |
+| Nix | Reproducible dev environment | `flake.nix` + `flake.lock` |
 | SQLite | Bundled through `rusqlite` | Crate-pinned |
-| Linux build deps | Toolchain | `clang`, `cmake`, `ninja`, `pkg-config`, GTK3 dev, `liblzma-dev` |
+| Linux build deps | Toolchain | `clang`, `cmake`, `ninja`, `pkg-config`, GTK3 dev, X11/Xi |
 | `cargo-deny`, `cargo-llvm-cov` | Supply chain and coverage | Pinned in CI/tooling docs |
 | `xvfb` | Headless desktop test support | CI image |
 
-A new contributor must be able to go from a clean Ubuntu 22.04/24.04 machine to a running
-debug build using the README, `just`, and documented packages only.
+A new contributor must be able to go from a clean Ubuntu 22.04/24.04 machine — or `nix develop`
+on NixOS — to a running debug build using the README, `just`, and documented packages only.
 
 ## 2. Bootstrap sequence
 
-1. Install Flutter and Rust per pinned toolchain files.
+On Nix, start with `nix develop`; it provides Flutter 3.50.1, Rust 1.99.1, GTK3, `just`, and
+`flutter_rust_bridge_codegen`. The manual steps below are for non-Nix systems.
+
+1. Install Flutter and Rust per [Toolchain versions](toolchain.md).
 2. Install Linux packages from the documented list.
 3. `./run.sh --check` — verify Rust, Flutter, native headers, and GTK 3.
 4. `./run.sh` — fetch Dart dependencies and launch the Flutter desktop app.
