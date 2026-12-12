@@ -6,9 +6,11 @@
 
 mod canonical;
 mod model;
+mod record;
 mod validate;
 
 pub use model::*;
+pub use record::TopologyRecord;
 
 use crate::error::{DomainError, ValidationReport};
 

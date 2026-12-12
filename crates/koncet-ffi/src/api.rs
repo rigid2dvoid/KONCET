@@ -323,6 +323,66 @@ pub fn canonical_scenario_json(scenario_json: String) -> BridgeResult<String> {
 }
 
 // ---------------------------------------------------------------------------
+// Topologies
+// ---------------------------------------------------------------------------
+
+pub fn list_topologies(project_id: String) -> BridgeResult<Vec<TopologySummaryDto>> {
+    let project_id = parse_project_id(&project_id)?;
+    with_app(|app| app.list_topologies(project_id))
+        .map(|items| items.into_iter().map(TopologySummaryDto::from).collect())
+}
+
+pub fn get_topology(topology_id: String) -> BridgeResult<TopologyDetailDto> {
+    let topology_id = parse_topology_id(&topology_id)?;
+    with_app(|app| app.get_topology(&topology_id)).map(Into::into)
+}
+
+pub fn create_topology(
+    project_id: String,
+    topology_json: String,
+) -> BridgeResult<TopologyDetailDto> {
+    let project_id = parse_project_id(&project_id)?;
+    with_app(|app| {
+        let topology = app.parse_topology_json(&topology_json)?;
+        app.create_topology(project_id, topology)
+    })
+    .map(Into::into)
+}
+
+pub fn update_topology(
+    topology_id: String,
+    expected_revision: u32,
+    topology_json: String,
+) -> BridgeResult<TopologyDetailDto> {
+    let topology_id = parse_topology_id(&topology_id)?;
+    with_app(|app| {
+        let topology = app.parse_topology_json(&topology_json)?;
+        app.update_topology(&topology_id, expected_revision, topology)
+    })
+    .map(Into::into)
+}
+
+pub fn delete_topology(topology_id: String) -> BridgeResult<()> {
+    let topology_id = parse_topology_id(&topology_id)?;
+    with_app(|app| app.delete_topology(&topology_id))
+}
+
+pub fn validate_topology(topology_json: String) -> BridgeResult<ValidationReportDto> {
+    with_app(|app| {
+        let topology = app.parse_topology_json(&topology_json)?;
+        Ok(app.validate_topology(&topology))
+    })
+    .map(Into::into)
+}
+
+pub fn canonical_topology_json(topology_json: String) -> BridgeResult<String> {
+    with_app(|app| {
+        let topology = app.parse_topology_json(&topology_json)?;
+        Ok(app.canonical_topology_json(&topology))
+    })
+}
+
+// ---------------------------------------------------------------------------
 // Runs
 // ---------------------------------------------------------------------------
 
@@ -584,6 +644,14 @@ fn parse_scenario_id(value: &str) -> BridgeResult<ScenarioId> {
     value
         .parse()
         .map_err(|_| BridgeError::invalid_id("scenario"))
+}
+
+fn parse_topology_id(value: &str) -> BridgeResult<String> {
+    let trimmed = value.trim();
+    if trimmed.is_empty() || !trimmed.starts_with("top_") {
+        return Err(BridgeError::invalid_id("topology"));
+    }
+    Ok(trimmed.to_string())
 }
 
 fn parse_run_id(value: &str) -> BridgeResult<RunId> {

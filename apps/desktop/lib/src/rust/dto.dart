@@ -1855,6 +1855,120 @@ class TemplateDto {
           fileCount == other.fileCount;
 }
 
+class TopologyDetailDto {
+  final String id;
+  final String projectId;
+  final String name;
+  final String description;
+  final int schemaVersion;
+  final int revision;
+  final int serviceCount;
+  final String topologyJson;
+  final String canonicalJson;
+  final String documentHash;
+  final int createdAtMs;
+  final int updatedAtMs;
+
+  const TopologyDetailDto({
+    required this.id,
+    required this.projectId,
+    required this.name,
+    required this.description,
+    required this.schemaVersion,
+    required this.revision,
+    required this.serviceCount,
+    required this.topologyJson,
+    required this.canonicalJson,
+    required this.documentHash,
+    required this.createdAtMs,
+    required this.updatedAtMs,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      projectId.hashCode ^
+      name.hashCode ^
+      description.hashCode ^
+      schemaVersion.hashCode ^
+      revision.hashCode ^
+      serviceCount.hashCode ^
+      topologyJson.hashCode ^
+      canonicalJson.hashCode ^
+      documentHash.hashCode ^
+      createdAtMs.hashCode ^
+      updatedAtMs.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TopologyDetailDto &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          projectId == other.projectId &&
+          name == other.name &&
+          description == other.description &&
+          schemaVersion == other.schemaVersion &&
+          revision == other.revision &&
+          serviceCount == other.serviceCount &&
+          topologyJson == other.topologyJson &&
+          canonicalJson == other.canonicalJson &&
+          documentHash == other.documentHash &&
+          createdAtMs == other.createdAtMs &&
+          updatedAtMs == other.updatedAtMs;
+}
+
+class TopologySummaryDto {
+  final String id;
+  final String projectId;
+  final String name;
+  final String description;
+  final int schemaVersion;
+  final int revision;
+  final int serviceCount;
+  final int createdAtMs;
+  final int updatedAtMs;
+
+  const TopologySummaryDto({
+    required this.id,
+    required this.projectId,
+    required this.name,
+    required this.description,
+    required this.schemaVersion,
+    required this.revision,
+    required this.serviceCount,
+    required this.createdAtMs,
+    required this.updatedAtMs,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      projectId.hashCode ^
+      name.hashCode ^
+      description.hashCode ^
+      schemaVersion.hashCode ^
+      revision.hashCode ^
+      serviceCount.hashCode ^
+      createdAtMs.hashCode ^
+      updatedAtMs.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TopologySummaryDto &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          projectId == other.projectId &&
+          name == other.name &&
+          description == other.description &&
+          schemaVersion == other.schemaVersion &&
+          revision == other.revision &&
+          serviceCount == other.serviceCount &&
+          createdAtMs == other.createdAtMs &&
+          updatedAtMs == other.updatedAtMs;
+}
+
 class ValidationIssueDto {
   final String code;
   final String path;

@@ -660,6 +660,76 @@ pub struct PresetDto {
 }
 
 // ---------------------------------------------------------------------------
+// Topologies
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TopologySummaryDto {
+    pub id: String,
+    pub project_id: String,
+    pub name: String,
+    pub description: String,
+    pub schema_version: u32,
+    pub revision: u32,
+    pub service_count: u32,
+    pub created_at_ms: i64,
+    pub updated_at_ms: i64,
+}
+
+impl From<koncet_app::TopologySummary> for TopologySummaryDto {
+    fn from(value: koncet_app::TopologySummary) -> Self {
+        Self {
+            id: value.id,
+            project_id: value.project_id.to_string(),
+            name: value.name,
+            description: value.description,
+            schema_version: value.schema_version,
+            revision: value.revision,
+            service_count: value.service_count,
+            created_at_ms: value.created_at.as_millis(),
+            updated_at_ms: value.updated_at.as_millis(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TopologyDetailDto {
+    pub id: String,
+    pub project_id: String,
+    pub name: String,
+    pub description: String,
+    pub schema_version: u32,
+    pub revision: u32,
+    pub service_count: u32,
+    pub topology_json: String,
+    pub canonical_json: String,
+    pub document_hash: String,
+    pub created_at_ms: i64,
+    pub updated_at_ms: i64,
+}
+
+impl From<koncet_domain::topology::TopologyRecord> for TopologyDetailDto {
+    fn from(value: koncet_domain::topology::TopologyRecord) -> Self {
+        let service_count = value.service_count();
+        Self {
+            id: value.id,
+            project_id: value.project_id.to_string(),
+            name: value.topology.name.clone(),
+            description: value.topology.description.clone(),
+            schema_version: value.schema_version,
+            revision: value.revision,
+            service_count,
+            topology_json: serde_json::to_string(&value.topology)
+                .unwrap_or_else(|_| "{}".to_string()),
+            canonical_json: value.canonical_json,
+            document_hash: value.document_hash,
+            created_at_ms: value.created_at.as_millis(),
+            updated_at_ms: value.updated_at.as_millis(),
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Runs
 // ---------------------------------------------------------------------------
 
