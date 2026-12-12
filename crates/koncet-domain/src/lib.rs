@@ -12,6 +12,7 @@ pub mod run;
 pub mod scenario;
 pub mod status;
 pub mod time;
+pub mod topology;
 
 pub use build::*;
 pub use error::*;
@@ -23,6 +24,7 @@ pub use run::*;
 pub use scenario::*;
 pub use status::*;
 pub use time::*;
+pub use topology::{Topology, TOPOLOGY_SCHEMA_VERSION};
 
 /// Version of the simulation semantics. Kept equal to the product version in v0.1.
 pub const ENGINE_VERSION: &str = env!("CARGO_PKG_VERSION");
