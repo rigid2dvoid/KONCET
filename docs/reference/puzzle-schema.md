@@ -1,8 +1,11 @@
 # Puzzle Turn Schema — M1
 
-> **Status:** M1 draft · **Puzzle schema version:** 2  
-> **Last updated:** 2026-12-03  
-> **Related:** [ADR-0009](../architecture/adr/0009-puzzle-composition-layer.md) · [Domain model](../architecture/domain-model.md) · [Simulation engine](../architecture/simulation-engine.md)
+> **Status:** Archived (historical) · **Puzzle schema version:** 2  
+> **Last updated:** 2026-12-12  
+> **Superseded by:** [Scenario schema v2](scenario-schema.md) for product use; M1 remains an introductory tutorial scenario.  
+> **Related:** [ADR-0009](../architecture/adr/0009-puzzle-composition-layer.md) · [ADR-0010](../architecture/adr/0010-infrastructure-simulation-scope.md) · [Domain model](../architecture/domain-model.md) · [Simulation engine](../architecture/simulation-engine.md)
+
+> **Archive note:** This document describes the M1 composition turn as shipped in `v0.3.0`. It is retained for reference and migration. New work uses the [topology schema](topology-schema.md) and [scenario schema v2](scenario-schema.md); `Shared Fate` is represented as an introductory scenario with `fixed_topology: true`.
 
 This document describes the authored turn document used by the M1 composition layer. It is
 separate from the deployment [scenario schema](scenario-schema.md) and does not replace it.

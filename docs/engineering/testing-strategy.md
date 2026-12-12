@@ -1,8 +1,10 @@
 # Testing Strategy
 
-> **Status:** Baseline · **Applies to:** `v0.2.0` through `v0.3.0`
-> **Last updated:** 2026-12-03
-> **Related:** [Development workflow](development-workflow.md) · [Simulation engine](../architecture/simulation-engine.md) · [Phase 1 plan](../project/phase-1-plan.md)
+> **Status:** Baseline v2 — infrastructure simulation · **Applies to:** L1–L3
+> **Last updated:** 2026-12-12
+> **Related:** [Development workflow](development-workflow.md) · [Simulation engine](../architecture/simulation-engine.md) · [Topology schema](../reference/topology-schema.md) · [Scenario schema v2](../reference/scenario-schema.md)
+
+> **v2 note:** the `v0.1.0`–`v0.3.0` tests below remain valid for the workbench and the M1 tutorial. L1 adds topology/scenario validation, canonical hashing, request-flow golden runs, canvas interaction tests, list/table parity, and 50-service performance tests. Those land with the L1 implementation.
 
 ## 1. Principles
 

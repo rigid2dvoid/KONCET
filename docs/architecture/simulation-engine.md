@@ -1,8 +1,161 @@
 # Simulation Engine Design
 
-> **Status:** Baseline · **Applies to:** `v0.1.0` through `v0.3.0`  
-> **Last updated:** 2026-12-03  
-> **Related:** [Domain model](domain-model.md) · [Scenario schema](../reference/scenario-schema.md) · [Event catalogue](../reference/event-catalog.md)
+> **Status:** Baseline v2 — infrastructure simulation · **Applies to:** L1–L3 · **Date:** 2026-12-12  
+> **Related:** [Domain model](domain-model.md) · [Topology schema](../reference/topology-schema.md) · [Scenario schema v2](../reference/scenario-schema.md) · [Event catalogue](../reference/event-catalog.md)
+
+## 0. v2 direction — request-flow engine
+
+The engine turns immutable topology, scenario, seed, and command-trace inputs into a deterministic sequence of state changes, requests, events, logs, metrics, and objective results. It models enough of a distributed system to teach design consequences, not enough to emulate a specific product. Where realism and reproducibility conflict, reproducibility wins.
+
+Sections 1–13 are the historical `v0.1.0`–`v0.3.0` engine. They remain useful for build, container, process, and turn-resolver detail; where they conflict with this section, this section wins.
+
+### 0.1 Time model
+
+- Fixed tick, default **100 ms** of simulated time.
+- Virtual clock only; no wall-clock reads affect state.
+- Speed multiplies the number of ticks processed per UI frame; it does not change tick semantics.
+- Pause stops tick advancement; queued interventions wait.
+- Latencies are expressed in ticks or integer milliseconds and always round deterministically.
+
+### 0.2 Tick pipeline
+
+At each tick:
+
+1. Advance the virtual clock.
+2. Apply due faults, ordered by `(at_tick, fault_id)`.
+3. Apply queued interventions, ordered by `sequence`.
+4. Complete due request steps, ordered by `(due_tick, request_id, step_index)`.
+5. Admit new requests from traffic generators, ordered by `(generator_id, request_index)`.
+6. Process queue and worker work that is due.
+7. Evaluate health for services, components, nodes, zones, and the topology.
+8. Update alerts and evidence links.
+9. Sample logs, metrics, and request traces.
+10. Check terminal conditions and objectives.
+11. Persist a checkpoint when configured.
+
+A request step may schedule a later step (for example, a database query completes in 12 ticks). The step table is the deterministic work queue.
+
+### 0.3 Request model
+
+```text
+request
+├── id, trace_id
+├── arrival_tick
+├── method, host, path
+├── entry (LB or service)
+├── deadline_tick
+├── hops[] (component, started_tick, ended_tick, outcome)
+├── status (2xx, 4xx, 5xx, timeout, blocked)
+├── latency_ms
+└── outcome (served, cached, degraded, failed)
+```
+
+A request is created by a traffic generator or a health check. Its path is resolved from the topology’s entry points. Each hop records evidence; the trace is the primary diagnosis surface.
+
+### 0.4 Subsystems
+
+**DNS**
+
+- Zones, records, TTL, resolver cache, negative cache.
+- A resolver keeps a cached answer until TTL expires; a changed record does not propagate immediately.
+- Resolution latency is deterministic and can be increased by faults.
+
+**Load balancer / reverse proxy**
+
+- Listeners, host/path routing, longest-prefix match, ordered routes.
+- Health checks mark upstreams healthy/unhealthy with thresholds.
+- TLS termination validates certificate presence, expiry, and trust.
+- Timeouts and retries produce deterministic status outcomes.
+
+**Service runtime**
+
+- Replicas with capacity, concurrency limit, and queue depth.
+- Requests beyond capacity queue or fail fast according to policy.
+- Health checks derive instance and service health.
+- Restart policy and backoff are deterministic.
+
+**Cache**
+
+- TTL, capacity, eviction (`lru`, `lfu`, `random`, `none`).
+- Hit/miss is recorded; misses increase upstream load.
+- Flush and expiry are events, not hidden state.
+
+**Database**
+
+- Connection pool with acquire timeout.
+- Query latency depends on operation, pool pressure, and replica state.
+- Read/write split routes reads to replicas when configured.
+- Replica lag is modeled; failover promotes an eligible replica deterministically.
+- Pool exhaustion produces a visible timeout, not a silent stall.
+
+**Queue / worker**
+
+- Enqueue/dequeue, visibility timeout, retry/backoff, dead-letter.
+- Backlog is a first-class metric.
+- Worker capacity and concurrency determine drain rate.
+
+**Object storage**
+
+- Capacity, bandwidth, latency, error rate.
+- Transfers consume simulated time proportional to size and bandwidth.
+- Errors are seeded and recorded per request.
+
+**Observability**
+
+- Collects logs, metrics, traces, and alerts from all components.
+- Alerts fire on thresholds and link to evidence.
+- Retention is bounded; truncation is explicit.
+
+**Firewall / subnet**
+
+- Zone default policy plus ordered rules.
+- Firewall rules are evaluated before zone rules.
+- Denied traffic produces a blocked outcome and an event; it never reaches the target.
+
+**Node / zone**
+
+- Capacity limits placement.
+- Failure domains group nodes; zone failure fails all nodes together.
+- Drain moves instances according to placement policy; blast radius is reported.
+
+### 0.5 Determinism
+
+- Seeded streams per subsystem (`dns`, `traffic`, `cache`, `database`, `queue`, `storage`, `faults`).
+- `BTreeMap`/sorted vectors for iteration; never rely on hash-map order.
+- Integer ticks and milliseconds for time; fixed rounding rules for ratios.
+- No wall-clock, locale, network, or file-system input.
+- Canonical event ordering: `(tick, phase, source_id, sequence)`.
+- Golden runs compare canonical event streams, logs, metrics, and final state.
+
+### 0.6 Fault injection
+
+- Faults are scheduled by the scenario and sorted deterministically.
+- A fault targets a resolved entity; an invalid target fails validation before the run.
+- User-injected faults are recorded as interventions and use the same evaluation path.
+- Faults never mutate a snapshot; they mutate run state only.
+
+### 0.7 Termination
+
+- `completed`: objectives evaluated or time limit reached.
+- `failed`: terminal failure with `stop_on_terminal_failure: true`.
+- `cancelled`: user stop or abnormal exit.
+- On quit with an active run, the user chooses stop-and-quit or return.
+- A run left active by an abnormal exit is marked `cancelled` at next start.
+
+### 0.8 Headless harness
+
+- The engine runs without Flutter for tests and golden runs.
+- Inputs: topology JSON, scenario JSON, seed, command trace.
+- Outputs: canonical event stream, logs, metrics, requests, final state, objective results.
+- The harness is the source of truth for determinism and performance gates.
+
+### 0.9 Relationship to the historical engine
+
+The historical engine models build → image → container → process → proxy → firewall for one service. The v2 engine keeps those models as **service-level detail** where useful, and adds the topology-wide request flow and shared resources above them.
+
+## Historical engine (v0.1.0–v0.3.0)
+
+> The sections below describe the single-service engine and the M1 turn resolver. They are retained for migration and implementation detail. Where they conflict with §0, §0 wins.
 
 ## 1. Purpose
 

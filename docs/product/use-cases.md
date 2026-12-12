@@ -1,25 +1,178 @@
 # Use Cases and User Journeys
 
-> **Status:** Baseline · **Applies to:** `v0.1.0` through `v0.3.0`  
-> **Last updated:** 2026-12-03  
-> **Related:** [PRD](prd.md) · [Screens and flows](../design/screens-and-flows.md) · [Event catalogue](../reference/event-catalog.md)
+> **Status:** Baseline v2 — infrastructure simulation · **Applies to:** L1–L3  
+> **Date:** 2026-12-12  
+> **Related:** [PRD](prd.md) · [Screens and flows](../design/screens-and-flows.md) · [Topology schema](../reference/topology-schema.md) · [Scenario schema v2](../reference/scenario-schema.md)
 
-This document describes the behaviours KONCET must support from the user's point of
-view. Each use case has observable acceptance criteria. UI layout is specified in
-[Screens and flows](../design/screens-and-flows.md); internal rules are in the
-[Simulation engine](../architecture/simulation-engine.md).
+This document describes the behaviours KONCET must support from the user's point of view. Each use case has observable acceptance criteria. UI layout is specified in [Screens and flows](../design/screens-and-flows.md); internal rules are in the [Simulation engine](../architecture/simulation-engine.md).
 
 ## Actor
 
 **Operator** — a single local user. There are no roles, accounts, or privileged users.
 
-## UC-01 — First project and baseline deployment
+## Coverage map
+
+| Journey | Requirements |
+| --- | --- |
+| UC-01 | FR-LIB-01..06, FR-TOP-01..06, FR-CMP-01..04, FR-RUN-01..08, FR-OBS-01..05 |
+| UC-02 | FR-TOP-01..12, FR-RUN-03..09, FR-OBS-01..06, FR-HIS-01..03 |
+| UC-03 | FR-OBS-01..08, FR-CMP-05..11, FR-RUN-04 |
+| UC-04 | FR-SCN-01..08 |
+| UC-05 | FR-TOP-03, FR-TOP-11, FR-SCN-07, FR-DAT-05 |
+| UC-06 | FR-TOP-04, FR-LIB-07 |
+| UC-07 | FR-HIS-01..06, FR-OBS-07 |
+| UC-08 | FR-DAT-01..07, FR-SYS-01..06 |
+
+## v2 journeys
+
+
+### UC-01 — First topology (learner)
+
+**Actor:** Learner.  
+**Goal:** Build and run a small system, then understand one failure.  
+**Preconditions:** App installed; no project required.
+
+**Main flow**
+
+1. Home offers Sandbox, Scenarios, and Campaign; the learner opens the tour or the first scenario.
+2. The tour explains zones, services, and request flow in place.
+3. The learner picks the **Web + DB** template.
+4. The canvas shows a public zone, a private zone, a load balancer, two API replicas, and a database.
+5. The learner presses **Run**; the request flow animates and the service becomes healthy.
+6. A fault is injected by the scenario or by the tour.
+7. The learner opens the inspector, follows the evidence, and identifies the cause.
+8. The learner repairs the topology and re-runs.
+
+**Postconditions:** A completed run is stored in History; the learner can explain the cause.  
+**Acceptance:** No external instructions; keyboard path works; evidence is sufficient without guessing.
+
+### UC-02 — Practitioner sandbox
+
+**Actor:** Practitioner.  
+**Goal:** Test a design or a failure hypothesis quickly.  
+**Preconditions:** At least one topology or import.
+
+**Main flow**
+
+1. Open Sandbox from Home or Library.
+2. Import a YAML/JSON topology, generate one from a seed, or start from a template.
+3. Validate; fix field/node-linked errors.
+4. Run at 4× or 8×, pause, and intervene: scale, drain a node, change a DNS record, expire a certificate.
+5. Inspect request traces, metrics, and logs in the drawer.
+6. Diagnose the cascade, repair, and compare with the previous run.
+
+**Postconditions:** The run and interventions are recorded; the topology can be exported.  
+**Acceptance:** Import/export round-trips; interventions are deterministic; comparison shows inputs and outcomes.
+
+### UC-03 — Diagnose a cascade
+
+**Actor:** Learner or practitioner.  
+**Goal:** Separate root cause from symptoms across DNS, LB, cache, database, and queue.  
+**Preconditions:** A running or historical scenario with an injected cascade.
+
+**Main flow**
+
+1. A zone or node failure occurs.
+2. The topology shows degraded and failed nodes; the drawer raises an alert.
+3. The user opens **Diagnose**; the root cause is emphasised and downstream symptoms are muted.
+4. The evidence panel lists the first event, request traces, pool saturation, and queue backlog.
+5. The user chooses a hypothesis (scenario mode) or reads the diagnosis (sandbox mode).
+6. The user repairs the design and re-runs or continues.
+
+**Postconditions:** Diagnosis is stored with evidence links; the repaired run reaches healthy.  
+**Acceptance:** At least three components are involved; the root cause is identifiable from evidence; unrelated components are unchanged.
+
+### UC-04 — Campaign progression
+
+**Actor:** Learner.  
+**Goal:** Progress through concepts without grinding.  
+**Preconditions:** Campaign available.
+
+**Main flow**
+
+1. Open Campaign from Home.
+2. A chapter lists scenarios with concepts and targets.
+3. Complete a scenario by meeting required objectives.
+4. Review targets met, evidence, and the next scenario.
+5. Replay any completed scenario at any time.
+
+**Postconditions:** Chapter progress is recorded; no currency or unlock tree exists.  
+**Acceptance:** Completion is deterministic; optional objectives do not block; replay works.
+
+### UC-05 — Import and export
+
+**Actor:** Practitioner or instructor.  
+**Goal:** Move a topology or scenario between projects or people.  
+**Preconditions:** A valid document.
+
+**Main flow**
+
+1. Choose **Import** in Library.
+2. Select YAML or JSON; the app validates against the schema.
+3. Errors link to the field or node; the Library is unchanged until validation succeeds.
+4. On success, the topology or scenario appears in Library.
+5. Export writes canonical JSON (or YAML) with the schema version.
+
+**Postconditions:** No partial item on failure; round-trip preserves semantics and hash.  
+**Acceptance:** Unknown fields are handled per mode; layout is optional; no external references.
+
+### UC-06 — Generate a topology
+
+**Actor:** Practitioner.  
+**Goal:** Produce a valid large topology without manual placement.  
+**Preconditions:** L3 generator available.
+
+**Main flow**
+
+1. Choose **Generate** in Library or Sandbox.
+2. Set seed, service count, zone count, and required components.
+3. Preview the generated topology and validation result.
+4. Accept, edit on the canvas, or regenerate with the same seed.
+
+**Postconditions:** The topology is stored and runnable; the same seed and constraints produce the same topology.  
+**Acceptance:** Generated documents pass the same validation as manual ones; limits are enforced.
+
+### UC-07 — Compare runs
+
+**Actor:** Practitioner.  
+**Goal:** Understand what changed between two runs.  
+**Preconditions:** At least two runs.
+
+**Main flow**
+
+1. Open History and select two runs.
+2. Compare inputs (topology hash, scenario, seed), interventions, objectives, and final health.
+3. Inspect differences in request traces and metrics.
+4. Export a report if needed.
+
+**Postconditions:** The comparison is read-only; no run is mutated.  
+**Acceptance:** Differences are attributable to inputs or interventions; missing data is explained.
+
+### UC-08 — Backup and restore
+
+**Actor:** Any user.  
+**Goal:** Protect local data and recover from a mistake.  
+**Preconditions:** Settings → Storage.
+
+**Main flow**
+
+1. Create a backup; the app checkpoints WAL and copies the database safely.
+2. Restore from a backup; the app validates the schema and runs migrations if needed.
+3. If recovery is needed after a crash, the recovery screen offers the latest backup and diagnostics.
+
+**Postconditions:** Data is consistent; migrations are transactional.  
+**Acceptance:** A restored database opens with the same projects, runs, and evidence; no silent data loss.
+## Historical workbench journeys (v0.1.0–v0.3.0)
+
+> The journeys below describe the single-service deployment workbench and the M1 composition turn. They are retained for migration and implementation detail. Where they conflict with the v2 journeys above, the v2 journeys win. The M1 journey is now an introductory tutorial scenario.
+
+### UC-01 — First project and baseline deployment
 
 **Goal:** Go from an empty application to a healthy simulated deployment.  
 **Preconditions:** KONCET is installed and the database is empty or contains no active run.  
 **Scenario:** `Happy Path`, template `Static Web`.
 
-### Main flow
+#### Main flow
 
 ```mermaid
 sequenceDiagram
@@ -46,7 +199,7 @@ sequenceDiagram
     UI->>U: Show completed run summary
 ```
 
-### Acceptance criteria
+#### Acceptance criteria
 
 1. Creating the project takes no more than one dialog/wizard and produces valid source,
    one baseline scenario, and no run.
@@ -66,7 +219,7 @@ sequenceDiagram
 
 **Postcondition:** One completed run is stored; project source remains editable.
 
-## UC-02 — Diagnose and fix a failed build
+### UC-02 — Diagnose and fix a failed build
 
 **Goal:** Understand a build failure and make the next run succeed.  
 **Precondition:** No active run.
@@ -87,7 +240,7 @@ sequenceDiagram
 - The failed run remains in history with its original configuration.
 - The second run uses a new source/scenario snapshot and is independently reproducible.
 
-## UC-03 — Repair blocked connectivity
+### UC-03 — Repair blocked connectivity
 
 **Goal:** Learn how a firewall rule changes end-to-end health.  
 **Precondition:** A baseline scenario exists and no run is active.
@@ -112,7 +265,7 @@ sequenceDiagram
 - The UI distinguishes container health from deployment health.
 - Hostnames and ports are visibly marked as simulated.
 
-## UC-04 — Observe a crash loop
+### UC-04 — Observe a crash loop
 
 **Goal:** Understand restart policy and exhaustion.  
 **Precondition:** The `Crash Loop` scenario is configured and no run is active.
@@ -133,7 +286,7 @@ sequenceDiagram
 - A separate scenario with restart policy `always` continues retrying until stopped, while
   still surfacing repeated failure. The active run's policy is never changed mid-run.
 
-## UC-05 — Review historical run
+### UC-05 — Review historical run
 
 **Goal:** Inspect a previous run without re-running the simulation.  
 **Precondition:** At least one completed run exists.
@@ -154,7 +307,7 @@ sequenceDiagram
 - Unknown event types from older versions render as a generic timeline item rather than
   crashing.
 
-## UC-06 — Manage local data safely
+### UC-06 — Manage local data safely
 
 **Goal:** Keep ownership and control of local data.
 
@@ -173,7 +326,7 @@ sequenceDiagram
 - Backup and restore/rollback instructions are available in the UI or documentation.
 - No network access occurs during any use case.
 
-## UC-07 — Compose, diagnose, and retry an M1 turn
+### UC-07 — Compose, diagnose, and retry an M1 turn
 
 **Goal:** Practise resource allocation and correlated-failure diagnosis in a deterministic
 turn.
@@ -203,7 +356,7 @@ turn.
 - The result reports 0–3 targets and no star rating.
 - Closing the app discards the current turn; this limitation is visible in the product docs.
 
-## Coverage map
+### Coverage map (historical v0.1–v0.3)
 
 | Journey | Requirements |
 | --- | --- |
@@ -213,4 +366,4 @@ turn.
 | UC-04 | FR-CNT-02..05, FR-OBS-04..05 |
 | UC-05 | FR-HIS-01..02, FR-OBS-06 |
 | UC-06 | FR-SYS-02..07, FR-RUN-06 |
-| UC-07 | M1 C-01..C-10 (PRD §15) |
+| UC-07 | M1 C-01..C-10 (historical PRD v0.3.0 §15) |

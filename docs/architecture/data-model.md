@@ -1,8 +1,84 @@
 # Data and Persistence Model
 
-> **Status:** Baseline · **Applies to:** `v0.1.0` through `v0.3.0`, deployment schema version 1  
-> **Last updated:** 2026-12-03  
-> **Related:** [Domain model](domain-model.md) · [Desktop bridge](desktop-bridge.md) · [Security](security.md)
+> **Status:** Baseline v2 — infrastructure simulation · **Applies to:** L1–L3 · **Date:** 2026-12-12  
+> **Related:** [Domain model](domain-model.md) · [Topology schema](../reference/topology-schema.md) · [Scenario schema v2](../reference/scenario-schema.md) · [Desktop bridge](desktop-bridge.md)
+
+## 0. v2 direction — topology documents and run evidence
+
+Sections 1–13 are the historical `v0.1.0`–`v0.3.0` schema. They remain useful for migration and for the deployment workbench tables; where they conflict with this section, this section wins.
+
+### 0.1 Storage principles
+
+- **SQLite is the only durable store.** One database in the XDG data directory; WAL mode; single writer.
+- **Topology and scenario are versioned JSON documents.** Index columns support list, search, and metadata; the document is canonical.
+- **Run snapshots are immutable.** The engine never reads live documents after a run starts.
+- **Evidence is append-only.** Events, logs, metrics, requests, and interventions are written in order.
+- **Migrations are append-only and transactional.** A pre-migration backup is mandatory.
+- **The UI never writes run tables directly.** It sends commands; the engine commits evidence.
+
+### 0.2 Tables
+
+| Table | Purpose | Key columns |
+| --- | --- | --- |
+| `projects` | Projects | `id`, `name`, `description`, `created_at`, `updated_at`, `archived_at` |
+| `topologies` | Versioned topologies | `id`, `project_id`, `revision`, `schema_version`, `document_json`, `document_hash`, `service_count`, `updated_at` |
+| `scenarios` | Versioned scenarios | `id`, `project_id`, `schema_version`, `document_json`, `document_hash`, `difficulty`, `updated_at` |
+| `campaigns` | Campaigns | `id`, `schema_version`, `document_json`, `updated_at` |
+| `runs` | Run summaries | `id`, `project_id`, `scenario_id`, `status`, `result`, `seed`, `topology_hash`, `scenario_hash`, `engine_version`, `app_version`, `started_at`, `ended_at`, `final_state_json` |
+| `run_snapshots` | Immutable inputs | `run_id`, `topology_json`, `scenario_json`, `command_trace_json` |
+| `events` | Ordered events | `run_id`, `seq`, `at_ms`, `type`, `source_id`, `payload_json` |
+| `logs` | Log lines | `run_id`, `seq`, `at_ms`, `level`, `source_id`, `message` |
+| `metrics` | Time series | `run_id`, `series`, `at_ms`, `value` |
+| `requests` | Request traces | `run_id`, `request_id`, `trace_id`, `at_ms`, `status`, `latency_ms`, `path`, `outcome` |
+| `alerts` | Alert state | `run_id`, `id`, `at_ms`, `severity`, `metric`, `state` |
+| `interventions` | Command trace | `run_id`, `seq`, `at_ms`, `kind`, `payload_json` |
+| `settings` | Preferences | `key`, `value_json` |
+| `schema_migrations` | Migration ledger | `version`, `applied_at` |
+
+### 0.3 Indexing
+
+- FTS5 on project, topology, and scenario names and tags.
+- `runs(project_id, started_at)`, `runs(status)`.
+- `events(run_id, seq)`, `logs(run_id, seq)`, `metrics(run_id, series, at_ms)`.
+- `requests(run_id, at_ms)`, `interventions(run_id, seq)`.
+- JSON extraction is acceptable for small filters; avoid full scans on hot paths.
+
+### 0.4 Write and transaction model
+
+- The engine writes events, logs, metrics, and requests in batches.
+- A pause, stop, or phase change forces a checkpoint.
+- A failed write surfaces as a visible error; it never silently drops evidence.
+- Deleting a run removes its events, logs, metrics, requests, alerts, and interventions.
+- Deleting a project removes owned topologies, scenarios, and runs after confirmation.
+
+### 0.5 Migrations
+
+- Every migration has a fixture test from the prior version.
+- A pre-migration backup is created automatically.
+- Scenario v1 documents migrate to v2 via the mapping in the scenario schema.
+- Topology v1 is the initial topology schema; unknown future versions are rejected.
+- Topology and scenario documents are written as new revisions; old revisions are retained for run snapshots.
+
+### 0.6 Retention
+
+- Per-run caps for events, logs, metrics, and requests.
+- Truncation is shown in the UI and recorded in the run summary.
+- The latest stable release assets and local backups are retained according to the storage settings.
+
+### 0.7 Backup and restore
+
+- Backup copies the database safely (WAL checkpoint plus file copy).
+- Restore validates the schema version and runs migrations if needed.
+- Export/import of a project bundle is the portable path, not a raw database copy.
+- A restored database opens with the same projects, runs, and evidence.
+
+### 0.8 Relationship to the historical schema
+
+The historical schema is single-service and run-centric: `projects`, `runs`, `builds`, `images`, `containers`, `deployments`, `events`, `logs`, `metrics`, and `settings`. The v2 schema keeps those tables where they still describe service-level detail, and adds topology, scenario, campaign, snapshot, request, alert, and intervention storage. M1 puzzle state was in memory and is not migrated; M1 becomes a tutorial scenario.
+
+## Historical schema (v0.1.0–v0.3.0)
+
+> The sections below describe the single-service schema and the M1 in-memory state. They are retained for migration and implementation detail. Where they conflict with §0, §0 wins.
 
 ## 1. Storage principles
 

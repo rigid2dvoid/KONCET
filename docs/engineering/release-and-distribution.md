@@ -1,7 +1,8 @@
 # Release and Distribution
 
-> **Status:** Baseline · **Applies to:** `v0.3.0` and later
-> **Last updated:** 2026-12-03
+> **Status:** Baseline v2 — infrastructure simulation + distribution hardening
+> **Applies to:** `v0.3.0` and later
+> **Last updated:** 2026-12-12
 > **Related:** [ADR-0007](../architecture/adr/0007-gpl-3.0-or-later.md) · [ADR-0008](../architecture/adr/0008-github-only-distribution.md) · [Monorepo](monorepo.md)
 
 ## 1. Release model
@@ -43,6 +44,20 @@ versions carry the suffix consistently in all manifests.
 Assets include a text/PDF-free licence file and a link to the source tag in release notes.
 Windows/macOS are not supported; no artifacts are published for them.
 
+## 3.1 Distribution hardening for `0.3.1`
+
+Decision recorded 2026-12-09. Implementation is tracked separately from the simulator stages.
+
+- `0.3.1` ships a **full user-space bundle**: GTK3 stack, X11/Wayland client libraries, GTK modules, pixbuf loaders, GSettings schemas, and GIO modules.
+- The host provides glibc/loader, GPU/GL/EGL/GLX/GBM/DRM drivers, the display server, and the D-Bus session.
+- No `LD_LIBRARY_PATH` workaround for NixOS. NixOS must work with `programs.appimage.enable` or `appimage-run`.
+- A minimal container without host GTK3 must run the artifact.
+- A size increase to roughly 35–60 MB compressed is accepted.
+- A Nix flake is deferred to `0.3.2`/`0.4.0`, not part of `0.3.1`.
+- Do not retag `v0.3.0`.
+
+Acceptance: `ldd` reports no `not found`; Ubuntu 22.04/24.04, Fedora, Arch, NixOS, and a minimal container pass; theme, input method, and basic accessibility remain usable; notices and SBOM list bundled libraries.
+
 ## 4. Release gates
 
 All must pass:
@@ -57,7 +72,8 @@ All must pass:
 8. `cargo-deny` and Dart licence audit pass; GPL compatibility confirmed.
 9. Database backup/migration path tested; rollback notes written.
 10. Docs, changelog, screenshots, and known issues updated.
-11. AppImage launches on the test matrix (at least Ubuntu 22.04/24.04 and Fedora).
+11. AppImage and tar.gz launch on the test matrix: Ubuntu 22.04/24.04, Fedora, Arch,
+    NixOS without `LD_LIBRARY_PATH`, and a minimal container without host GTK3 (from `0.3.1`).
 12. Artifact checksums and SBOM generated and verified.
 13. No P0/P1 defects open; security advisories triaged.
 14. Release notes describe user-visible changes, migration notes, and limitations.

@@ -1,8 +1,19 @@
 # Security and Privacy Model
 
-> **Status:** Baseline · **Applies to:** `v0.1.0`  
-> **Last updated:** 2026-11-24  
-> **Related:** [PRD NFRs](../product/prd.md#9-non-functional-requirements) · [Desktop bridge](desktop-bridge.md) · [SECURITY.md](../../SECURITY.md)
+> **Status:** Baseline v2 — infrastructure simulation · **Applies to:** L1–L3  
+> **Date:** 2026-12-12  
+> **Related:** [PRD NFRs](../product/prd.md#9-non-functional-requirements) · [Desktop bridge](desktop-bridge.md) · [Topology schema](../reference/topology-schema.md) · [SECURITY.md](../../SECURITY.md)
+
+## 0. v2 additions
+
+The v2 topology simulator keeps the same safety property: **no execution surface for user content and no network I/O**. Additional rules:
+
+- **Imported topology and scenario documents are untrusted input.** Validate schema, references, limits, and value ranges before use. Never evaluate expressions, URLs, or file paths from a document.
+- **No host mapping.** `node`, `zone`, and `.koncet.local` names are virtual. They are never resolved, bound, or connected.
+- **Resource limits are enforced at import and run start.** A document cannot exceed service, zone, node, edge, or rule caps.
+- **Canvas data is presentation-only.** Coordinates, zoom, and layout never affect the simulation or the event stream.
+- **Evidence is local.** Requests, logs, metrics, and traces stay in SQLite; nothing is uploaded.
+- **Bundled runtime libraries follow the distribution allowlist.** Do not bundle glibc, GPU/GL drivers, the display server, or the D-Bus daemon.
 
 ## 1. Safety property
 

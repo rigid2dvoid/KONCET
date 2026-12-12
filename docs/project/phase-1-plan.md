@@ -1,7 +1,10 @@
 # Phase 1 Implementation Plan — `v0.2.0`
 
-> **Status:** Baseline · **Last updated:** 2026-11-24  
+> **Status:** Historical — delivered; superseded by the [roadmap](../product/roadmap.md) v2  
+> **Last updated:** 2026-12-12  
 > **Related:** [PRD](../product/prd.md) · [Roadmap](../product/roadmap.md) · [Testing](../engineering/testing-strategy.md) · [Release](../engineering/release-and-distribution.md)
+
+> **Historical note:** This plan covers the `v0.1.0`–`v0.2.0` single-service deployment workbench. It is retained for implementation history and migration context. New work follows the L1–L3 roadmap and the topology/scenario schemas.
 
 ## 1. Objective
 
@@ -46,7 +49,7 @@ and documentation are satisfied. No milestone is skipped to make a demo look com
 - [x] Stack decisions and alternatives documented.
 - [x] Non-goals and simulation boundary explicit.
 - [x] Determinism, storage, FFI, and UI contracts defined.
-- [ ] Maintainer review sign-off (implementation may begin; unresolved items tracked in PRD §14).
+- [ ] Maintainer review sign-off (implementation may begin; unresolved items tracked in the historical PRD v0.1 §14).
 
 ### M1 — Walking skeleton
 
@@ -112,7 +115,7 @@ and documentation are satisfied. No milestone is skipped to make a demo look com
 **Exit criteria**
 
 - UC-01 through UC-05 pass manually and in automated end-to-end coverage.
-- All M requirements in PRD §8 are implemented.
+- All M requirements in the historical PRD v0.1 §8 are implemented.
 - No screen implies real infrastructure; simulated labels are present.
 - Light/dark goldens at 1024×720 and 1440×900 reviewed.
 - Active run survives navigation and quit prompts behave as specified.
@@ -133,7 +136,7 @@ and documentation are satisfied. No milestone is skipped to make a demo look com
 
 **Exit criteria**
 
-- PRD §9 budgets met on reference hardware.
+- Historical PRD v0.1 §9 budgets met on reference hardware.
 - Offline syscall check passes.
 - No denied dependencies; SBOM/notices generated.
 - No P0/P1 defects; P2s documented with workarounds.

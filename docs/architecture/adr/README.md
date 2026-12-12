@@ -1,6 +1,6 @@
 # Architecture Decision Records
 
-> **Status:** Index · **Last updated:** 2026-11-24
+> **Status:** Index · **Last updated:** 2026-12-12
 
 Architecture Decision Records capture decisions that are costly to reverse or that shape
 multiple parts of KONCET. They are immutable once accepted; a later ADR can supersede them.
@@ -17,7 +17,8 @@ multiple parts of KONCET. They are immutable once accepted; a later ADR can supe
 | [0006](0006-offline-simulation-boundary.md) | No external integrations; simulation only | Accepted |
 | [0007](0007-gpl-3.0-or-later.md) | GPL-3.0-or-later licence | Accepted |
 | [0008](0008-github-only-distribution.md) | GitHub-only distribution with Linux desktop artifacts | Accepted |
-| [0009](0009-puzzle-composition-layer.md) | Turn-based composition layer with pieces, sockets, and diagnosis | Accepted |
+| [0009](0009-puzzle-composition-layer.md) | Turn-based composition layer with pieces, sockets, and diagnosis | Accepted; amended by ADR-0010 |
+| [0010](0010-infrastructure-simulation-scope.md) | Infrastructure simulation scope and staged L1–L3 | Accepted |
 
 ## Template
 

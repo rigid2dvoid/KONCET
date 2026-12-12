@@ -1,7 +1,7 @@
 # Technology Stack and Selection Rationale
 
-> **Status:** Baseline · **Applies to:** `v0.1.0` through `v0.3.0`  
-> **Last updated:** 2026-12-03  
+> **Status:** Baseline v2 — infrastructure simulation · **Applies to:** L1–L3  
+> **Last updated:** 2026-12-12  
 > **Related:** [Architecture overview](overview.md) · [ADRs](adr/README.md)
 
 KONCET deliberately uses a small stack. The goal is a performant, native-feeling Linux

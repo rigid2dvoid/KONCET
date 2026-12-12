@@ -1,12 +1,38 @@
-# Event Catalogue — v1
+# Event Catalogue
 
-> **Status:** Baseline · **Event schema version:** 1  
-> **Last updated:** 2026-11-24  
-> **Related:** [Simulation engine](../architecture/simulation-engine.md) · [Domain model](../architecture/domain-model.md) · [Data model](../architecture/data-model.md)
+> **Status:** Baseline v2 — infrastructure simulation · **Event schema version:** 1 envelope + v2 families  
+> **Date:** 2026-12-12  
+> **Related:** [Simulation engine](../architecture/simulation-engine.md) · [Domain model](../architecture/domain-model.md) · [Data model](../architecture/data-model.md) · [Topology schema](topology-schema.md) · [Scenario schema v2](scenario-schema.md)
 
 Domain events are the authoritative, ordered history of a run. They explain every state
 transition and are persisted before being published to the UI. Logs and metrics are separate
 streams; they do not replace events.
+
+## 0. v2 event families
+
+The v1 envelope and the deployment/workbench events below remain valid. The topology simulator adds the following families. Payload fields are finalised with the L1 implementation; the family names and ordering rules are normative now.
+
+| Family | Examples |
+| --- | --- |
+| `topology.*` | `topology.validated`, `topology.snapshot_created` |
+| `run.*` | `run.started`, `run.paused`, `run.resumed`, `run.stopped`, `run.completed`, `run.failed`, `run.cancelled` |
+| `zone.*` | `zone.degraded`, `zone.failed`, `zone.recovered` |
+| `node.*` | `node.capacity_changed`, `node.draining`, `node.drained`, `node.failed`, `node.recovered` |
+| `service.*` | `service.instance_started`, `service.instance_stopped`, `service.instance_failed`, `service.healthy`, `service.degraded` |
+| `dns.*` | `dns.query`, `dns.cache_hit`, `dns.cache_miss`, `dns.record_changed`, `dns.ttl_expired` |
+| `lb.*` | `lb.route_selected`, `lb.upstream_unhealthy`, `lb.timeout`, `lb.tls_error` |
+| `cache.*` | `cache.hit`, `cache.miss`, `cache.evicted`, `cache.flushed` |
+| `db.*` | `db.query`, `db.pool_wait`, `db.pool_exhausted`, `db.replica_lag`, `db.failover` |
+| `queue.*` | `queue.enqueued`, `queue.dequeued`, `queue.retry`, `queue.dead_letter`, `queue.backlog` |
+| `storage.*` | `storage.transfer_started`, `storage.transfer_completed`, `storage.transfer_error` |
+| `request.*` | `request.admitted`, `request.hop`, `request.completed`, `request.blocked` |
+| `firewall.*` | `firewall.allow`, `firewall.deny` |
+| `alert.*` | `alert.fired`, `alert.resolved` |
+| `intervention.*` | `intervention.applied` |
+| `scenario.*` | `scenario.objective_met`, `scenario.objective_missed` |
+| `campaign.*` | `campaign.chapter_completed`, `campaign.completed` |
+
+Ordering remains `(sim_time_ms, phase, source_id, seq)`. A request trace is evidence; it does not replace the event stream.
 
 ## 1. Envelope
 

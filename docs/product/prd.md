@@ -1,394 +1,431 @@
 # KONCET — Product Requirements Document
 
-> **Status:** Baseline + `v0.3.0` amendment · **Applies to:** `v0.1.0` through `v0.3.0`  
-> **Last updated:** 2026-12-03  
-> **Related:** [Use cases](use-cases.md) · [Roadmap](roadmap.md) · [Architecture](../architecture/overview.md)
+> **Status:** Baseline v2 — infrastructure-simulator direction · **Applies to:** L1–L3 · **Date:** 2026-12-12  
+> **Supersedes:** the single-service framing of the `v0.1.0`–`v0.3.0` PRD. History is preserved in git and in §0.  
+> **Related:** [Roadmap](roadmap.md) · [Screens and flows](../design/screens-and-flows.md) · [Topology schema](../reference/topology-schema.md) · [Architecture](../architecture/overview.md)
+
+## 0. Amendment history
+
+| Version | Date | Change |
+| --- | --- | --- |
+| `v0.1.0` | — | Single-service deployment workbench: source, build, image, container, proxy, firewall. |
+| `v0.3.0` | 2026-12-03 | Composition layer (M1): turn-based piece/socket loop, shared-database cascade, evidence-based diagnosis. |
+| v2 baseline | 2026-12-12 | KONCET becomes an offline infrastructure simulator. Single-service limits are removed. Target L3, delivered in stages L1 → L2 → L3. New UI/IA. |
+
+This document is normative for the **direction**. Stage-specific commitments are gated by the roadmap and by the exit criteria in §13.
 
 ## 1. Summary
 
-KONCET is a Linux desktop application that simulates a complete single-node deployment
-workflow without connecting to real infrastructure. A user creates a project, edits a
-virtual source tree, configures a deployment scenario, and runs it. The simulator
-produces a deterministic build, a simulated container image, a container lifecycle, a
-deployment status, logs, and basic monitoring data.
+KONCET is an offline, deterministic, local-first **infrastructure simulator** for Linux desktop. A user composes a topology of services and infrastructure components — DNS, load balancer/reverse proxy, cache, database and replicas, object storage, queue and workers, observability, firewall/subnets, and logical nodes/zones — then runs it on a virtual clock. The simulator produces request flow, protocol consequences, health, logs, metrics, and failure cascades. The user observes, diagnoses, and repairs the design.
 
-The `v0.1.0` release is a small but mature product: one clear loop, fully offline, with
-polished Material 3 UI, reliable local persistence, and reproducible results. It is not
-a CI/CD product, a real container manager, or a cloud deployment tool.
+**Target:** L3 — 16–50 services across 3–5 logical nodes/zones, with the full component catalog. It is delivered in stages, each with its own gate.
 
-**Product promise:** *Understand a deployment from source to running service — safely,
-visibly, and repeatably.*
+KONCET is **not** a real container manager, a cloud deployment tool, a CI/CD product, or a game. It never touches real infrastructure, opens a socket, or sends telemetry.
+
+**Product promise:** *Design a system, watch it behave, understand why it fails — safely, visibly, and repeatably.*
+
+The `v0.3.0` composition turn is the starting point, not the ceiling. Its piece/socket concepts are absorbed into the topology and scenario model rather than kept as a separate product.
 
 ## 2. Problem and opportunity
 
-Learning deployment usually requires several disconnected tools and a live environment.
-Beginners face expensive mistakes, hidden state, and non-reproducible failures. Existing
-simulators are often games, narrow demos, or tied to one vendor. There is room for a
-focused desktop workbench that makes the deployment lifecycle tangible while remaining
-honest that it is simulated.
+Learning and practising infrastructure usually requires live environments. That brings three problems:
+
+- **Cost and risk.** Mistakes affect real hosts, data, and bills.
+- **Hidden state.** Failures are hard to attribute across DNS, proxies, pools, queues, and nodes.
+- **Non-reproducibility.** The same failure often cannot be replayed exactly.
+
+Existing tools are either real (and therefore risky), games (visually rich but shallow), narrow demos, or tied to one vendor. There is room for a local simulator that models the **consequences that change design decisions** — DNS TTL, HTTP status, TLS validity, cache hit ratio, database pool exhaustion, queue backlog, object-storage bandwidth, firewall isolation, and node failure — and makes them deterministic and explainable.
 
 KONCET addresses three needs:
 
-1. **Safe practice.** Experiment with builds, container lifecycle, routing, and firewall
-   rules without touching a host or cloud account.
-2. **Reproducibility.** Re-run the same scenario and seed to study the same sequence of
-   events, including failures.
-3. **A defensible portfolio product.** Demonstrate product thinking, systems design,
-   native desktop engineering, and disciplined release engineering in one GPL project.
+1. **Safe practice.** Compose and break systems without touching a host or account.
+2. **Reproducibility.** Re-run the same topology, seed, and interventions to study the same events.
+3. **A defensible portfolio product.** Demonstrate product thinking, systems design, native desktop engineering, and disciplined release engineering in one GPL project.
 
 ## 3. Target users
 
 | Persona | Context | Primary need |
 | --- | --- | --- |
-| **Learner** — self-taught developer or student | Has read about containers and deployment but has not operated them | A safe, guided environment that exposes the whole loop |
-| **Instructor / workshop lead** | Needs repeatable demonstrations and exercises | Deterministic scenarios with known outcomes |
-| **Reviewer / maintainer** | Evaluates the project or contributes to it | Clear product scope, documented decisions, stable local data |
+| **Learner** — student or self-taught developer | Knows the vocabulary but has not operated a multi-service system | A guided path from a template to a diagnosed failure, with plain-language explanations |
+| **Practitioner** — working engineer | Wants to test a design or a failure hypothesis without provisioning anything | A fast sandbox: import or generate a topology, run it, intervene, compare |
+| **Instructor / workshop lead** (secondary) | Needs repeatable demonstrations and exercises | Deterministic scenarios, seeds, and exportable reports |
 
-KONCET is built for a single local user. Accounts, roles, sharing, and collaboration are
-out of scope. The primary interaction language is English; the architecture must not
-preclude later localisation.
+KONCET is built for a single local user. Accounts, roles, sharing, and collaboration are out of scope. The primary interaction language is English; the architecture must not preclude localisation.
+
+Onboarding is **tiered**: a learner gets templates, a guided tour, and explanations; a practitioner can skip directly to the sandbox, import, and detailed controls. Neither path is hidden behind the other.
 
 ## 4. Product principles
 
-1. **Simulation, never impersonation.** The UI always says what is simulated. No host
-   mutation, no network calls, no hidden real execution.
-2. **Determinism over spectacle.** A run is driven by virtual time, a seed, and recorded
-   commands. Reproducibility is a correctness property.
-3. **One coherent loop.** Project → source → scenario → run → inspect → learn → repeat.
-   Depth within the loop beats breadth across DevOps.
-4. **Calm density.** The interface is a professional instrument: compact, legible,
-   keyboard-friendly, and never cyberpunk or decorative at the expense of clarity.
-5. **Local-first ownership.** All user data lives in one SQLite database on the device.
-   No account, telemetry, cloud, or background network activity.
-6. **Mature smallness.** Every shipped feature has empty, loading, error, and accessibility
-   states. Unfinished surfaces do not appear in navigation.
+1. **Simulation, never impersonation.** The UI always says what is simulated. No host mutation, no network calls, no hidden real execution.
+2. **Determinism over spectacle.** A run is driven by virtual time, a seed, a snapshot, and a recorded command trace. Reproducibility is a correctness property.
+3. **One coherent loop per stage.** Design → run → observe → diagnose → repair. Depth within the loop beats breadth across DevOps, even as the component catalog grows.
+4. **Legible at scale.** A 30-service topology must remain understandable. The canvas is backed by grouping, search, level-of-detail, and a list/table fallback.
+5. **Straightforward by default.** One primary action per surface. Navigation is recognisable. No permanent chrome competes with the workspace. Advanced controls appear when relevant.
+6. **Local-first ownership.** All user data lives in one SQLite database on the device. No account, telemetry, cloud, or background network activity.
+7. **Honest fidelity.** Model consequences and limitations explicitly. Say “simulated DNS TTL”, not “DNS”; explain why an outcome happened instead of showing mystery numbers.
 
-## 5. Goals and non-goals
+## 5. Scope model: L1, L2, L3
 
-### Goals for `v0.1.0`
+The target is L3. It is reached through stages so that every level is diagnosable and the UI remains usable.
 
-- G-01: Complete the core loop for a single-service deployment.
-- G-02: Make every run deterministic and attributable to inputs (scenario, source
-  snapshot, seed, command trace, app/engine version).
-- G-03: Persist projects, scenarios, runs, events, logs, metrics, and settings reliably.
-- G-04: Provide an excellent desktop UX for Linux with a consistent Material 3 system.
-- G-05: Ship a reproducible Linux artifact via GitHub Releases under GPL-3.0-or-later.
-- G-06: Establish documentation, ADRs, tests, and release gates that support years of
-  incremental development.
+| Dimension | **L1 — Foundation** | **L2 — Production** | **L3 — Scale** |
+| --- | --- | --- | --- |
+| Services | 3–5 | 6–12 | 16–50 |
+| Nodes/zones | 1 | 1–3 logical | 3–5 logical |
+| Components | LB/proxy, app replicas, cache, database, basic observability | + DNS, DB replica, queue/worker, object storage, observability stack, firewall/subnet | Full catalog, multi-zone failure domains, cross-zone cascades |
+| Fidelity | Core request flow, cache and DB consequences | Protocol consequences: DNS TTL, HTTP, TLS, queue, object storage | Full consequences at scale, correlated failures |
+| Authoring | Canvas + templates | + YAML/JSON import/export + seeded generator | + grouping, layers, LOD, search, minimap, performance |
+| Product modes | Sandbox + 2–3 scenarios | + curated scenario library | + campaign |
+| UI gate | Full-width canvas, inspector, list fallback | Grouping, search, diagnostics across components | Legible 16–50 services, generator, campaign |
 
-### Explicit non-goals for `v0.1.0`
+**Stage rule:** a stage ships only when its components are deep enough to support a real diagnosis. Presence of a component is not completion.
 
-- Real Docker/Podman/containerd integration or a real image registry.
-- Real Nginx/Traefik/systemd/nftables configuration or host networking.
-- Executing source code, real compilers, real dependency downloads, or security scans.
-- Kubernetes, multi-node clusters, cloud providers, remote Git, CI/CD integration.
-- User accounts, collaboration, sync, telemetry, crash reporting, auto-update.
-- Windows and macOS support. The architecture should not block them, but Linux is the
-  only supported target for `v0.1.0`.
-- Multiple simultaneous active runs or multi-service topologies. The domain model may
-  anticipate them; the released UI is intentionally one active run and one service.
-- Import/export beyond database backup. Portable project bundles are a later feature.
+**Gates:**
 
-The permanent boundary is the simulation itself: **no external application or service is
-part of the product's runtime**. A future feature may export a report for the user to
-read elsewhere, but KONCET will not orchestrate real infrastructure.
+- **L1 exit:** a user can build a 4–5 service topology from a template, run it live, observe a request flow, and diagnose one injected failure using evidence.
+- **L2 exit:** a user can rebuild the reference topology (DNS → LB → app replicas → cache → DB + replica → queue/worker → object storage → observability, inside firewall zones), diagnose a cascade, and repair it to healthy.
+- **L3 exit:** a 30+ service topology across 3–5 zones remains legible and responsive; the seeded generator produces valid topologies; a campaign can be completed; golden runs stay deterministic.
 
 ## 6. Core concepts
 
 | Term | Meaning |
 | --- | --- |
-| **Project** | A container for a virtual source tree, scenarios, and run history. |
-| **Source snapshot** | Immutable copy of the virtual project files captured when a run starts. |
-| **Scenario** | Versioned configuration describing build profile, runtime, networking, and injected faults. |
-| **Run** | One simulation session bound to a scenario snapshot and source snapshot. |
-| **Virtual time** | Simulation clock that advances in fixed steps and can be paused or accelerated. |
-| **Simulated engine** | The four cooperating models: container engine, process manager, reverse proxy, firewall. |
-| **Deployment** | The simulated service exposed by a run, with its own status and health. |
-| **Command trace** | Ordered record of user actions that affect a run, used for reproducibility. |
+| **Project** | A container for one topology, its scenarios, and its run history. |
+| **Library** | The global collection of projects, templates, imported topologies, and scenarios. |
+| **Topology** | A versioned graph of services, infrastructure components, routes, nodes, and zones. |
+| **Service** | A deployable unit with a runtime, resource profile, replica count, and health check. |
+| **Instance** | One replica of a service, placed on a node. |
+| **Component** | A typed infrastructure resource: DNS zone, load balancer, cache, database, bucket, queue, firewall, observability stack. |
+| **Node** | A logical compute host with capacity and a failure state. |
+| **Zone** | A failure domain containing nodes; zone loss is a first-class event. |
+| **Edge / Route** | A directed relationship: request path, dependency, or network policy. |
+| **Request** | A simulated unit of traffic with a path, status, latency, and outcome. |
+| **Scenario** | A topology plus objectives, constraints, fault injections, and a seed policy. |
+| **Campaign** | An ordered set of scenarios with progression. |
+| **Run** | One simulation session bound to a topology snapshot, scenario snapshot, seed, and command trace. |
+| **Snapshot** | Immutable inputs captured when a run starts. |
+| **Intervention** | A user action during a live run: scale, restart, drain, toggle a component, change a record, inject or clear a fault. |
+| **Diagnosis** | An evidence-based explanation of a failure, with a primary reason and contributing factors. |
+| **Fidelity profile** | The documented set of consequences modelled at a given stage. |
 
 See the [glossary](../reference/glossary.md) for the full vocabulary.
 
 ## 7. Primary journeys
 
-1. **First deployment.** Create a project from a template, review its files, run the
-   baseline scenario, watch the build, inspect the image, observe the container become
-   healthy, and open its logs and metrics.
-2. **Diagnose a failure.** Run a failure preset, find the failing stage in the build log,
-   adjust a file or scenario value, rerun, and compare the outcome.
-3. **Repair connectivity.** Run a scenario with a restrictive firewall rule or an invalid
-   proxy route, observe the deployment become `DEGRADED`, inspect the denial event, correct the
-   scenario, and start a new run that reaches `HEALTHY`.
-4. **Review history.** Open an earlier run, filter logs, inspect final container state,
-   and confirm the exact scenario/source/seed that produced the result.
+1. **First topology (learner).** Choose a template, run it, watch a request succeed, inject a failure, follow the evidence, and repair it. The guided path explains each term in context.
+2. **Practitioner sandbox.** Import a YAML/JSON topology or generate one from a seed, run it at speed, intervene (scale, drain a node, expire a certificate), and compare the outcome with a previous run.
+3. **Campaign progression.** Complete a sequence of scenarios that introduce DNS, caching, queue backlogs, database failover, and zone loss. Progression is by completion, not by permanent currency.
+4. **Diagnose a cascade.** A zone failure degrades a database replica, exhausts a connection pool, increases queue backlog, and surfaces as HTTP 5xx. The user separates root cause from symptoms.
+5. **Review and compare.** Open a historical run, inspect the topology and evidence, and compare two runs by seed, intervention, and final health.
 
-Detailed flows and acceptance criteria are in [Use cases](use-cases.md) and
-[Screens and flows](../design/screens-and-flows.md).
+Detailed flows and acceptance criteria are in [Use cases](use-cases.md) and [Screens and flows](../design/screens-and-flows.md).
 
 ## 8. Functional requirements
 
-Priorities: **M** = must ship in `v0.1.0`; **S** = should ship if quality allows; **C** = later.
-Identifiers are stable and referenced by the phase plan and tests.
+Priorities: **M** = must ship in the stage; **S** = should ship if quality allows; **C** = later.  
+Stages: **L1**, **L2**, **L3**, or **All**.
 
-### 8.1 Project management
+### 8.1 Library and projects
 
-| ID | Priority | Requirement |
+| ID | Stage | Priority | Requirement |
+| --- | --- | --- | --- |
+| FR-LIB-01 | L1 | M | Create a project from a template, a blank topology, or an import. |
+| FR-LIB-02 | All | M | List, search, filter, tag, archive, and delete projects; deletion requires confirmation and removes owned data. |
+| FR-LIB-03 | All | M | Show metadata: name, description, template, service count, last edited, latest run result. |
+| FR-LIB-04 | L2 | S | Duplicate a project including topology and scenarios, excluding run history. |
+| FR-LIB-05 | L2 | S | Export and import a portable project bundle (topology + scenarios + metadata). |
+| FR-LIB-06 | All | M | Validate names and paths; reject empty or whitespace-only names. |
+| FR-LIB-07 | L3 | S | Generate a project from a seed and constraints directly from the Library. |
+
+### 8.2 Topology authoring
+
+| ID | Stage | Priority | Requirement |
+| --- | --- | --- | --- |
+| FR-TOP-01 | L1 | M | Add, move, connect, and delete services and components on a canvas. |
+| FR-TOP-02 | L1 | M | Offer templates: Web + DB, Queue + Worker, Multi-tier, and a minimal blank topology. |
+| FR-TOP-03 | L2 | M | Import and export a topology as YAML or JSON; validate against a versioned schema. |
+| FR-TOP-04 | L3 | S | Generate a topology from a seed and constraints (service count, zones, required components). |
+| FR-TOP-05 | L1 | M | Validate unreachable services, missing dependencies, port conflicts, and invalid placements before a run. |
+| FR-TOP-06 | All | M | Store the topology as a versioned document; capture an immutable snapshot at run start. |
+| FR-TOP-07 | L2 | M | Place nodes in zones and define failure domains. |
+| FR-TOP-08 | L3 | S | Provide grouping, layers, level-of-detail, search, and a minimap for large topologies. |
+| FR-TOP-09 | All | M | Provide a list/table view with the same bindings and validation as the canvas. |
+| FR-TOP-10 | L3 | S | Support bulk selection and bulk edit. |
+| FR-TOP-11 | L2 | M | Link import and validation errors to the offending field or node. |
+| FR-TOP-12 | L3 | C | Compare two topology versions and show the diff. |
+
+### 8.3 Component catalog and semantics
+
+| Component | Modelled behaviour | Stage |
 | --- | --- | --- |
-| FR-PROJ-01 | M | Create a project from at least three templates: Blank, Static Web, HTTP Service. |
-| FR-PROJ-02 | M | List, search, open, rename, archive, unarchive, and delete projects. Deletion requires confirmation and removes all owned data. |
-| FR-PROJ-03 | M | Show per-project metadata: name, description, template, last edited, latest run result. |
-| FR-PROJ-04 | S | Duplicate a project including source, scenarios, but excluding run history. |
-| FR-PROJ-05 | M | Prevent empty or whitespace-only names; enforce length limits and display user-facing validation. |
+| **Service** | Runtime, replicas, CPU/memory, health check, restart policy, placement | L1 |
+| **Load balancer / reverse proxy** | Listeners, host/path routes, health checks, HTTP status, timeouts, TLS termination | L1 / L2 |
+| **Cache** | TTL, hit/miss, eviction, stampede, upstream pressure | L1 / L2 |
+| **Database** | Connection pool, query latency, read/write split, replica lag, failover | L1 / L2 |
+| **DNS** | Records, TTL, resolver cache, propagation, resolution latency, stale records | L2 / L3 |
+| **Queue / worker** | Enqueue/dequeue, backlog, worker capacity, retry/backoff, dead-letter | L2 |
+| **Object storage** | Bandwidth, latency, error rate, availability, cost signal | L2 |
+| **Observability** | Logs, metrics, alerts, thresholds, evidence links | L1 basic / L2 full |
+| **Firewall / subnet** | Zones, allow/deny, isolation, egress rules | L2 |
+| **Node / zone** | Capacity, failure, blast radius, logical rescheduling | L2 / L3 |
 
-### 8.2 Source code simulation
+Requirements:
 
-| ID | Priority | Requirement |
-| --- | --- | --- |
-| FR-SRC-01 | M | Provide a virtual file tree with create, rename, delete, and open actions; directories are derived from paths. |
-| FR-SRC-02 | M | Edit text files with syntax highlighting, line numbers, find, undo/redo, and autosave. |
-| FR-SRC-03 | M | Validate paths, file count, file size, and required entrypoint before a run; errors link to the offending file/field. |
-| FR-SRC-04 | M | Capture an immutable source snapshot at run start; later edits do not alter the run. |
-| FR-SRC-05 | M | Never execute, compile, upload, or open source content outside the virtual editor. |
-| FR-SRC-06 | S | Show a clear read-only state and explanation for a file that exceeds the supported size. |
-| FR-SRC-07 | C | Import/export a project bundle as a portable archive. |
+| ID | Stage | Priority | Requirement |
+| --- | --- | --- | --- |
+| FR-CMP-01 | L1 | M | Services support replicas, resources, health checks, and restart policy. |
+| FR-CMP-02 | L1 | M | The load balancer routes by host/path and reflects upstream health. |
+| FR-CMP-03 | L1 | M | The cache models TTL, hit/miss, and eviction. |
+| FR-CMP-04 | L1 | M | The database models connection pooling and query latency. |
+| FR-CMP-05 | L2 | M | DNS models records, TTL, resolver cache, and propagation. |
+| FR-CMP-06 | L2 | M | The database supports replicas, read/write routing, lag, and failover. |
+| FR-CMP-07 | L2 | M | Queues model backlog, worker capacity, retry, and dead-letter. |
+| FR-CMP-08 | L2 | M | Object storage models bandwidth, latency, and errors. |
+| FR-CMP-09 | L2 | M | Observability collects logs, metrics, and alerts from all components. |
+| FR-CMP-10 | L2 | M | Firewall/subnet rules isolate zones and allow/deny traffic deterministically. |
+| FR-CMP-11 | L2 | M | Nodes and zones have capacity and can fail; failure has a bounded blast radius. |
+| FR-CMP-12 | L3 | S | Advanced policies: certificate renewal automation, retries, sticky sessions, rate limits. |
 
-### 8.3 Scenario authoring
+### 8.4 Fidelity model
 
-| ID | Priority | Requirement |
-| --- | --- | --- |
-| FR-SCN-01 | M | Create, edit, duplicate, rename, and delete scenarios within a project. |
-| FR-SCN-02 | M | Configure build profile, build durations, service resources, restart policy, health check, proxy route, firewall policy, and supported fault injections through forms. |
-| FR-SCN-03 | M | Include four presets: Happy Path, Build Failure, Blocked Port, Crash Loop. |
-| FR-SCN-04 | M | Validate configuration inline before running; invalid scenarios cannot start. |
-| FR-SCN-05 | S | Offer a read-only JSON view of the effective scenario for advanced inspection. |
-| FR-SCN-06 | M | Persist a full scenario snapshot with each run, including its `schema_version`. |
-| FR-SCN-07 | C | Import/export scenarios independently of projects. |
+| Area | Consequences modelled (hybrid fidelity) |
+| --- | --- |
+| DNS | TTL, negative cache, stale records, resolution latency, propagation delay |
+| HTTP | 2xx/4xx/5xx, host/path routing, timeouts, retries, connection reuse |
+| TLS | Certificate validity, expiry, trust chain, handshake failure |
+| Cache | TTL, hit ratio, eviction, stampede, stale reads |
+| Database | Query latency, pool exhaustion, replica lag, read/write split, failover |
+| Queue | Backlog, worker saturation, retry/backoff, dead-letter |
+| Object storage | Bandwidth, latency, error rate, availability |
+| Observability | Logs, metrics, alert thresholds, evidence links |
+| Firewall/subnet | Zone isolation, allow/deny, egress |
+| Multi-node | Node/zone capacity, failure, blast radius, logical rescheduling |
 
-### 8.4 Runs and determinism
+Requirements:
 
-| ID | Priority | Requirement |
-| --- | --- | --- |
-| FR-RUN-01 | M | Start a run only when no other run is active. |
-| FR-RUN-02 | M | Support pause, resume, stop, and speeds 1×, 2×, 4×, and 8×. |
-| FR-RUN-03 | M | Record seed, source snapshot, scenario snapshot, command trace, app version, engine version, and final result. |
-| FR-RUN-04 | M | Re-running identical inputs and a scripted command trace must produce an identical ordered event stream for the same engine version. |
-| FR-RUN-05 | M | Keep the active run alive while navigating within the app; show an active-run indicator. On quit, warn and require an explicit choice to stop the run and quit or return to the app. |
-| FR-RUN-06 | M | On startup, mark any run left active by an abnormal exit as `cancelled` with reason `app_terminated`. |
-| FR-RUN-07 | M | Persist a human-readable run summary and a final result independent of live rendering. |
-| FR-RUN-08 | S | Provide "Run again" with the same scenario, source snapshot, and a new seed or the same seed. |
+| ID | Stage | Priority | Requirement |
+| --- | --- | --- | --- |
+| FR-FID-01 | All | M | Model only consequences that can change a design decision; document each one. |
+| FR-FID-02 | All | M | Do not emulate packets, kernels, real timing, or vendor-specific configuration. |
+| FR-FID-03 | All | M | Every modelled consequence is deterministic and explainable from evidence. |
+| FR-FID-04 | All | M | Publish the fidelity table in the docs and in Help. |
+| FR-FID-05 | L3 | S | Offer a detailed evidence view over the same underlying state; never a second simulation. |
 
-### 8.5 Build and image
+### 8.5 Run model
 
-| ID | Priority | Requirement |
-| --- | --- | --- |
-| FR-BLD-01 | M | Simulate four ordered stages: Validate, Prepare, Build, Package. Each has deterministic duration and status. |
-| FR-BLD-02 | M | Produce streamed, structured build logs with stage context. |
-| FR-BLD-03 | M | Support deterministic failure injection per stage and a user-readable failure message. |
-| FR-BLD-04 | M | On success, create an immutable simulated image with repository, tag, digest, layers, and size. |
-| FR-BLD-05 | M | On failure, produce no image and leave the deployment in `FAILED` / `BUILD_FAILED`. |
-| FR-BLD-06 | M | Allow inspection of stages, image layers, digest, and the source snapshot that produced the image. |
-| FR-BLD-07 | C | Run multiple builds and keep a project-level image library across runs. |
+| ID | Stage | Priority | Requirement |
+| --- | --- | --- | --- |
+| FR-RUN-01 | All | M | Allow exactly one active simulation at a time; many projects remain stored. |
+| FR-RUN-02 | All | M | Separate **plan** (compose and validate) from **run** (live virtual clock). |
+| FR-RUN-03 | All | M | Support pause, resume, stop, and speeds 1×, 2×, 4×, and 8×. |
+| FR-RUN-04 | All | M | Record interventions in order and apply them deterministically. |
+| FR-RUN-05 | All | M | Record the seed, topology snapshot, scenario snapshot, command trace, app version, and engine version. |
+| FR-RUN-06 | All | M | Re-running identical inputs produces an identical ordered event stream for the same engine version. |
+| FR-RUN-07 | All | M | Keep the active run alive while navigating; warn on quit. |
+| FR-RUN-08 | All | M | Mark a run left active by an abnormal exit as `cancelled` with reason `app_terminated`. |
+| FR-RUN-09 | L2 | S | Support “apply fix and continue” and “re-run from snapshot”, with clearly different consequences. |
+| FR-RUN-10 | L3 | S | Replay a historical run to a chosen tick, read-only. |
 
-### 8.6 Container lifecycle and deployment
+### 8.6 Observation and diagnosis
 
-| ID | Priority | Requirement |
-| --- | --- | --- |
-| FR-CNT-01 | M | Deploy the built image by creating a simulated container and starting the supervised app process. |
-| FR-CNT-02 | M | Implement explicit states and legal transitions: created, starting, running, stopping, stopped, failed, removed. |
-| FR-CNT-03 | M | Support stop, start, and restart commands with observable events and logs. |
-| FR-CNT-04 | M | Apply CPU/memory limits, environment variables, exposed port, and health-check settings from the scenario. |
-| FR-CNT-05 | M | Apply `no`, `on-failure`, and `always` restart policies with bounded backoff and a visible restart count. |
-| FR-CNT-06 | M | Detect simulated port conflicts and invalid resource values before deployment. |
-| FR-DEP-01 | M | Maintain deployment status: pending, deploying, healthy, degraded, failed, stopped. |
-| FR-DEP-02 | M | Derive deployment health from container health, proxy reachability, and firewall outcomes; show a primary reason. |
-| FR-DEP-03 | M | Show uptime in simulated time and the last status change. |
+| ID | Stage | Priority | Requirement |
+| --- | --- | --- | --- |
+| FR-OBS-01 | All | M | Display logs, events, and metrics from every component with simulated timestamps. |
+| FR-OBS-02 | L1 | M | Show request traces with path, status, latency, and the component that produced the outcome. |
+| FR-OBS-03 | All | M | Derive health per service, node, zone, and whole topology. |
+| FR-OBS-04 | All | M | Detect cascades and distinguish root cause from symptoms. |
+| FR-OBS-05 | All | M | Present a primary reason plus supporting evidence; diagnosis is evidence-based. |
+| FR-OBS-06 | All | M | Filter by component, level, zone, and time; search logs and events. |
+| FR-OBS-07 | L3 | S | Compare metrics and outcomes across two runs. |
+| FR-OBS-08 | L2 | S | Raise alerts from thresholds and link each alert to evidence. |
 
-### 8.7 Simulated networking
+### 8.7 Scenarios and campaign
 
-| ID | Priority | Requirement |
-| --- | --- | --- |
-| FR-NET-01 | M | Configure one reverse-proxy listener and one host/path route to the service port. |
-| FR-NET-02 | M | Resolve hosts locally with the `.koncet.local` suffix; never perform real DNS, socket bind, or HTTP requests. |
-| FR-NET-03 | M | Configure inbound firewall allow/deny rules, source alias, protocol, and port; evaluate deterministically. |
-| FR-NET-04 | M | Surface blocked or misrouted connectivity as proxy logs/events and a degraded deployment. |
-| FR-NET-05 | M | Validate duplicate hosts/routes, missing targets, unexposed ports, and contradictory rules. |
-| FR-NET-06 | S | Provide an explicit "run connectivity check" action that returns a deterministic result and log entry. |
+| ID | Stage | Priority | Requirement |
+| --- | --- | --- | --- |
+| FR-SCN-01 | L1 | M | Provide curated scenarios with a briefing, objectives, constraints, faults, and success targets. |
+| FR-SCN-02 | L2 | M | Provide a scenario library with tags, difficulty, and expected concepts. |
+| FR-SCN-03 | L3 | M | Provide a campaign: an ordered sequence of scenarios with progression on completion. |
+| FR-SCN-04 | All | M | Seed every scenario; the same seed and inputs produce the same events. |
+| FR-SCN-05 | All | M | Report targets, not stars; no permanent currency or meta-progression that obscures the model. |
+| FR-SCN-06 | All | M | Absorb the M1 composition turn as an introductory scenario/tutorial, not a separate mode. |
+| FR-SCN-07 | L3 | C | Export and import scenarios for sharing or classroom use. |
+| FR-SCN-08 | All | M | A scenario never mutates the user's project without an explicit action. |
 
-### 8.8 Logs, observability, and history
+### 8.8 History and comparison
 
-| ID | Priority | Requirement |
-| --- | --- | --- |
-| FR-OBS-01 | M | Display logs from build, engine, container/process, proxy, firewall, and deployment sources with level, source, and simulated timestamp. |
-| FR-OBS-02 | M | Filter by source and level, substring search, follow-tail toggle, copy selection, and wrap toggle. |
-| FR-OBS-03 | M | Display an ordered event timeline with severity and links to relevant tabs. |
-| FR-OBS-04 | M | Persist basic metrics at a configurable simulated interval: container CPU, memory, network rates, restarts, and deployment health. |
-| FR-OBS-05 | M | Render live charts for the active run and static charts for historical runs. |
-| FR-OBS-06 | M | Show an explicit truncation notice if the per-run log cap is reached. |
-| FR-HIS-01 | M | List run history with result, scenario, project, duration, seed, and time; filter and open read-only detail. |
-| FR-HIS-02 | M | Deleting a project deletes its runs; deleting a run deletes its events, logs, and metrics after confirmation. |
-| FR-HIS-03 | C | Compare two runs or replay a historical command trace step by step. |
+| ID | Stage | Priority | Requirement |
+| --- | --- | --- | --- |
+| FR-HIS-01 | All | M | List runs with project, scenario, result, duration, seed, and start time; filter and search. |
+| FR-HIS-02 | All | M | Open a historical run read-only with the same evidence surfaces. |
+| FR-HIS-03 | L2 | S | Compare two runs by inputs, interventions, and final health. |
+| FR-HIS-04 | L3 | S | Step through a historical event timeline. |
+| FR-HIS-05 | All | M | Delete one run or clear filtered history with explicit consequences; never delete an active run. |
+| FR-HIS-06 | All | S | Export a run report for a portfolio or classroom. |
 
-### 8.9 Application and settings
+### 8.9 Persistence and portability
 
-| ID | Priority | Requirement |
-| --- | --- | --- |
-| FR-SYS-01 | M | Provide System/Light/Dark appearance, default speed, and backup settings. |
-| FR-SYS-02 | M | Persist window state, active project, and preferences locally. |
-| FR-SYS-03 | M | Enforce a single running instance to protect the database. |
-| FR-SYS-04 | M | Perform graceful shutdown and SQLite checkpoint; recover cleanly after a crash. |
-| FR-SYS-05 | M | Display app version, engine version, database schema version, licence, third-party notices, and diagnostics path. |
-| FR-SYS-06 | M | Provide a manual database backup and an automatic pre-migration backup. |
-| FR-SYS-07 | M | Run fully offline and expose no telemetry, update check, or remote content. |
-| FR-SYS-08 | S | Make all user-facing strings localisation-ready; ship English only in `v0.1.0`. |
+| ID | Stage | Priority | Requirement |
+| --- | --- | --- | --- |
+| FR-DAT-01 | All | M | Persist projects, topologies, scenarios, runs, events, logs, metrics, and settings in local SQLite. |
+| FR-DAT-02 | All | M | Store topology as a versioned JSON document plus index tables for list, search, and metadata. |
+| FR-DAT-03 | All | M | Run transactional migrations with a pre-migration backup. |
+| FR-DAT-04 | All | M | Provide manual backup and restore; never silently discard user data. |
+| FR-DAT-05 | L2 | S | Export and import a portable project bundle. |
+| FR-DAT-06 | All | M | Enforce a single running instance to protect the database. |
+| FR-DAT-07 | All | M | Apply retention caps for per-run events, logs, and metric points; show truncation. |
+
+### 8.10 Settings, help, and onboarding
+
+| ID | Stage | Priority | Requirement |
+| --- | --- | --- | --- |
+| FR-SYS-01 | All | M | Provide appearance, reduced motion, default speed, storage, backup, and diagnostics settings. |
+| FR-SYS-02 | All | M | Show app/engine/schema versions, licence, third-party notices, and a diagnostics path. |
+| FR-SYS-03 | All | M | Provide tiered onboarding: a guided learner path and a direct practitioner path. |
+| FR-SYS-04 | All | M | Provide an in-app glossary and keyboard shortcut reference. |
+| FR-SYS-05 | L3 | S | Provide a command palette for navigation and common actions. |
+| FR-SYS-06 | All | M | Run fully offline; expose no telemetry, update check, or remote content. |
+
+### 8.11 Interface and navigation
+
+| ID | Stage | Priority | Requirement |
+| --- | --- | --- | --- |
+| FR-UI-01 | All | M | Use a top bar for global navigation; no permanent rail. |
+| FR-UI-02 | All | M | Reserve the workspace for the canvas: no permanent left panel. |
+| FR-UI-03 | All | M | Provide a right-side inspector, open by default, collapsible to the right, reopenable from a floating corner strip. |
+| FR-UI-04 | All | M | Render the canvas with a dot grid and a subtle cursor glow (about 8% opacity, 140 px radius). |
+| FR-UI-05 | All | M | Provide a list/table fallback with parity for selection, editing, and validation. |
+| FR-UI-06 | All | M | One primary action per surface; secondary actions live in an overflow or contextual menu. |
+| FR-UI-07 | L2 | S | Provide a focus mode that hides global chrome while keeping the canvas usable. |
+| FR-UI-08 | All | M | Remember inspector and layout state per workspace. |
 
 ## 9. Non-functional requirements
 
 | ID | Requirement |
 | --- | --- |
-| NFR-PERF-01 | Cold start to interactive Projects screen ≤ 2.5 s on reference hardware; no blocking FFI call > 16 ms on the UI isolate. |
-| NFR-PERF-02 | UI animation at 60 fps; scrolling 25,000 log lines remains responsive with virtualisation. |
-| NFR-PERF-03 | Engine supports at least 2,000 simulation ticks/s headlessly; 1 simulated hour completes in under 3 s in tests at 100 ms ticks. |
-| NFR-PERF-04 | Steady-state idle CPU < 2%; typical memory < 400 MB; large run memory < 700 MB. |
-| NFR-SCALE-01 | Support 100 projects, 1,000 stored runs, 25,000 log lines per run, and 1,000 metric points per series without degraded navigation. |
+| NFR-PERF-01 | Cold start to an interactive Home/Library screen ≤ 2.5 s on reference hardware; no blocking FFI call > 16 ms on the UI isolate. |
+| NFR-PERF-02 | Canvas pan and zoom remain at 60 fps for a topology at the L3 limits (50 services, 500 edges, 5 zones) on reference hardware. |
+| NFR-PERF-03 | The engine supports at least 2,000 simulation ticks/s headlessly; one simulated hour completes in under 3 s at 100 ms ticks in tests. |
+| NFR-PERF-04 | Steady-state idle CPU < 2%; typical memory < 500 MB; large L3 runs < 900 MB. |
+| NFR-SCALE-01 | Support 100 projects, 1,000 stored runs, 25,000 log lines per run, 50 services per topology, and 1,000 metric points per series. |
 | NFR-REL-01 | All committed data survives normal shutdown and recoverable crashes; SQLite remains consistent. |
-| NFR-REL-02 | Migrations are transactional, backed up before execution, and covered by fixture tests across every supported schema version. |
+| NFR-REL-02 | Migrations are transactional, backed up before execution, and covered by fixture tests across supported schema versions. |
 | NFR-DET-01 | For the same engine version and recorded inputs, event ordering, logs, metrics, and final state are byte-equivalent under canonical serialisation. |
 | NFR-SEC-01 | The runtime executes no user source, spawns no host processes, binds no sockets, and writes only inside its XDG application directories. |
 | NFR-SEC-02 | Database files are user-private (directory `0700`, file `0600`); SQL is parameterised; panics never cross the FFI boundary. |
 | NFR-UX-01 | Every asynchronous surface has loading, empty, error, and retry states; destructive actions are confirmed. |
-| NFR-UX-02 | WCAG 2.1 AA colour contrast, visible focus, keyboard navigation, semantic labels, 200% text scaling, and reduced-motion support. |
-| NFR-UX-03 | Minimum window 1024×720; reference 1440×900; layouts remain usable with 100–200% display scaling. |
+| NFR-UX-02 | WCAG 2.1 AA colour contrast, visible focus, full keyboard paths, semantic labels, 200% text scaling, and reduced-motion support. |
+| NFR-UX-03 | Minimum window 1024×720; reference 1440×900; layouts remain usable at 100–200% display scaling. |
+| NFR-UX-04 | Every canvas operation has a list/table equivalent; no workflow is pointer-only. |
 | NFR-MAINT-01 | Domain and engine crates are I/O-free; dependencies point in one direction; architecture tests enforce the boundary. |
 | NFR-MAINT-02 | Critical domain/engine logic has ≥ 90% branch coverage; workspace overall ≥ 80% line coverage. Coverage is a signal, not a goal. |
-| NFR-DIST-01 | Linux x86_64 AppImage and tar.gz are reproducible from a tagged commit on the documented runner; checksums published with each release. |
+| NFR-DIST-01 | Linux x86_64 AppImage and tar.gz are reproducible from a tagged commit; checksums and notices ship with each release. |
 | NFR-LIC-01 | All distributed code is GPL-3.0-or-later compatible; third-party notices ship with the app. |
 | NFR-I18N-01 | No user-facing string is hard-coded in widgets; dates, numbers, and pluralisation use locale-aware formatting. |
 
-## 10. Success metrics for `v0.1.0`
+## 10. Success metrics per stage
 
-These are product-quality gates, not growth targets. There is no telemetry; evidence
-comes from tests, release QA, and structured feedback.
+These are product-quality gates, not growth targets. There is no telemetry; evidence comes from tests, release QA, and structured feedback.
 
-- A new user can complete the baseline deployment without external instructions.
-- All four scenario presets produce their documented outcomes across 100 consecutive runs.
-- A completed run can be reopened after restart and shows identical final state, logs,
-  metrics, and summary.
+**L1**
+
+- A new user builds a 4–5 service topology from a template without external instructions.
+- The user diagnoses one injected failure from evidence, not by guessing.
+- A completed run reopens after restart with identical final state, logs, metrics, and summary.
+- All L1 golden runs pass 100 consecutive times.
+
+**L2**
+
+- A user rebuilds the reference topology and explains the role of DNS, LB, cache, DB replica, queue, object storage, and firewall zones.
+- A cascade across at least three components is diagnosed to its root cause.
+- The repaired topology reaches healthy without changing unrelated components.
+
+**L3**
+
+- A 30+ service topology across 3–5 zones remains legible and responsive at 60 fps.
+- The seeded generator produces valid, runnable topologies with documented constraints.
+- A campaign can be completed end-to-end with deterministic outcomes.
+- Golden runs remain byte-equivalent across 100 runs.
+
+**All stages**
+
 - Zero network connections observed during a full smoke run under `strace`.
+- Keyboard-only completion of the primary journey.
 - No P0/P1 defects open at release; all release-gate tests pass on supported distributions.
-- At least one external reviewer can build and run the AppImage from the release notes.
+- At least one external reviewer can build and run the release artifact from the release notes.
 
 ## 11. Constraints and assumptions
 
 - Single developer initially; architecture and process must stay proportionate.
-- Linux x86_64 and glibc 2.35+ are the only supported baseline for `v0.1.0`.
+- Linux x86_64 and glibc 2.35+ are the supported baseline.
 - Flutter stable and Rust stable are pinned; upgrades are deliberate changes with tests.
 - SQLite is sufficient for local, single-user data; no external database is permitted.
 - The product is distributed only through GitHub Releases; no store or package repository.
 - The app's runtime never depends on network availability.
 - AI-generated or third-party assets must be licence-checked and recorded.
+- The canvas is a first-class surface, not a decorative view; its performance budget is part of the release gate.
 
 ## 12. Risks and mitigations
 
 | Risk | Impact | Mitigation |
 | --- | --- | --- |
-| Scope expands into a real DevOps platform | Missed release, diluted product | Non-goals are normative; simulation-boundary review on every feature; future ideas go to roadmap, not `v0.1`. |
-| Flutter↔Rust bridge blocks or complicates delivery | Schedule and performance risk | Walking skeleton in Milestone 1; thin generated API; no business logic in Flutter. |
-| Determinism drifts | Product promise fails | Virtual clock, seeded streams, golden runs, canonical serialisation, engine versioning. |
-| SQLite growth or corruption | Loss of history, slow app | Per-run caps, explicit deletion, WAL, pre-migration backups, migration tests, storage screen. |
-| Code-editor package is immature | Poor source experience | M1 spike with a tested MIT-licensed native editor; bounded fallback to a simpler editor. |
-| Linux packaging incompatibility | Users cannot launch | Build on Ubuntu 22.04 baseline, test matrix, AppImage fallback instructions, checksums. |
+| Scope expands into a real infrastructure platform | Missed releases, diluted product | Non-goals are normative; simulation-boundary review on every feature; future ideas go to the roadmap. |
+| Many components, shallow behaviour | Looks broad but teaches little | Stage rule: a component ships only when it supports a diagnosis; fidelity table is reviewed per stage. |
+| Canvas unreadable at 16–50 services | The core surface fails | Grouping, LOD, search, minimap, list fallback, and a performance gate are part of L3. |
+| Determinism drifts as components interact | Product promise fails | Virtual clock, seeded streams, canonical ordering, golden runs, engine versioning. |
+| UI becomes cluttered again | Poor navigation and focus | Top bar only; no rail; one primary action; contextual panels; design review gate. |
+| SQLite growth or corruption | Loss of history, slow app | Per-run caps, retention, WAL, pre-migration backups, migration tests, storage screen. |
+| Schema churn during L1–L3 | Migration bugs and lost data | Versioned topology document, append-only migrations, fixture tests, export/import escape hatch. |
+| Flutter↔Rust bridge blocks or complicates delivery | Schedule and performance risk | Walking skeleton first; thin generated API; no business logic in Flutter. |
 | GPL-incompatible dependency slips in | Legal/distribution risk | `cargo-deny`, Dart licence audit, dependency policy, generated notices at release. |
-| UI becomes cluttered as statuses grow | Reduced comprehension | Single design system, status-to-visual mapping, progressive disclosure, design review gate. |
-| Solo maintainer burnout | Stalled project | Milestone-based plan, documentation, ADRs, tests that protect past work, no artificial deadlines. |
+| Solo maintainer burnout | Stalled project | Stage-based plan, documentation, ADRs, tests that protect past work, no artificial deadlines. |
 
-## 13. Release criteria
+## 13. Release criteria per stage
 
-`v0.1.0` is releasable only when:
+A stage is releasable only when:
 
-- every **M** requirement is implemented and verified;
-- all four presets and golden runs pass in CI and locally;
-- migration from the initial schema is tested and a pre-migration backup is proven;
-- accessibility, performance, offline, and packaging gates in the
-  [phase plan](../project/phase-1-plan.md) pass;
-- documentation matches shipped behaviour, including screenshots and release notes;
-- licence and third-party notices are included in the artifact;
+- every **M** requirement for that stage is implemented and verified;
+- all golden runs for the stage pass in CI and locally;
+- migration and backup/restore paths are tested;
+- accessibility, performance, offline, and packaging gates pass;
+- the fidelity table, docs, ADRs, screenshots, and release notes match shipped behaviour;
+- the simulation boundary is audited: no real infrastructure, sockets, or telemetry;
 - an AppImage and `.tar.gz` are attached to a GitHub Release with `SHA256SUMS`.
 
-## 14. Deferred decisions
+**L1** additionally requires a completed first-run journey and a diagnosed injected failure.  
+**L2** additionally requires a diagnosed multi-component cascade and a repaired healthy topology.  
+**L3** additionally requires a legible 30+ service topology, a valid generated topology, and a completed campaign.
 
-| Question | Default for `v0.1.0` | Revisit |
+## 14. Non-goals
+
+These are permanent or explicitly deferred. They are not hidden stretch goals.
+
+- Real Docker/Podman/containerd, Kubernetes, registries, cloud providers, or CI/CD integration.
+- Real DNS, sockets, HTTP requests, firewall rules, or host networking.
+- Executing source code, real compilers, dependency downloads, or security scans.
+- Accounts, collaboration, sync, hosted services, telemetry, or crash reporting.
+- Mobile or web versions.
+- Windows and macOS support for now; the architecture should not block them, but they are not planned in this cycle.
+- Auto-update that performs network access.
+- A plugin marketplace or arbitrary extension execution.
+- Emulating a specific vendor's exact implementation.
+- Gamification that obscures the engineering model, permanent currency, or unlock trees.
+- Multiple simultaneous active simulations. One active run, many stored projects.
+
+The permanent boundary is the simulation itself: **no external application or service is part of the product's runtime**. A future feature may export a report for the user to read elsewhere, but KONCET will not orchestrate real infrastructure.
+
+## 15. Deferred decisions
+
+| Question | Default | Revisit |
 | --- | --- | --- |
-| Code-editor Flutter package | Select in M1 spike; requirements in design docs | M1 |
-| Multi-service topology | One service; model supports future expansion | Post-`v0.1` |
-| Localisation | English UI, i18n-ready architecture | `v0.2` |
-| Auto-update | None | Not planned; conflicts with offline principle |
-| Portable project export | Database backup only | `v0.2` |
-| Run replay UI | Read-only history only | `v0.2` |
+| Exact campaign mechanics and chapter count | Completion-based, no permanent currency | L3 design |
+| Fidelity depth per component | Hybrid; decisions first | Each stage gate |
+| Localisation | English UI, i18n-ready architecture | After L2 |
+| macOS/Windows | Deferred | After L3 |
+| Auto-update | None | Not planned |
+| Topology schema version naming | v2 document with explicit `schema_version` | Schema draft |
+| Detailed vs simplified evidence view | Detailed view over the same state | L3 |
 
-## 15. `v0.3.0` amendment — composition layer (M1)
+## 16. Glossary
 
-This amendment extends the product beyond the single-service deployment workbench without
-replacing it. It is normative for `v0.3.0`.
-
-### 15.1 Problem
-
-The deployment workbench is a linear pipeline. It teaches the release lifecycle, but it does
-not let the user practise the allocation decisions that dominate real systems work: which
-runtime to install, which port to assign, how much memory to reserve, and whether a shared
-database is worth its correlated risk. The product direction is a systems simulator whose
-composition layer makes those decisions visible, reproducible, and diagnosable.
-
-### 15.2 Goals
-
-- G-10: Provide a turn-based composition loop: Briefing → Compose → Validate → Resolve →
-  Diagnose → Result → Repair/Retry.
-- G-11: Make four conflicts first-class: runtime version, port allocation, memory capacity,
-  and database capacity.
-- G-12: Model shared-database failure as correlated, cascading degradation, and dedicated
-  isolation as a real point trade-off.
-- G-13: Use per-turn points and 0–3 engineering targets instead of currency, stars, or
-  meta-progression.
-- G-14: Require diagnosis from evidence, not guessing.
-- G-15: Preserve determinism, the offline boundary, and the "simulator, not game" identity.
-
-### 15.3 Requirements
-
-| ID | Requirement |
-| --- | --- |
-| C-01 | The M1 turn `Shared Fate` contains three app pieces and runtime, port, memory, and database sockets. |
-| C-02 | The composition canvas supports free placement with snap to sockets, and a list view exposes the same bindings. |
-| C-03 | Static validation covers runtime compatibility, single-piece ports, memory capacity, and database capacity. |
-| C-04 | A shared database creates correlated failure; a dedicated database isolates one piece at a point cost. |
-| C-05 | Points are a per-turn allowance that resets; they are never a balance, currency, or permanent progression. |
-| C-06 | The turn reports uptime, flow, and remaining points, with a 0–3 target outcome and no star rating. |
-| C-07 | Resolution is deterministic on the virtual clock and produces events, samples, per-piece metrics, and a primary reason. |
-| C-08 | Diagnosis presents event, log, metric, and observation evidence, a hypothesis choice, and a repair action. |
-| C-09 | M1 state is in-memory; closing the application discards the current turn. SQLite persistence is deferred until the playtest gate. |
-| C-10 | The layer is documented in the README, ADR-0009, architecture notes, glossary, and screen-flow/testing docs in the same release. |
-
-### 15.4 Non-goals for `v0.3.0`
-
-- Campaign generator, multi-turn progression, or seed sharing.
-- Permanent points, unlocks, meta-currency, or roguelite meta-progression.
-- Multiplayer, accounts, cloud sync, or telemetry.
-- Real infrastructure, real containers, or network calls.
-- Replacing the deployment workbench.
-
-### 15.5 Release criteria for `v0.3.0`
-
-- `Shared Fate` can be composed, resolved, diagnosed, repaired, and retried end-to-end.
-- Build A (all three pieces, shared database) yields 0/3 targets; build B (auth isolated,
-  worker offline) yields 2/3 targets with the documented meters.
-- The M1 integration test passes on Linux.
-- README, CHANGELOG, ADR-0009, PRD, roadmap, architecture, glossary, and screenshots describe
-  the shipped behaviour.
-- The in-memory limitation is stated in the README and release notes.
-- `check-version.sh v0.3.0`, codegen check, Rust tests, Dart tests, and the existing e2e gate
-  pass from a clean tree.
-
-### 15.6 Success signals for the M1 gate
-
-- Testers can explain that a shared database causes correlated failure.
-- Testers voluntarily retry after seeing the first result.
-- Testers choose the isolation build after diagnosis.
-- The "place everything" trap is recognised as a trade-off, not as the optimal build.
-- Median time from briefing to first commit is at most three minutes.
+See the [glossary](../reference/glossary.md). New terms introduced by this document — topology, node, zone, instance, request, intervention, fidelity profile, campaign — must be added there in the same change.

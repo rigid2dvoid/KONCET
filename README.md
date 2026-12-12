@@ -26,7 +26,7 @@ infrastructure sockets, resolve four resource conflicts, then diagnose and repai
 failure. The deployment workbench remains available; the composition layer is a different lens
 on the same deterministic core.
 
-> **Project status: `v0.3.0` release candidate — M1 composition layer.** The deterministic
+> **Project status: `v0.3.0` released — M1 composition layer.** The deterministic
 > core, SQLite storage, Flutter↔Rust bridge, and Linux desktop loop remain. M1 adds one curated
 > turn, `Shared Fate`, with a free-form canvas, socket snap, four conflicts, per-turn points,
 > three meters, and an evidence-based diagnosis loop.
@@ -35,6 +35,11 @@ on the same deterministic core.
 > not a currency or permanent score. There is no unlock tree, meta-currency, or star rating.
 > M1 puzzle state is currently kept in memory; closing the app discards the turn. SQLite
 > persistence is deferred until the playtest gate passes.
+>
+> **Direction after `v0.3.0`:** the product is moving to a topology-first infrastructure
+> simulator (L1–L3), documented in the [PRD](docs/product/prd.md) and
+> [ADR-0010](docs/architecture/adr/0010-infrastructure-simulation-scope.md). The new
+> capabilities are not shipped yet; `v0.3.0` remains the latest release.
 
 | See | Do |
 | --- | --- |
@@ -339,6 +344,10 @@ Everything is simulated. The `.koncet.local` endpoint and every port are virtual
 | Deployment status | Pending, deploying, healthy, degraded, failed, stopped |
 | Logs and monitoring | Structured logs, event timeline, CPU/memory/network samples, health |
 
+> The table describes what `v0.3.0` ships. The post-`0.3.0` direction adds topology-wide DNS,
+> load balancing, cache, database replicas, queues/workers, object storage, observability,
+> firewall zones, and logical nodes; see the [PRD](docs/product/prd.md).
+
 Hostnames use the reserved `.koncet.local` suffix and all ports are virtual.
 
 ## Stack
@@ -545,11 +554,12 @@ Start at the [documentation index](docs/README.md).
 | --- | --- |
 | Product and scope | [PRD](docs/product/prd.md) · [Use cases](docs/product/use-cases.md) · [Roadmap](docs/product/roadmap.md) |
 | Engineering | [Architecture](docs/architecture/overview.md) · [Simulation engine](docs/architecture/simulation-engine.md) · [Data model](docs/architecture/data-model.md) |
-| Composition layer | [ADR-0009](docs/architecture/adr/0009-puzzle-composition-layer.md) · [Puzzle schema](docs/reference/puzzle-schema.md) · [Glossary](docs/reference/glossary.md) |
+| Topology and scenarios | [Topology schema](docs/reference/topology-schema.md) · [Scenario schema v2](docs/reference/scenario-schema.md) · [ADR-0010](docs/architecture/adr/0010-infrastructure-simulation-scope.md) |
+| Composition (M1, historical) | [ADR-0009](docs/architecture/adr/0009-puzzle-composition-layer.md) · [Puzzle schema (archived)](docs/reference/puzzle-schema.md) · [Glossary](docs/reference/glossary.md) |
 | Design | [Design system](docs/design/design-system.md) · [Screens and flows](docs/design/screens-and-flows.md) |
 | Delivery | [Monorepo](docs/engineering/monorepo.md) · [Workflow](docs/engineering/development-workflow.md) · [Release](docs/engineering/release-and-distribution.md) |
 | Toolchain | [Verified toolchain versions](docs/engineering/toolchain.md) |
-| Implementation | [Phase 1 plan](docs/project/phase-1-plan.md) |
+| Implementation | [Roadmap](docs/product/roadmap.md) · [Phase 1 plan (historical)](docs/project/phase-1-plan.md) |
 
 ## Simulation boundary
 

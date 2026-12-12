@@ -1,385 +1,389 @@
 # Screens and User Flows
 
-> **Status:** Baseline · **Applies to:** `v0.1.0` through `v0.3.0`  
-> **Last updated:** 2026-12-03  
-> **Related:** [Design system](design-system.md) · [Use cases](../product/use-cases.md) · [PRD](../product/prd.md)
+> **Status:** Baseline v2 — infrastructure-simulator direction · **Applies to:** L1–L3 · **Date:** 2026-12-12  
+> **Supersedes:** the `v0.1.0`–`v0.3.0` top-level navigation (Projects/Puzzle/Run history/Settings).  
+> **Related:** [Design system](design-system.md) · [PRD](../product/prd.md) · [Use cases](../product/use-cases.md)
 
 ## 1. Information architecture
 
 ```mermaid
 flowchart LR
-    Root["App shell"]
-    Root --> Projects["Projects"]
-    Root --> Puzzle["Puzzle (M1)"]
-    Root --> History["Run history"]
-    Root --> Settings["Settings"]
-    Projects --> Project["Project overview"]
-    Project --> Source["Source editor"]
-    Project --> Scenarios["Scenario editor"]
-    Project --> Runs["Recent runs"]
-    Runs --> Run["Run workspace"]
-    Run --> Server["Server"]
-    Run --> Timeline["Timeline"]
-    Run --> Logs["Logs"]
-    Run --> Metrics["Metrics"]
-    Run --> Details["Details"]
-    History --> Historical["Read-only run"]
+    Home["Home"] --> Sandbox["Sandbox"]
+    Home --> Scenarios["Scenarios"]
+    Home --> Campaign["Campaign"]
+    Home --> Library["Library"]
+    Home --> History["History"]
+    Library --> Projects["Projects"]
+    Library --> Topologies["Topologies"]
+    Library --> ScenarioLib["Scenarios"]
+    Library --> Templates["Templates"]
+    Sandbox --> Workspace["Workspace"]
+    Scenarios --> Workspace
+    Campaign --> Workspace
+    Library --> Workspace
+    Workspace --> Design["Design"]
+    Workspace --> Run["Run"]
+    Workspace --> Diagnose["Diagnose"]
+    TopBar["Top bar"] --> Library
+    TopBar --> History
+    TopBar --> Help["Help"]
+    TopBar --> Settings["Settings"]
 ```
 
-Global navigation rail: **Projects**, **Puzzle**, **Run history**, **Settings**. The project
-overview contains scenarios, the primary Start run action, the virtual source tree, and recent
-runs. The Puzzle entry opens the M1 composition turn.
-The source and scenario editors are separate routes. The run workspace has a persistent session
-header and five tabs: **Server**, **Timeline**, **Logs**, **Metrics**, **Details**. The
-active-run indicator appears in the top bar from anywhere.
+**Top-level areas:** Home, Library, History, Help, Settings.  
+**Workspace phases:** Design, Run, Diagnose.  
+**Product modes:** Sandbox, Scenarios, Campaign — all enter the same workspace.
 
-## 2. App shell
+There is no navigation rail and no permanent left panel. The workspace belongs to the canvas.
+
+## 2. Global shell
 
 ```text
-┌───────────────────────────────────────────────────────────────────────────────┐
-│ KONCET  │ Project / Run title                     ● SIMULATED   ◐ 12:34  ⋯    │ 56
-├──────────┬────────────────────────────────────────────────────────────────────┤
-│ Projects │  Page header: title · description · primary action                │
-│ History  │                                                                    │
-│ Settings │  Content                                                           │
-│          │                                                                    │
-│ ● active │                                                                    │
-└──────────┴────────────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ KONCET   Library   History                    ● Session   SIMULATED   ?   ⚙  │
+├──────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│  Content                                                                     │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
 ```
 
-- Top bar: breadcrumb/title, simulated marker, active sim clock when relevant, command overflow.
-- Rail expands at ≥1280 px, collapses to icons at 1024–1279 px.
-- Content padding 24/32 px. A 320 px inspector may appear inside editor/run surfaces.
-- Global active-run chip opens the current run. Starting a second run is blocked with an
-  explanatory dialog.
+Rules:
 
-## 3. Projects — landing
+- **Top bar height 56 px.** Wordmark returns to Home. Library and History are always visible.
+- **Active session chip** appears only when a run exists; it opens the workspace or explains why another project cannot start.
+- **SIMULATED chip** is small, persistent, and never dominant.
+- **Help (`?`)** and **Settings (`⚙`)** live at the far right. No account or update area exists.
+- **No rail.** No permanent left panel. The left edge of the workspace is canvas.
+- **Command palette** (`Ctrl/Cmd+K`) is optional for power users; it never replaces visible navigation.
+- **Focus mode** (`F`) hides global chrome; `Esc` restores it.
 
-**Purpose:** resume work or create something new.  
-**Route:** `/projects`
-
-Layout:
-
-1. Page header: “Projects”, short description, primary **New project**.
-2. Search + filter chips: All / Active / Archived.
-3. Project grid (cards) or list at narrow widths. Card shows name, description, template,
-   last edited, latest result badge, active-run badge.
-4. Empty state: explanation of the simulation, **Create your first project**, link to docs.
-5. Archived projects render muted with an unarchive action.
-
-No hero illustrations. Maximum four recent runs may appear below the project grid when at
-least one run exists.
-
-**States:** loading skeleton cards; empty; load error with retry/diagnostics; search no-results.
-
-## 4. New project
-
-A single dialog (or compact wizard at narrow widths):
-
-1. Name and optional description.
-2. Template cards: Blank, Static Web, HTTP Service, each with a one-line outcome and file count.
-3. **Create project** primary action.
-
-Template application creates source files and a baseline `Happy Path` scenario. The UI
-explains that templates are inert examples, not working applications.
-
-Validation: required name, 1–80 chars; duplicate names allowed with warning; creation failure
-keeps the dialog open and shows the error.
-
-## 5. Project shell
-
-**Route:** `/projects/:id`
-
-- Header: project name, template badge, last edit, **Run** primary action (opens scenario
-  chooser if more than one), overflow (rename, duplicate, archive, delete).
-- Tabs: **Overview · Source · Scenarios · Runs**.
-- Overview: short description, latest run result/reason, quick counts (files, scenarios, runs),
-  active-run card, recent runs table. A “Getting started” checklist disappears after the first
-  successful run.
-- Delete: confirmation states that all source, scenarios, runs, logs, and metrics will be
-  removed permanently and cannot be recovered without a backup.
-
-If an active run belongs to another project, the Run action explains that a run is already in
-progress and offers to open it.
-
-**Project Runs tab:** a project-filtered version of the run history table with columns for
-run, scenario, result, duration, seed, and started time. It supports result filtering and opens
-read-only run detail. Empty state offers the baseline scenario; it does not create a run
-implicitly.
-
-## 6. Source
-
-**Route:** `/projects/:id/source`
+### 2.1 Workspace header
 
 ```text
-┌ Files ─────────┬ Editor ──────────────────────────────────────────────┐
-│ + New file     │ src/index.html                            [Saved]    │
-│ ▾ src          │  1  <!doctype html>                               │
-│   index.html   │  2  <html>                                        │
-│   styles.css   │  3  ...                                           │
-│ README.md      │                                                    │
-│                │ js · 42 lines · 1.2 KiB      Saved locally · inert │
-└────────────────┴─────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ ← Home  Payments API / Production topology      ● Session  Saved  ?   ⚙      │
+├──────────────────────────────────────────────────────────────────────────────┤
+│ Design   Run   Diagnose                                          [ Run ]     │
+├──────────────────────────────────────────────────────────────────────────────┤
+│ Canvas                                                                       │
+└──────────────────────────────────────────────────────────────────────────────┘
 ```
 
-- File tree: create file (the path may introduce folders), rename, delete, and select. Folders
-  are derived from file paths, not stored as objects; the tree is sorted by path.
-- Editor: line-number gutter synced to the editor scroll, monospace text, native undo/redo,
-  and autosave after 700 ms. Status shows `Saving…`/`Saved`/`Save failed`.
-- **Validate** runs the Rust source-integrity check and shows path-linked findings in a dialog.
-- Empty tree: the editor shows an empty state and file creation remains available.
-- Deleting a file uses a destructive confirmation. There is no entrypoint-specific guard in
-  v0.1; run-start validation remains authoritative.
-- No upload/import, syntax highlighting package, or find/replace in `v0.1`; the footer states
-  that source is saved locally and never executed.
+- Back returns to the previous global area (Home or Library), not to a hidden stack.
+- Breadcrumb identifies project / topology / phase.
+- Save state (`Saved`, `Saving…`, `Unsaved`) is visible but quiet.
+- The active-session chip remains in the header while a run is live.
+- Only one primary action is visible per phase.
 
-Failure states: project read error with retry; save errors stay visible in the editor status
-bar and retry on the next edit or **Save now**.
+## 3. Home
 
-## 7. Scenarios
+**Purpose:** orient, resume, or start.  
+**Entry:** app launch or wordmark.
 
-Scenarios are listed inside the project overview rather than on a separate route in `v0.1`.
+```text
+┌──────────────────────────────────────────────────────────────────────────────┐
+│  Start a simulation                                                          │
+│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐                       │
+│  │ Sandbox      │  │ Scenarios    │  │ Campaign     │                       │
+│  │ free build   │  │ curated      │  │ progression  │                       │
+│  └──────────────┘  └──────────────┘  └──────────────┘                       │
+│                                                                              │
+│  Continue                                                                    │
+│  ┌────────────────────────────────────────────────────────────────────────┐  │
+│  │ Payments API · Production topology · Running 02:14                     │  │
+│  └────────────────────────────────────────────────────────────────────────┘  │
+│                                                                              │
+│  Recent                                                                      │
+│  ...                                                                         │
+└──────────────────────────────────────────────────────────────────────────────┘
+```
 
-- Each row shows name, description, revision, selection radio, **Run**, edit, duplicate, and
-  delete actions.
-- Primary action **New scenario** opens a preset gallery: Happy Path, Build Failure, Blocked
-  Port, and Crash Loop. New scenarios inherit the project template's build profile.
-- Deleting a scenario referenced by history is rejected by storage. History snapshots keep
-  prior runs readable.
-- Empty state explains scenarios and offers the Happy Path preset.
+- **Continue** shows the active run, or the last opened project if none is active.
+- **Three mode cards** are the only primary choices. Each explains itself in one line.
+- **Recent** lists up to eight projects or runs with a clear type label.
+- **Learner path:** a small “New here?” link opens the guided tour and the first scenario.
+- **Practitioner path:** “Import” and “Generate” appear inside Sandbox, not on Home.
+- Empty state: one sentence about the simulator, three mode cards, and a “Take the tour” link.
 
-### Scenario editor
+## 4. Library
 
-**Route:** `/projects/:id/scenarios/:scenarioId`
+**Purpose:** one place for everything that can be opened.  
+**Route:** top-bar Library.
 
-Single scrollable form with grouped sections and a persistent header. Validation findings
-appear at the top; the canonical JSON is available as a read-only preview.
+```text
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ Library                                        [ Import ]  [ New ▾ ]         │
+│ All · Projects · Topologies · Scenarios · Templates        Search…           │
+├──────────────────────────────────────────────────────────────────────────────┤
+│ Name                    Type        Services  Updated        Last result     │
+│ Payments API            Project     12        today          Healthy         │
+│ Queue + worker          Template    5         —              —               │
+│ DNS failure drill       Scenario    8         —              —               │
+└──────────────────────────────────────────────────────────────────────────────┘
+```
 
-| Section | Fields |
+- **One list, filtered by type.** No separate “Projects” menu.
+- Columns: name, type, service count, updated, last result, tags.
+- Actions: open, duplicate, export, delete. Destructive actions state what is removed.
+- **New** offers: blank topology, template, import YAML/JSON, generate from seed.
+- Import errors link to the offending field or node and never leave a half-created item.
+- Empty state per filter; search no-results keeps the query and offers reset.
+
+## 5. Workspace
+
+**Purpose:** design, run, and diagnose one topology.  
+**Entry:** Sandbox, Scenario, Campaign, or Library.
+
+```text
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ ← Home  Payments API / Production topology      ● Session  Saved  ?   ⚙      │
+├──────────────────────────────────────────────────────────────────────────────┤
+│ Design   Run   Diagnose                                          [ Run ]     │
+│ ┌──────────────────────────────────────────────────────┬────────────────────┐ │
+│ │                                                      │ Inspector          │ │
+│ │                  CANVAS — full width                 │ (open by default)  │ │
+│ │                                                      │                    │ │
+│ └──────────────────────────────────────────────────────┴────────────────────┘ │
+│ [Canvas | List]                                        [Minimap] [Zoom 100%]  │
+└──────────────────────────────────────────────────────────────────────────────┘
+```
+
+- **Design:** compose and validate. Primary action: **Run**.
+- **Run:** live virtual clock, interventions, drawer with events/logs/metrics/requests.
+- **Diagnose:** failure highlights, evidence, cascade, repair. Primary action: **Repair** or **Re-run**.
+- **Canvas/List toggle** is always available and preserves selection.
+- **Inspector** is open by default; it can be collapsed to the right.
+- **Focus mode** hides the header, inspector, and drawer; only the canvas, minimap, and zoom remain.
+- Switching phase never discards the run or the draft; a live run keeps running unless stopped.
+
+## 6. Canvas system
+
+### 6.1 Surface
+
+- **Dot grid:** 24 px base spacing, dot radius 1.2 px, `outlineVariant` at ~30% opacity.
+- Grid spacing adapts between 16 and 32 px with zoom; dots fade at extreme zoom.
+- **Cursor glow:** radial gradient, ~140 px radius, accent colour at ~8% opacity; fade in/out ~150 ms.
+- Glow appears only while the pointer is over the canvas; it is disabled when reduced motion is on.
+- The canvas background is one static painter layer; the glow is a separate layer; nodes repaint independently.
+
+### 6.2 Nodes and edges
+
+| Element | Treatment |
 | --- | --- |
-| Identity | Name, description |
-| Seed policy | Random or fixed, with the decimal seed value |
-| Build | Profile, duration scale, stage failure injections (stage, position %, message) |
-| Service | Name, inert command, CPU, memory, port, startup delay, env vars, restart policy/retries, health check |
-| Proxy | Enable switch, listener port, host, path, target port |
-| Firewall | Default policy and ordered allow/deny rules (id, action, protocol, port, source) |
-| Fault injection | Process crash, startup stall, health-check failure with their allowed fields |
-| Limits and monitoring | Maximum simulated seconds, stop-on-terminal-failure, sample interval |
+| Service node | Card with name, runtime badge, replica count, health ring, status icon + label |
+| Component node | Typed icon, name, capacity/utilization, health ring |
+| Zone | Soft container with label and capacity; collapsible |
+| Node (host) | Container inside a zone with capacity and failure state |
+| Request edge | Directed, solid; animated dots only when live and motion is allowed |
+| Dependency edge | Directed, dashed; label on selection or hover |
+| Network policy | Blocked style with a clear deny marker; never colour-only |
+| Invalid edge | Danger ring plus a validation badge; links to the inspector error list |
 
-- Changes mark the draft dirty and autosave after 900 ms once the Rust validator accepts them.
-  A blocking validation failure keeps the draft dirty and shows the issue list.
-- **Save now** is available; there is no separate **Save & run** in `v0.1`.
-- Starting a run from the project overview is blocked while another run is active; the callout
-  offers to open the active run.
-- The canonical JSON preview is read-only; raw config editing is not supported in `v0.1`.
+### 6.3 Navigation and scale
 
-## 8. Run workspace
+- Wheel/trackpad zoom, space+drag pan, `+`/`-` zoom, `0` fit to screen.
+- Minimap floats at the bottom-right; it can be hidden.
+- Zoom percentage is always readable.
+- **Grouping:** zones contain nodes; services can be grouped by tier or tag.
+- **Level of detail:** low zoom shows zone/group summaries; medium shows name + health; high shows ports, replicas, and key metrics.
+- **Search** (`Ctrl/Cmd+F` on canvas) dims non-matches and lists results.
+- **Focus mode** (`F`) hides chrome; `Esc` exits.
+- Collapsing a zone never hides an unhealthy child without an aggregate warning.
 
-**Route:** `/runs/:runId` (active) or `/history/:runId` (read-only). The same components are
-reused; historical mode hides mutation controls.
+### 6.4 Selection and editing
+
+- Click selects; `Shift` extends; marquee selects; `Esc` clears.
+- Context menu for duplicate, delete, connect, inspect, and run-from-here.
+- Keyboard: `Tab` moves through nodes in reading order; arrow keys move a selected node; `Enter` opens its inspector.
+- Every canvas operation has a list/table equivalent; the list is not a read-only fallback.
+
+### 6.5 Validation
+
+- Inline badges appear on the node or edge.
+- The inspector lists all blocking issues with links.
+- Run is disabled while blocking issues exist; the reason is explicit.
+- Warnings do not block a run unless the scenario marks them as required.
+
+## 7. Inspector
+
+**Default:** open on the right, ~360 px. Resizable 280–480 px.
 
 ```text
-┌ Happy Path · seed 42        ● RUNNING   ✓ UNKNOWN   ◐ 00:01:12  1×  ⏸  ■   SIMULATED ┐
-├───────────────────────────────────────────────────────────────────────────────────────┤
-│ Build pipeline (always visible)        │  Deployment summary                        │
-│ ✓ Validate  ✓ Prepare  ● Build  ○ …    │  image tag, route, uptime, restarts        │
-├───────────────────────────────────────────────────────────────────────────────────────┤
-│ Server        Timeline        Logs        Metrics        Details                      │
-└───────────────────────────────────────────────────────────────────────────────────────┘
+Inspector open                          Inspector collapsed
+┌──────────────────────────┬──────────┐  ┌──────────────────────────────────┐
+│                          │ Inspector│  │                                  │
+│        Canvas            │          │  │             Canvas               │⟨
+│                          │          │  │                                  │
+└──────────────────────────┴──────────┘  └──────────────────────────────────┘
 ```
 
-### 8.1 Persistent session header
+- **Collapse:** chevron or drag handle; slides right in ~180 ms.
+- **Reopen:** a thin floating strip at the right edge, always visible, labelled “Inspector”; keyboard `Ctrl/Cmd+I` also works.
+- **Remember state** per workspace; a closed inspector stays closed when returning.
+- **Narrow windows (<1100 px):** the inspector becomes an overlay drawer from the right and does not push the canvas.
+- **Viewport stability:** collapsing or resizing keeps the canvas centre and zoom.
+- **Content by selection:**
+  - Service: overview, runtime, replicas, source (optional), build/deploy, logs, connections.
+  - Component: configuration, capacity, metrics, dependencies, logs.
+  - Zone/node: capacity, placement, failure state, affected services.
+  - Edge: route, policy, status, latency, evidence.
+  - Nothing selected: topology summary, validation list, and quick actions.
+- **Empty state** explains how to select something; it is not a blank panel.
 
-- Run identifier/title, scenario, project.
-- Live status badge: running, paused, completed, cancelled, failed.
-- Simulated clock `HH:MM:SS`, speed menu 1×/2×/4×/8×, pause/resume, stop.
-- **SIMULATED** tag and a tooltip explaining no real infrastructure is affected.
-- Historical mode replaces controls with the final result and timestamps.
+## 8. Component palette
 
-### 8.2 Persistent summary
+- Opened by `+` in the canvas toolbar or by dragging from the toolbar.
+- Searchable, grouped by category: Services, Traffic, Data, Async, Observability, Network, Placement.
+- Click adds at the viewport centre; drag places at the pointer.
+- Incompatible placement is rejected with a reason (for example, a public service inside a private zone without a route).
+- Templates are offered at the top of the palette.
+- The palette is contextual and closable; it is **not** a permanent left panel.
 
-The session header stays visible across tabs:
+## 9. Run experience
 
-1. Status, result, simulation clock, speed, seed, app/engine versions.
-2. Primary reason callout when the run is degraded, failed, or cancelled.
-3. The `Server` tab carries the release conveyor, host stack, traffic route, resource monitor,
-   and latest activity. The top bar keeps the active-run indicator and clock.
+```text
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ ● RUNNING   ◐ 00:02:14   1× ▾   ⏸   ■   SIMULATED               [Intervene] │
+├──────────────────────────────────────────────────────────────────────────────┤
+│ Canvas with live request flow                                                │
+├──────────────────────────────────────────────────────────────────────────────┤
+│ Events | Logs | Metrics | Requests                                  [▴]      │
+└──────────────────────────────────────────────────────────────────────────────┘
+```
 
-Build failure shows no fake endpoint: the reason callout names the failing stage and the
-conveyor marks later stages skipped.
+- **Controls:** run, pause/resume, stop, speed 1×/2×/4×/8×.
+- **Intervene** groups: scale a service, restart, drain a node, toggle a component, edit a DNS record, expire/renew a certificate, inject or clear a fault.
+- Every intervention is recorded in order and is visible in history.
+- **Bottom drawer** is collapsed by default; it opens automatically on an error or alert. Tabs: Events, Logs, Metrics, Requests.
+- The drawer is resizable and never covers the selected node; the canvas re-centres if needed.
+- **Completion:** the header shows the result; a summary sheet lists duration, seed, inputs, targets, and actions (**Run again**, **View history**, **Back to Home**).
+- No modal celebration. Success is clear and quiet.
 
-### 8.3 Server
+## 10. Diagnosis
 
-The default run tab is a schematic operations board, not a recreation of a real server:
+- **Failure highlights:** the root cause is marked distinctly from downstream symptoms.
+- **Evidence panel:** primary reason, contributing factors, request traces, metric changes, relevant logs, and the first event in the cascade.
+- **Cascade path:** a highlighted path from root cause to user-visible symptom.
+- **Repair:** edit the topology or configuration, then **Apply & continue** (if supported) or **Re-run from snapshot**. The two choices explain their different consequences.
+- **Scenario mode:** a hypothesis step may ask the user to choose the cause; evidence is always visible and sufficient.
+- **History mode:** diagnosis is read-only; no repair actions.
 
-- **Release conveyor** — Validate → Prepare → Build → Package → Image → Container → Deployment,
-  with status lights and simulated durations.
-- **Host stack** — numbered slots for proxy, service, deployment, and observability. Each slot
-  shows status, image reference, route, and the latest sample count.
-- **Traffic path** — browser → Nginx → firewall → application → health, with moving request
-  dots when the run is live. Blocked or degraded segments carry the primary reason.
-- **Resource monitor** — compact CPU, memory, network RX/TX sparklines from container samples.
-- **Live activity** — newest events with simulation time and severity.
+## 11. Scenarios
 
-The board is presentation-only: it derives labels and colours from committed run state and
-never invents a real process, socket, or route. Reduced-motion settings stop the dots; pausing
-or finalising the run does the same.
+- Scenario library cards show title, one-line briefing, concepts, difficulty, estimated time, and targets.
+- A scenario detail shows constraints, injected faults, the starting topology (editable if the scenario allows it), and **Start**.
+- In the workspace, the briefing and targets live in the inspector; they never cover the canvas.
+- Completion reports targets met, evidence, and the next scenario.
+- The M1 composition turn appears as an introductory tutorial scenario; it is not a separate top-level mode.
 
-### 8.4 Timeline
+## 12. Campaign
 
-- Newest-first ordered events with severity icon, simulation time, event type, source, and
-  sequence number.
-- Search over type/payload; debug events hidden by default.
-- Expanding an event shows its canonical JSON payload. Unknown event types render generically.
+- Chapters group scenarios by concept: request flow, caching, queues, database failover, zones and failure domains.
+- Progress is by completion; there is no permanent currency, shop, or unlock tree.
+- The campaign screen shows current chapter, completed scenarios, and the next action.
+- A completed chapter unlocks the next; replay is always allowed.
+- No leaderboard, streak, or telemetry.
 
-### 8.5 Logs
+## 13. History
 
-- Monospace, virtualised list with simulation timestamp, source, and message.
-- Filter by level and source; bounded search; follow mode (default on) and line counts.
-- Live logs are display-only, never reorder, and are deduplicated by sequence. The in-memory
-  view keeps the most recent 5,000 lines; the database retains up to the engine cap.
+- One list for all runs; filters by project, scenario, result, and date.
+- Columns: result, project/scenario, started, duration, seed, services.
+- Open a run read-only with the same canvas, inspector, and drawer surfaces.
+- Compare two runs by inputs, interventions, and final health.
+- Delete one run or clear filtered history with explicit consequences; an active run is never deleted.
+- Empty and no-results states explain how to reset filters.
 
-### 8.6 Metrics
+## 14. Settings
 
-- Latest container/deployment values as compact tiles.
-- One line chart per metric series with time on the x-axis, units on the y-axis, and a textual
-  summary above each chart. Charts use role colours and are labelled; no information depends
-  on hue alone.
-- Empty state before the first monitoring sample.
+Reached from the gear, not a main menu.
 
-### 8.7 Details
+1. **Appearance** — system/light/dark, reduced motion.
+2. **Simulation defaults** — default speed, auto-open drawer on error, confirm before quit.
+3. **Storage** — data directory, database/WAL/backup usage, counts, integrity check, backup/restore.
+4. **Diagnostics** — copy diagnostics, open log folder, app/engine/schema versions.
+5. **About** — licence, third-party notices, no-telemetry statement.
 
-- Simulated image reference, digest, profile, size, source hash, and ordered layers.
-- Container/process state, image ID, service port, CPU/memory limits, restart policy, health
-  path, PID/attempt, exit code.
-- Recorded command trace in sequence order (historical/finalised runs).
-- Run identity: run/project/scenario/snapshot IDs, seed, timestamps, schema and event sequence.
-- Read-only scenario snapshot JSON.
+## 15. Help and onboarding
 
-### 8.8 Network observations
+- **Tiered onboarding:** learners get a short tour, a template, and the first tutorial scenario; practitioners can skip and land in Sandbox.
+- **Glossary** explains every infrastructure term in place.
+- **Fidelity table** states exactly what is simulated and what is not.
+- **Shortcuts** reference.
+- **Feedback** opens a local copyable report; nothing is sent automatically.
+- Help never blocks the workspace; it opens as a panel or a separate route.
 
-The proxy route and firewall consequences are observed through timeline events
-(`proxy.*`, `firewall.*`), the deployment reason callout, and **Check connectivity** in the
-run actions menu. `v0.1` does not have a separate Network tab or route diagram; adding one is a
-follow-up and must preserve the same simulation semantics. All hostnames/ports are marked
-simulated; there is no “Open in browser” action in `v0.1`.
-
-### 8.9 Run completion
-
-On terminal state, header switches to result (`HEALTHY`, `DEGRADED`, `BUILD FAILED`, …), controls
-disable, and a summary sheet appears inline:
-
-- duration, seed, scenario, source snapshot;
-- final build/image/container/deployment;
-- primary reason or success statement;
-- actions: **Run again**, **Back to project**, **View history**.
-
-No modal celebration; the product is an instrument. Success is clear and quiet.
-
-## 9. Run history
-
-**Route:** `/runs`
-
-- Page header with aggregate tiles and **Refresh** / **Clear history** actions.
-- Filters: project, run status, and a bounded search over scenario, project, and run id.
-- Table columns: status, result, scenario/project, started time, duration, row actions.
-- Row opens `/runs/:runId`; the overflow menu offers open and delete with consequence copy.
-- Clear history respects the selected project filter and is refused while an active run would
-  be deleted.
-- Empty state before any run; a no-results state keeps the filters and explains how to reset.
-- Historical detail is strictly read-only; **Run again** reuses the same project, scenario, and
-  seed to reproduce the run. The run menu can delete one run or clear history.
-
-## 10. Settings
-
-**Route:** `/settings`
-
-Sections:
-
-1. **Appearance** — System/Light/Dark; optional reduced motion; the theme is a fixed Material 3
-   scheme with no dynamic wallpaper colour.
-2. **Simulation defaults** — default speed for new runs. Quit confirmation with an active run
-   is handled by the window close interceptor.
-3. **Local storage** — XDG data directory (copyable), database/WAL/backup usage, project/run/
-   event/log/metric counts, Create backup, backup list with delete, and an integrity check.
-4. **About** — app/engine/schema versions, build commit, platform, GPL-3.0-or-later licence,
-   third-party notices, no telemetry statement, Copy diagnostics, and the Flutter licence page.
-
-No account, network, or update-check sections exist.
-
-## 11. Cross-cutting states
+## 16. Cross-cutting states
 
 | State | Behaviour |
 | --- | --- |
-| No project | Projects empty state with one primary action |
-| No active run | Run controls disabled with explanation; no fake clock |
-| Backend initialising | Window visible with skeleton shell; no interactive forms until ready |
-| DB recovery | Blocking recovery screen with path, diagnostics, backup/restore instructions, quit |
-| Active run elsewhere | Dialog identifies project/run and offers open or cancel |
-| Save failure | Inline persistent error, retry, never silent |
-| Unknown event type | Neutral timeline row with type and payload summary |
-| Missing historical scenario/project | Historical run still opens; links disabled with explanation |
+| No projects | Home explains the simulator and offers three modes |
+| No active run | Run controls disabled with an explanation; no fake clock |
+| Backend initialising | Skeleton shell; forms disabled until ready |
+| DB recovery | Blocking recovery screen with path, diagnostics, backup/restore |
+| Active run elsewhere | Chip identifies project/run; offers open or stop |
+| Save failure | Persistent inline error with retry; never silent |
+| Import error | Field/node-linked error; no partial item is created |
+| Empty canvas | Guidance and a template shortcut, not a blank void |
+| No selection | Inspector shows topology summary and validation |
+| Validation errors | Run disabled with a visible reason and links |
+| Truncated logs | Explicit notice with the cap and retention policy |
+| Missing historical data | Run opens; unavailable links are disabled with an explanation |
 
-## 12. UX acceptance checklist
+## 17. Accessibility, keyboard, and motion
 
-- [ ] Core journey works entirely by keyboard.
-- [ ] Every screen has empty, loading, error, and retry where applicable.
-- [ ] No screen implies real infrastructure or external access.
-- [ ] Status has icon + label and a primary reason when not healthy.
-- [ ] Active run remains visible and reachable from any route.
-- [ ] Destructive actions describe exactly what data is removed.
-- [ ] Live logs do not steal focus or scroll when follow is off.
-- [ ] Light/dark and 1024×720/1440×900 layouts reviewed.
-- [ ] Simulation clock and all metric values use tabular mono figures.
+- **Keyboard shortcuts:** `Ctrl/Cmd+K` palette, `Ctrl/Cmd+I` inspector, `Ctrl/Cmd+F` canvas search, `F` focus mode, `Esc` close, `+`/`-`/`0` zoom, `Space+drag` pan, `Delete` remove, `Ctrl+Z/Y` undo/redo, `Ctrl+S` save, `Ctrl+Enter` run.
+- Every pointer action has a keyboard and list/table equivalent.
+- Focus is always visible; focus order follows reading order.
+- Status uses icon + label, never colour alone.
+- Charts and canvases expose summaries and accessible data tables.
+- Reduced motion disables glow, request dots, and panel transitions.
+- Text scaling up to 200% must not clip actions or hide status.
+- Screen readers announce status changes and new errors, not every log line.
 
-## 13. Puzzle — M1 composition
+## 18. Responsive behaviour
 
-**Route:** `/puzzle`
-
-### 13.1 Layout
-
-- Page header: turn index and title, seed, `Canvas`/`List` segmented control, Restart.
-- Three meter cards: Uptime, Flow, Poin. Before resolution, Uptime and Flow show `—` and
-  “Resolve untuk mengukur”; Poin always shows spend and remaining allowance.
-- Main surface: composition canvas (default) or the accessible list view.
-- Side panel: briefing (events and targets), validation, commit, then result/diagnosis after
-  resolution.
-
-### 13.2 Flow
-
-1. **Briefing** — pieces, sockets, announced events, targets, and point allowance.
-2. **Compose** — drag a piece by its header, drag a plug chip onto a socket, or tap a plug and
-   then a socket. Inactive sockets show their install cost. The list view exposes the same
-   bindings through dropdowns.
-3. **Validate** — runtime/version, port uniqueness, memory capacity, database capacity, and
-   points. Blocking issues disable Commit.
-4. **Resolve** — 120 simulated seconds; the result panel shows three meters, 0–3 targets,
-   sparkline, per-piece metrics, and primary reason.
-5. **Diagnose** — evidence, hypothesis buttons, and a correct/incorrect callout. A correct
-   diagnosis reveals repairs.
-6. **Repair/Retry** — “Apply & retry” returns to Compose with the repair applied. The loadout
-   may overspend; the player must drop pieces or uninstall resources before committing again.
-   “Recompose” returns to Compose without changing the loadout.
-
-### 13.3 Canvas states
-
-| State | Visual |
+| Width | Behaviour |
 | --- | --- |
-| Compatible socket | Highlighted border and socket colour while a matching plug is selected/dragged |
-| Incompatible runtime | Not a drop target; socket stays neutral |
-| Bound | Edge from piece to socket; plug chip shows the socket id and a clear action |
-| Conflict | Piece or socket border in the danger colour; message in the validation panel |
-| Offline | Piece moves to the tray; weight remains in the meter denominator |
-| Inactive/upgradable | Install/upgrade cost on the socket; tapping installs |
+| ≥1440 px | Inspector 360 px, drawer full width, comfortable spacing |
+| 1100–1439 px | Inspector 320 px, controls compact |
+| <1100 px | Inspector becomes an overlay drawer; top bar condenses; tabs scroll |
+| 1024×720 minimum | All primary actions remain reachable; no horizontal page scroll |
 
-### 13.4 Puzzle acceptance checklist
+## 19. UX acceptance checklist
 
-- [ ] Canvas and list view produce the same bindings and validation.
-- [ ] Every socket and plug is reachable by keyboard through the list view.
-- [ ] Points are described as a per-turn allowance that resets; no “currency”, “balance”, or
-  “stars”.
-- [ ] Offline pieces are visibly offline and still counted in the meters.
-- [ ] A resolved turn shows 0–3 targets and a primary reason.
-- [ ] Diagnosis evidence is sufficient to identify the shared database without guessing.
-- [ ] Overspending after repair is visible and blocks commit.
-- [ ] The in-memory limitation is stated; closing the app is not presented as saving the turn.
+- [ ] Home offers exactly three starting modes and a Continue action.
+- [ ] Library is the only place for projects, topologies, scenarios, and templates.
+- [ ] History is reachable in one click from the top bar.
+- [ ] No rail and no permanent left panel exist.
+- [ ] The canvas uses the full workspace width.
+- [ ] The inspector is open by default, collapses to the right, and reopens from the corner strip.
+- [ ] The canvas has a dot grid and a subtle glow that respects reduced motion.
+- [ ] Every canvas operation has a list/table equivalent.
+- [ ] One primary action per surface.
+- [ ] The active run is visible and reachable from anywhere.
+- [ ] Focus mode works and `Esc` restores chrome.
+- [ ] Empty, loading, error, and retry states exist.
+- [ ] Destructive actions state exactly what is removed.
+- [ ] Keyboard-only completion of the primary journey works.
+- [ ] Light/dark, 1024×720, and 1440×900 layouts are reviewed.
+
+## 20. Appendix: legacy mapping
+
+| Old surface (`v0.3.0`) | New home |
+| --- | --- |
+| Projects (top-level) | Home + Library |
+| Project overview | Library detail + Workspace |
+| Source editor | Service inspector → Source (optional) |
+| Scenario editor | Library → Scenarios + Workspace constraints |
+| Run workspace (Server/Timeline/Logs/Metrics tabs) | Workspace Run + bottom drawer + inspector |
+| Run history (top-level) | History |
+| Puzzle (top-level) | Introductory tutorial scenario in Scenarios/Campaign |
+| Settings (top-level) | Gear in the top bar |
+| Operations board | Topology canvas + Run drawer |
+| Navigation rail | Removed |
+| Permanent left panel | Removed; contextual palette only |
+
+**Removed top-level menus:** Projects, Puzzle, Run history, Settings.  
+**Removed chrome:** navigation rail, permanent left panel, decorative hero art inside the workspace.  
+**Kept:** all simulation semantics, source/build/container depth (as service-level detail), deterministic run history, accessibility and list fallback.

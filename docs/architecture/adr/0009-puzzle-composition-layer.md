@@ -1,6 +1,6 @@
 # ADR-0009: Turn-based composition layer
 
-> **Status:** Accepted
+> **Status:** Accepted; amended by ADR-0010
 > **Date:** 2026-12-03
 > **Decision owners:** KONCET maintainers
 
@@ -84,3 +84,18 @@ Follow-up:
   core and the release process. The monorepo can host both loops under one version.
 - **A logical slot board only.** Rejected for M1: a free canvas better matches the "piece and
   socket" mental model. The list view remains the accessibility and precision fallback.
+
+## Addendum (2026-12-12) — absorbed into infrastructure simulation
+
+ADR-0010 broadens KONCET to an offline infrastructure simulator with staged L1–L3 scope. The M1
+composition layer is not removed; it is absorbed:
+
+- `Shared Fate` becomes an introductory tutorial scenario with `fixed_topology: true`,
+  objectives, constraints, and faults.
+- Piece/socket concepts map to services, components, placement, and scenario constraints.
+- There is no separate **Puzzle** top-level mode. The turn loop is a scenario inside Scenarios
+  or Campaign.
+- The M1 in-memory limitation is historical. Scenario runs use the normal run snapshot and
+  evidence path once the v2 schema lands.
+- This ADR remains accepted for the M1 vertical slice. ADR-0010 governs the broader product
+  scope and supersedes conflicting product-level text, not the M1 implementation detail.

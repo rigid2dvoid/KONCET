@@ -1,8 +1,101 @@
 # Domain Model
 
-> **Status:** Baseline · **Applies to:** `v0.1.0` through `v0.3.0`  
-> **Last updated:** 2026-12-03  
-> **Related:** [Simulation engine](simulation-engine.md) · [Data model](data-model.md) · [Glossary](../reference/glossary.md)
+> **Status:** Baseline v2 — infrastructure simulation · **Applies to:** L1–L3 · **Date:** 2026-12-12  
+> **Related:** [Simulation engine](simulation-engine.md) · [Data model](data-model.md) · [Topology schema](../reference/topology-schema.md) · [Scenario schema v2](../reference/scenario-schema.md)
+
+## 0. v2 direction — infrastructure simulation
+
+KONCET models a **topology**, not a single deployment pipeline. The aggregates below are normative for L1–L3. Sections 1–7 are the historical `v0.1.0`–`v0.3.0` single-service model, retained for migration and implementation detail; where they conflict with this section, this section wins.
+
+### 0.1 Aggregates
+
+| Aggregate | Identity | Owned by | Key invariants |
+| --- | --- | --- | --- |
+| **Project** | `prj_` | — | Owns one topology and many scenarios |
+| **Topology** | `top_` | Project / Library | Versioned; references resolve; zone hierarchy acyclic |
+| **Zone** | `zone_` | Topology | One parent at most; failure-domain grouping |
+| **Node** | `node_` | Topology | Belongs to one zone; has capacity |
+| **Service** | `svc_` | Topology | Replicas ≥ 1; placement valid; ports unique per node |
+| **Instance** | `inst_` | Run | One replica on one node; derives from a service |
+| **Component** | `cmp_` | Topology | Type-specific config valid; placement valid |
+| **Edge** | `e_` | Topology | Endpoints exist; request edges are routable |
+| **Certificate** | `cert_` | Topology | Validity window; `.koncet.local` names |
+| **Scenario** | `scn_` | Project / Library | Resolves one topology; objectives and faults valid |
+| **Campaign** | `camp_` | Library | Ordered chapters and scenarios; completion-based |
+| **Run** | `run_` | Project | One active run; immutable snapshots; deterministic trace |
+| **Snapshot** | — | Run | Topology + scenario + seed + versions at start |
+| **Intervention** | `int_` | Run | Ordered; recorded in the command trace |
+| **Diagnosis** | `dia_` | Run | Evidence-linked; derived, not hand-written |
+| **Request** | `req_` | Run | Deterministic path, status, latency, outcome |
+
+### 0.2 Invariants
+
+1. **One active run.** At most one run is `running` or `paused` across the application.
+2. **Immutable snapshots.** A run never reads live topology or scenario documents after start.
+3. **Stable IDs.** IDs are unique within their scope and never reused after deletion.
+4. **Resolved references.** Every reference in a valid document resolves; the engine rejects a run otherwise.
+5. **Placement.** An instance belongs to exactly one node; a component belongs to one zone and optionally one node.
+6. **Port uniqueness.** Two instances on the same node cannot claim the same port.
+7. **Derived health.** Health is computed from evidence; it is not an arbitrary stored label.
+8. **No real effects.** No host process, socket, file outside XDG, or network call.
+9. **Deterministic ordering.** All iteration that affects the event stream uses stable ordering.
+10. **Bounded blast radius.** A node or zone failure affects only entities placed there; shared components fail explicitly.
+
+### 0.3 State machines
+
+**Run**
+
+```text
+pending → running ⇄ paused → completed
+                    ├──────→ failed
+                    └──────→ cancelled
+```
+
+- `pending`: snapshot created, engine not started.
+- `running`: virtual clock advances.
+- `paused`: clock stopped; interventions may still be queued.
+- `completed`: all objectives evaluated or the time limit reached.
+- `failed`: terminal failure reached with `stop_on_terminal_failure`.
+- `cancelled`: stopped by the user or by an abnormal exit.
+
+**Instance / service replica**
+
+```text
+pending → starting → running → stopping → stopped
+              └──────────────→ failed
+```
+
+**Node**
+
+```text
+healthy ⇄ degraded
+   ├─────→ draining → drained
+   └─────→ failed
+```
+
+**Component**
+
+```text
+active ⇄ degraded
+   ├────→ failed
+   └────→ stopped
+```
+
+### 0.4 Mapping from the historical model
+
+| Historical term | v2 term |
+| --- | --- |
+| Container | Instance of a service on a node |
+| Deployment | Service plus its instances and derived health |
+| Proxy route | Load-balancer route; one of many |
+| Scenario v1 | Migrated to scenario v2 with a topology |
+| M1 puzzle turn | Introductory scenario with `fixed_topology: true` |
+
+The historical sections below remain useful for build, container, process, and storage details. They are **not** the v2 scope contract.
+
+## Historical model (v0.1.0–v0.3.0)
+
+> The sections below describe the single-service workbench and the M1 composition layer. They are retained for migration and implementation detail. Where they conflict with §0, §0 wins.
 
 ## 1. Modelling principles
 

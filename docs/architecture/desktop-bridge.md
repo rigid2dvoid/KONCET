@@ -1,8 +1,30 @@
 # Desktop Bridge and Runtime Integration
 
-> **Status:** Baseline · **Applies to:** `v0.1.0` through `v0.3.0`  
-> **Last updated:** 2026-12-03  
-> **Related:** [Architecture overview](overview.md) · [Simulation engine](simulation-engine.md) · [Data model](data-model.md)
+> **Status:** Baseline v2 — infrastructure simulation · **Applies to:** L1–L3  
+> **Date:** 2026-12-12  
+> **Related:** [Architecture overview](overview.md) · [Simulation engine](simulation-engine.md) · [Data model](data-model.md) · [Topology schema](../reference/topology-schema.md) · [Scenario schema v2](../reference/scenario-schema.md)
+
+## 0. v2 API additions
+
+The in-process FFI boundary and its rules are unchanged. The topology simulator adds commands and read models; payloads are versioned JSON DTOs and never expose SQL rows.
+
+| Area | Commands / queries |
+| --- | --- |
+| Library | list/search projects, topologies, scenarios, templates; import/export |
+| Topology | create, validate, save, duplicate, delete; canonical hash |
+| Scenario | create, validate, save, duplicate, delete; resolve topology |
+| Run | start, pause, resume, stop, speed; intervene (scale, restart, drain, toggle, edit DNS, expire certificate, inject fault) |
+| Evidence | subscribe run; query events, logs, metrics, requests, alerts, interventions |
+| History | list, detail, compare, delete, export report |
+| Campaign | list chapters, start scenario, record completion |
+
+Rules:
+
+- Exactly one active run; a second start is rejected with a typed error.
+- Commands carry the current simulation tick; they are recorded in the command trace.
+- The UI never receives mutable engine entities; it receives read-model DTOs.
+- High-volume evidence is batched; dropped render frames never drop committed evidence.
+- A breaking DTO change requires a bridge version note and matching Dart/Rust tests.
 
 ## 1. Decision
 

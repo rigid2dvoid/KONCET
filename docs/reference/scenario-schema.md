@@ -1,302 +1,303 @@
-# Scenario Schema — v1
+# Scenario Schema — v2
 
-> **Status:** Baseline · **Schema version:** 1  
-> **Scope:** Deployment workbench only. The M1 composition turn uses the separate
-> [puzzle turn schema](puzzle-schema.md) (schema version 2).  
-> **Last updated:** 2026-11-24  
-> **Related:** [Simulation engine](../architecture/simulation-engine.md) · [Domain model](../architecture/domain-model.md) · [PRD](../product/prd.md)
+> **Status:** Baseline v2 · **Date:** 2026-12-12 · **Applies to:** L1–L3  
+> **Related:** [Topology schema v1](topology-schema.md) · [PRD](../product/prd.md) · [Simulation engine](../architecture/simulation-engine.md)
 
-Scenarios are stored as canonical JSON in SQLite, snapshotted into each run, and validated by
-the Rust core before a run can start. This document is normative for `schema_version: 1`.
-The UI form is a friendly editor over this data; it does not define different semantics.
+## 1. Purpose
 
-## 1. Invariants
+A **scenario** is a topology plus a purpose: what the user is trying to achieve, what constraints apply, what goes wrong, and how success is measured. It is the unit used by Sandbox presets, the curated scenario library, and the campaign.
 
-- Unknown top-level or nested fields are rejected in v1 (strict deserialisation).
-- Unknown `schema_version` values are rejected; migrations for v1 are not yet needed.
-- All durations are integer seconds in configuration; simulation converts to milliseconds.
-- Numeric limits below are inclusive.
-- `seed_policy` is a policy; the actual resolved seed is stored on the run and shown in UI.
-- A scenario must describe exactly one service and one proxy route in `v0.1`.
-- Hostnames must end in `.koncet.local`. Ports are virtual.
-- A scenario never references the host filesystem, external URLs, credentials, or real
-  container/runtime identifiers.
+A scenario never replaces the topology model. It references or embeds one.
 
-## 2. Canonical example
+## 2. Relationship to topology and campaign
+
+```text
+Topology (reusable)  ──┐
+                       ├──> Scenario (purpose + faults + objectives)
+Campaign (ordered) ────┘
+```
+
+- A **project** owns a topology and may have many scenarios.
+- A **scenario** either references a topology in the project (`topology_ref`) or embeds one (`topology`) for portability.
+- A **campaign** is an ordered set of scenarios with completion-based progression.
+- At run start, the engine snapshots the resolved topology, the scenario, and the seed.
+
+## 3. Document structure
+
+```text
+scenario
+├── identity: id, name, description, difficulty, tags
+├── briefing: what the user sees before starting
+├── topology: inline document | topology_ref
+├── seed_policy
+├── objectives[]
+├── constraints
+├── faults[]
+└── limits
+```
+
+## 4. Canonical example
 
 ```json
 {
-  "schema_version": 1,
-  "name": "Happy Path",
-  "description": "Build and expose one simulated static web service.",
-  "seed_policy": {
-    "mode": "random"
+  "schema_version": 2,
+  "id": "scn_dns_ttl",
+  "name": "DNS TTL trap",
+  "description": "A stale record keeps traffic on a drained node.",
+  "briefing": "Traffic is failing after a node drain. The load balancer looks healthy. Find out why and restore service.",
+  "difficulty": "learner",
+  "tags": ["dns", "ttl", "routing"],
+  "topology_ref": "top_payments",
+  "seed_policy": { "mode": "fixed", "seed": 42 },
+  "objectives": [
+    { "id": "obj_health", "kind": "health", "operator": "==", "target": "healthy", "required": true },
+    { "id": "obj_errors", "kind": "error_rate", "operator": "<=", "target": 0.01, "window_s": 60, "required": true },
+    { "id": "obj_recovery", "kind": "recovery_time", "operator": "<=", "target_s": 60, "required": false }
+  ],
+  "constraints": {
+    "fixed_topology": false,
+    "max_services": 12,
+    "max_zones": 3,
+    "required_components": ["dns", "load_balancer", "database"],
+    "forbidden_components": [],
+    "allowed_interventions": ["drain_node", "edit_dns_record", "scale_service", "restart_service"]
   },
-  "limits": {
-    "max_sim_seconds": 3600,
-    "stop_on_terminal_failure": true
-  },
-  "build": {
-    "profile": "static-web",
-    "duration_scale": 1.0,
-    "failure_injections": []
-  },
-  "service": {
-    "name": "web",
-    "command": "serve --port 3000",
-    "port": 3000,
-    "cpu_millicores": 500,
-    "memory_mb": 256,
-    "env": {
-      "APP_ENV": "simulation"
+  "faults": [
+    {
+      "id": "f_drain",
+      "type": "node_failure",
+      "at_s": 30,
+      "target_ref": "node_app_1",
+      "duration_s": 120
     },
-    "startup_delay_s": 2,
-    "restart_policy": {
-      "policy": "on-failure",
-      "max_retries": 3
-    },
-    "health_check": {
-      "path": "/healthz",
-      "interval_s": 5,
-      "timeout_s": 2,
-      "retries": 2
+    {
+      "id": "f_ttl",
+      "type": "dns_record_change",
+      "at_s": 35,
+      "target_ref": "cmp_dns",
+      "params": { "record": "api", "ttl_s": 300 }
     }
-  },
-  "proxy": {
-    "enabled": true,
-    "listener_port": 8080,
-    "host": "app.koncet.local",
-    "path": "/",
-    "target_port": 3000
-  },
-  "firewall": {
-    "default_policy": "deny",
-    "rules": [
-      {
-        "id": "allow-proxy",
-        "action": "allow",
-        "direction": "inbound",
-        "protocol": "tcp",
-        "port": 3000,
-        "source": "proxy"
-      }
-    ]
-  },
-  "faults": [],
-  "monitoring": {
-    "sample_interval_s": 5
+  ],
+  "limits": {
+    "max_simulated_seconds": 600,
+    "stop_on_terminal_failure": false,
+    "sample_interval_ms": 1000
   }
 }
 ```
 
-Canonical storage uses sorted object keys, two-space indentation, no comments, and `\n`
-endings. Hashing and comparison always use this canonical form, not the user's editor spacing.
+## 5. Root field reference
 
-## 3. Field reference
-
-### 3.1 Root
-
-| Field | Type | Required | Rules |
+| Field | Type | Required | Notes |
 | --- | --- | --- | --- |
-| `schema_version` | integer | yes | Exactly `1` for this version |
-| `name` | string | yes | 1–80 chars after trim |
-| `description` | string | no | ≤ 500 chars; default `""` |
-| `seed_policy` | object | yes | See §3.2 |
-| `limits` | object | yes | See §3.3 |
-| `build` | object | yes | See §3.4 |
-| `service` | object | yes | See §3.5 |
-| `proxy` | object | yes | See §3.6 |
-| `firewall` | object | yes | See §3.7 |
-| `faults` | array | no | ≤ 3; see §3.8 |
-| `monitoring` | object | yes | See §3.9 |
+| `schema_version` | integer | yes | `2` for this document. |
+| `id` | string | yes | `scn_` prefix, stable, 1–64 chars. |
+| `name` | string | yes | 1–80 chars. |
+| `description` | string | no | 0–280 chars. |
+| `briefing` | string | yes | 1–2,000 chars; shown before start and in the workspace. |
+| `difficulty` | enum | yes | `intro`, `learner`, `practitioner`. |
+| `tags` | array | no | Lowercase strings; used by the Library filter. |
+| `topology` | object | one of | Inline topology document (v1). |
+| `topology_ref` | string | one of | ID of a topology in the same project or Library. |
+| `seed_policy` | object | yes | See §6. |
+| `objectives` | array | yes | At least one. See §7. |
+| `constraints` | object | yes | See §8. |
+| `faults` | array | no | See §9. |
+| `limits` | object | yes | See §10. |
 
-### 3.2 `seed_policy`
+Exactly one of `topology` or `topology_ref` must be present.
 
-| Field | Type | Rules |
-| --- | --- | --- |
-| `mode` | `"random"` \| `"fixed"` | Required |
-| `value` | decimal string | Required iff `mode = fixed`; 0 to 2^63−1, no sign or leading zero |
+## 6. Seed policy
 
-Random mode draws a seed once at run start. The actual seed is recorded on the run and is
-copyable from the UI. Changing the policy never changes historical runs.
-
-### 3.3 `limits`
-
-| Field | Type | Rules |
-| --- | --- | --- |
-| `max_sim_seconds` | integer | 60–86,400; default 3,600 |
-| `stop_on_terminal_failure` | boolean | Default `true`; if false, a failed build still ends the run in v1 because there is nothing to observe |
-
-### 3.4 `build`
-
-| Field | Type | Rules |
-| --- | --- | --- |
-| `profile` | string | One of `static-web`, `http-service` |
-| `duration_scale` | number | 0.25–4.0, max 2 decimals; scales all stage durations |
-| `failure_injections` | array | 0–2 entries; one per stage |
-
-Failure injection:
-
-| Field | Type | Rules |
-| --- | --- | --- |
-| `stage` | string | `validate`, `prepare`, `build`, or `package`; unique within array |
-| `at_percent` | integer | 0–100; progress point within the stage |
-| `message` | string | 1–200 chars; shown as the failure reason |
-| `code` | string | Optional stable code, `[a-z0-9_]{3,40}`; defaults to `injected_build_failure` |
-
-Stage durations are fixed engine values scaled by `duration_scale`; users cannot add arbitrary
-stages in v1. Failure injections are deterministic, not random.
-
-Profile expectations:
-
-| Profile | Required non-empty entrypoint | Illustrative template |
-| --- | --- | --- |
-| `static-web` | `index.html` | `index.html`, `styles.css`, `README.md` |
-| `http-service` | `src/service.js` | `src/service.js`, `README.md` |
-
-These files are inert examples. “Build” does not parse or execute the language; it validates
-presence, size, and scenario rules, then simulates stages and artifact metadata.
-
-The image name is derived, not configured: repository `koncet/<project-id[0:8]>/app`, tag
-`run-<run-id[0:8]>`. Derivation uses IDs rather than mutable project names so historical image
-references stay stable. The UI always labels the result as a local simulated image.
-
-### 3.5 `service`
-
-| Field | Type | Rules |
-| --- | --- | --- |
-| `name` | string | `[a-z][a-z0-9-]{2,39}`, unique within the run |
-| `command` | string | 1–200 chars; inert display text, never executed |
-| `port` | integer | 1–65535; must equal `proxy.target_port` if the proxy is enabled |
-| `cpu_millicores` | integer | 50–4,000 |
-| `memory_mb` | integer | 32–4,096 |
-| `env` | object | ≤ 50 entries; keys `[A-Z_][A-Z0-9_]*`; values ≤ 4 KiB; total ≤ 64 KiB |
-| `startup_delay_s` | integer | 0–300; simulated time before health checks can pass |
-| `restart_policy` | object | See below |
-| `health_check` | object | See below |
-
-Restart policy:
-
-| Field | Type | Rules |
-| --- | --- | --- |
-| `policy` | `"no"` \| `"on-failure"` \| `"always"` | Required |
-| `max_retries` | integer | 1–10; required for `on-failure`, ignored for `no`; `always` retries until the run ends |
-
-Health check:
-
-| Field | Type | Rules |
-| --- | --- | --- |
-| `path` | string | Starts with `/`, ≤ 200 chars; display/simulation only |
-| `interval_s` | integer | 1–60 |
-| `timeout_s` | integer | 1–30 and `< interval_s` |
-| `retries` | integer | 1–10; consecutive failures before `unhealthy` |
-
-### 3.6 `proxy`
-
-| Field | Type | Rules |
-| --- | --- | --- |
-| `enabled` | boolean | If false, no route exists and the deployment cannot be end-to-end HEALTHY |
-| `listener_port` | integer | 1–65535; unique among simulated sockets |
-| `host` | string | lowercase DNS label(s) + `.koncet.local`; ≤ 253 chars; no scheme, port, or path |
-| `path` | string | Starts with `/`; 1–200 chars; prefix match; no query/fragment |
-| `target_port` | integer | Must equal `service.port` |
-
-v1 supports exactly one listener and one route. No TLS, redirects, headers, rewrites, upstreams,
-or load balancing. The URL shown in UI is always `http://<host><path>` and marked simulated.
-
-### 3.7 `firewall`
-
-| Field | Type | Rules |
-| --- | --- | --- |
-| `default_policy` | `"allow"` \| `"deny"` | Default `deny` |
-| `rules` | array | ≤ 10 inbound rules; order is evaluation order |
-
-Rule:
-
-| Field | Type | Rules |
-| --- | --- | --- |
-| `id` | string | Unique; `[a-z][a-z0-9-]{2,40}` |
-| `action` | `"allow"` \| `"deny"` | Required |
-| `direction` | `"inbound"` | Only inbound in v1 |
-| `protocol` | `"tcp"` \| `"udp"` | Must match simulated traffic (proxy uses tcp) |
-| `port` | integer | 1–65535 (single port in v1) |
-| `source` | `"proxy"` \| `"monitor"` \| `"external"` | Virtual source alias |
-
-First matching rule wins; otherwise the default policy applies. `monitor` covers connectivity
-checks; `external` is reserved for explicit simulated checks. Rules are declarative only and do
-not touch host firewall state.
-
-### 3.8 `faults`
-
-v1 supports at most three deterministic faults:
-
-| `kind` | Fields | Behaviour |
-| --- | --- | --- |
-| `process_crash` | `after_s` (1–3,600), `once` (bool, default true), `exit_code` (1–255, default 1) | Crashes the supervised process after the elapsed time since process start. `once=false` repeats with the same offset after each start; use carefully with `always`. |
-| `healthcheck_failure` | `after_s` (0–3,600), `duration_s` (1–3,600) | Health checks fail during the interval, causing DEGRADED; process remains running. |
-| `startup_stall` | `at_s` (0–300), `duration_s` (1–600) | Delays the simulated startup before the process becomes healthy. |
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `mode` | enum | yes | `fixed` or `random`. |
+| `seed` | integer | required for `fixed` | 0–2³²−1. |
+| `streams` | object | no | Optional named offsets, e.g. `{ "dns": 1, "traffic": 2 }`. |
 
 Rules:
 
-- Fault times are relative to their documented origin and evaluated on ticks.
-- Overlapping faults are allowed but may be rejected by validation if they produce impossible
-  states; the validator reports the conflict.
-- Faults must appear in logs/timeline with a stable code.
-- Arbitrary network delay/loss, CPU stress, disk faults, and random chaos are out of scope for v1.
+- A fixed seed is recorded with the run and shown in the UI.
+- A random seed is generated once at run start and then treated as fixed.
+- Reproducibility requires the seed, topology hash, scenario hash, command trace, and engine version.
+- Named streams are derived from the base seed; if omitted, the engine uses documented defaults.
 
-### 3.9 `monitoring`
+## 7. Objectives
 
-| Field | Type | Rules |
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `id` | string | yes | `obj_` prefix. |
+| `kind` | enum | yes | See the table below. |
+| `operator` | enum | yes | `==`, `>=`, `<=`, `>`, `<`. |
+| `target` | number \| string | yes | Meaning depends on `kind`. |
+| `target_s` | integer | conditional | Required for `recovery_time`. |
+| `window_s` | integer | no | Evaluation window; defaults to the last 60 simulated seconds. |
+| `required` | boolean | yes | Required objectives determine completion. |
+| `description` | string | no | Shown in the briefing and result. |
+
+| `kind` | Target | Example |
 | --- | --- | --- |
-| `sample_interval_s` | integer | 1–60; default 5 |
+| `health` | `healthy` or `degraded` | `{ "kind": "health", "operator": "==", "target": "healthy" }` |
+| `uptime` | Fraction 0–1 | `{ "kind": "uptime", "operator": ">=", "target": 0.99 }` |
+| `error_rate` | Fraction 0–1 | `{ "kind": "error_rate", "operator": "<=", "target": 0.01 }` |
+| `latency_p95` | Milliseconds | `{ "kind": "latency_p95", "operator": "<=", "target": 250 }` |
+| `throughput` | Requests per simulated second | `{ "kind": "throughput", "operator": ">=", "target": 100 }` |
+| `recovery_time` | Simulated seconds | `{ "kind": "recovery_time", "operator": "<=", "target_s": 60 }` |
+| `cost` | Simulated cost units | `{ "kind": "cost", "operator": "<=", "target": 100 }` |
 
-Metrics are generated only while components are active; sampling stops when the run ends.
-The engine caps memory/CPU-derived values to declared limits and rounds to fixed precision.
+Completion:
 
-## 4. Validation and errors
+- The scenario is **complete** when every `required` objective is met.
+- Optional objectives are reported but do not block completion.
+- The result shows `met / total` targets, never stars or currency.
+- A failed run can still report which objectives were met before termination.
 
-Validation returns a list of issues with:
+## 8. Constraints
 
-- stable code (`required`, `out_of_range`, `duplicate`, `invalid_format`, `incompatible`, …);
-- JSON Pointer-like path (`/service/env/APP_ENV`);
-- human message and optional suggested fix;
-- severity: `error` (blocks run) or `warning` (allowed).
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `fixed_topology` | boolean | yes | If true, the user cannot add or remove entities. |
+| `max_services` | integer | no | Must not exceed the topology limit. |
+| `max_zones` | integer | no | Must not exceed the topology limit. |
+| `required_components` | array | no | Component types that must exist. |
+| `forbidden_components` | array | no | Component types that must not exist. |
+| `allowed_interventions` | array | no | If present, only these interventions are allowed. |
+| `time_limit_s` | integer | no | Hard stop for the scenario; defaults to `limits.max_simulated_seconds`. |
 
-Blocking examples:
+Intervention identifiers: `scale_service`, `restart_service`, `drain_node`, `restore_node`, `toggle_component`, `edit_dns_record`, `expire_certificate`, `renew_certificate`, `inject_fault`, `clear_fault`.
 
-- missing allow rule from `proxy` to `service.port` when proxy is enabled → **warning**, because
-  a DEGRADED run is a valid learning outcome; the UI explains it;
-- duplicate firewall rule IDs, invalid host suffix, target port mismatch, invalid profile, more
-  than one failure per stage, health timeout ≥ interval;
-- `stop_on_terminal_failure` false is accepted but does not extend a failed build in v1.
+## 9. Fault catalog
 
-Surprising-but-valid configurations remain runnable so users can learn from failure. Only
-schema/invariant violations block the run.
+| `type` | Target | Parameters | Effect |
+| --- | --- | --- | --- |
+| `node_failure` | Node | `duration_s` | Node and its instances become unavailable. |
+| `zone_failure` | Zone | `duration_s` | All nodes in the zone fail together. |
+| `service_crash` | Service | `replicas`, `duration_s` | Selected replicas exit and restart per policy. |
+| `service_stall` | Service | `duration_s`, `latency_ms` | Replicas accept but respond slowly. |
+| `db_failover` | Database primary | `duration_s` | Primary fails; a replica is promoted if eligible. |
+| `db_latency` | Database | `duration_s`, `latency_ms` | Query latency increases. |
+| `cache_flush` | Cache | — | All entries are evicted immediately. |
+| `dns_record_change` | DNS | `record`, `value`, `ttl_s` | A record changes; resolvers keep stale entries until TTL. |
+| `dns_latency` | DNS | `duration_s`, `latency_ms` | Resolution slows down. |
+| `cert_expiry` | Certificate | — | Certificate becomes expired. |
+| `network_deny` | Zone or firewall | `source`, `port`, `duration_s` | Matching traffic is denied. |
+| `network_latency` | Zone | `duration_s`, `latency_ms` | Traffic in the zone gains latency. |
+| `queue_backlog` | Queue | `messages` | A burst is enqueued. |
+| `object_storage_error` | Object storage | `duration_s`, `error_rate` | Transfers fail at the given rate. |
+| `traffic_spike` | Load balancer or service | `duration_s`, `multiplier` | Request volume increases. |
 
-## 5. Snapshotting and migration
+Rules:
 
-- On run start, the canonical scenario JSON and schema version are stored on the run.
-- Editing the stored scenario never changes a historical run.
-- Future versions must provide `v1 → vN` migrations and retain read support for snapshots.
-- Unknown event types and future optional fields in old snapshots are handled gracefully.
-- Scenario portability/import is deferred; when added, it must include the schema version and
-  validate before touching the database.
+- Faults are scheduled by `at_s` (simulated seconds from run start), then by `id` for ties.
+- A fault must target an entity that exists in the resolved topology.
+- Faults are deterministic; no wall-clock or external randomness is involved.
+- Faults may be injected by the user during a run if `allowed_interventions` permits it; the injection is recorded in the command trace.
 
-### 5.1 Baseline profile
+## 10. Limits
 
-When a project is created, its baseline `Happy Path` scenario inherits the project template's
-build profile (`static-web` or `http-service`). New scenarios created from a preset in an
-existing project also inherit that project's profile, so the entrypoint check matches the
-template's source tree. The `Build Failure`, `Blocked Port`, and `Crash Loop` presets keep
-their fault configuration and differ only in the profile adaptation.
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `max_simulated_seconds` | integer | yes | 1–86,400. |
+| `stop_on_terminal_failure` | boolean | yes | If true, a terminal failure ends the run. |
+| `sample_interval_ms` | integer | yes | 100–60,000; observability sampling cadence. |
+| `max_events` | integer | no | Per-run cap; defaults to the engine cap. |
+| `max_log_lines` | integer | no | Per-run cap; defaults to the engine cap. |
 
-## 6. Presets
+## 11. Validation
 
-| Preset | Key differences |
+A scenario is valid only when:
+
+1. `schema_version` is supported.
+2. Exactly one of `topology` or `topology_ref` is present.
+3. The resolved topology is valid under the topology schema.
+4. `objectives` contains at least one entry and every `id` is unique.
+5. Every objective has a valid operator for its kind.
+6. Every fault targets an existing entity and uses a supported type.
+7. `constraints.required_components` and `forbidden_components` do not contradict the topology.
+8. `constraints.max_services` and `max_zones` do not exceed the topology limits.
+9. `limits.max_simulated_seconds` is at least the latest fault time plus its duration.
+10. `seed_policy.seed` is present when mode is `fixed`.
+11. No field contains a URL, credential, host path, or external endpoint.
+
+Errors use the same `{ path, code, message }` shape as the topology schema.
+
+## 12. Reproducibility contract
+
+A run is reproducible when all of the following are recorded:
+
+- resolved topology (canonical JSON + hash);
+- scenario document (canonical JSON + hash);
+- seed and named stream offsets;
+- ordered command trace, including interventions;
+- engine version and app version;
+- fixed task order and deterministic tie-breakers.
+
+Given the same inputs and engine version, the event stream, logs, metrics, objective results, and final health are byte-equivalent under canonical serialisation.
+
+## 13. Migration from v1
+
+The v1 scenario described one service, one proxy route, and an inbound firewall. Migration to v2 maps:
+
+| v1 field | v2 destination |
 | --- | --- |
-| Happy Path | Example above; proxy allow rule present; no faults |
-| Build Failure | `failure_injections` with stage `build`, message “Injected compiler failure” |
-| Blocked Port | Firewall rules empty (default deny) while proxy enabled → DEGRADED |
-| Crash Loop | `process_crash` after 5 s, `on-failure` max 3 → restart exhaustion |
+| `service` | `topology.services[0]` with `replicas: 1` |
+| `proxy` | `topology.components[]` of type `load_balancer` |
+| `firewall` | `topology.zones[0].network` or a `firewall` component |
+| `build` | service `source.template` and run limits; build is a service-level detail |
+| `faults` | scenario `faults[]` using the catalog in §9 |
+| `monitoring` | `topology.components[]` of type `observability` |
+| `seed_policy` | scenario `seed_policy` |
+| `limits` | scenario `limits` + topology `limits` |
 
-Presets are normal scenarios. Users may edit them; duplication keeps the original.
+Migration is one-way. A migrated scenario is written as a new document and keeps a reference to its v1 source for audit.
+
+The M1 puzzle schema is archived. M1 turns are represented as v2 scenarios with `fixed_topology: true` and introductory objectives; no direct field-level migration is required.
+
+## 14. Campaign schema — v1
+
+A campaign is an ordered set of scenarios. It does not introduce currency.
+
+```json
+{
+  "schema_version": 1,
+  "id": "camp_foundations",
+  "name": "Foundations",
+  "description": "From a request path to a diagnosed cascade.",
+  "chapters": [
+    {
+      "id": "ch_requests",
+      "name": "Request flow",
+      "scenario_ids": ["scn_first_request", "scn_cache_intro"]
+    },
+    {
+      "id": "ch_failure",
+      "name": "Failure domains",
+      "scenario_ids": ["scn_dns_ttl", "scn_zone_loss"]
+    }
+  ],
+  "progression": {
+    "mode": "completion",
+    "require_all_targets": true
+  }
+}
+```
+
+Rules:
+
+- Chapters and scenarios are ordered.
+- Progression is by completion; replay is always allowed.
+- No permanent currency, shop, streak, or leaderboard.
+- A campaign references scenarios by ID; it does not embed them.
+
+## 15. Presets
+
+| Preset | Difficulty | Focus |
+| --- | --- | --- |
+| First request | intro | DNS → LB → service → response |
+| Cache or database | intro | Cache TTL and hit ratio |
+| Queue backlog | learner | Worker capacity and retry |
+| DNS TTL trap | learner | Stale resolution after a drain |
+| Database failover | learner | Replica promotion and pool exhaustion |
+| Zone loss | practitioner | Blast radius and multi-zone recovery |
+
+Presets are ordinary v2 scenarios and must pass the same validation.
