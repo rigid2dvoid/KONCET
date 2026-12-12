@@ -14,6 +14,9 @@ version across the monorepo.
   `flutter_rust_bridge_codegen` 2.13.0.
 - Topology v1 domain model: zones, nodes, services, components, edges, certificates, layout,
   limits, validation, canonical JSON, semantic hashing, and unit tests.
+- Topology persistence: migration 2 adds the `topologies` table, a strict repository with
+  optimistic revision checks and canonical-hash verification, app use cases, FFI commands, and
+  regenerated Dart bindings. Tests cover storage round trips, app CRUD, and the bridge.
 
 ### Changed
 

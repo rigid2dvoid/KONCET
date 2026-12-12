@@ -11,7 +11,7 @@ The in-process FFI boundary and its rules are unchanged. The topology simulator 
 | Area | Commands / queries |
 | --- | --- |
 | Library | list/search projects, topologies, scenarios, templates; import/export |
-| Topology | create, validate, save, duplicate, delete; canonical hash |
+| Topology | list, get, create, update, delete, validate; canonical hash |
 | Scenario | create, validate, save, duplicate, delete; resolve topology |
 | Run | start, pause, resume, stop, speed; intervene (scale, restart, drain, toggle, edit DNS, expire certificate, inject fault) |
 | Evidence | subscribe run; query events, logs, metrics, requests, alerts, interventions |

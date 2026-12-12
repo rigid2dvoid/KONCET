@@ -22,3 +22,4 @@ pub use repo::project::{
 pub use repo::run::{LogFilter, PersistedRun, RunHistoryFilter, RunHistoryItem, RunState};
 pub use repo::scenario::ScenarioSummary;
 pub use repo::settings::{validate_key as validate_setting_key, MAX_SETTING_BYTES};
+pub use repo::topologies::TopologySummary;

@@ -247,6 +247,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<TemplateDto> dco_decode_list_template_dto(dynamic raw);
 
   @protected
+  List<TopologySummaryDto> dco_decode_list_topology_summary_dto(dynamic raw);
+
+  @protected
   List<ValidationIssueDto> dco_decode_list_validation_issue_dto(dynamic raw);
 
   @protected
@@ -425,6 +428,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TemplateDto dco_decode_template_dto(dynamic raw);
+
+  @protected
+  TopologyDetailDto dco_decode_topology_detail_dto(dynamic raw);
+
+  @protected
+  TopologySummaryDto dco_decode_topology_summary_dto(dynamic raw);
 
   @protected
   int dco_decode_u_32(dynamic raw);
@@ -722,6 +731,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<TemplateDto> sse_decode_list_template_dto(SseDeserializer deserializer);
 
   @protected
+  List<TopologySummaryDto> sse_decode_list_topology_summary_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<ValidationIssueDto> sse_decode_list_validation_issue_dto(
     SseDeserializer deserializer,
   );
@@ -942,6 +956,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TemplateDto sse_decode_template_dto(SseDeserializer deserializer);
+
+  @protected
+  TopologyDetailDto sse_decode_topology_detail_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TopologySummaryDto sse_decode_topology_summary_dto(
+    SseDeserializer deserializer,
+  );
 
   @protected
   int sse_decode_u_32(SseDeserializer deserializer);
@@ -1323,6 +1347,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_topology_summary_dto(
+    List<TopologySummaryDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_validation_issue_dto(
     List<ValidationIssueDto> self,
     SseSerializer serializer,
@@ -1597,6 +1627,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_template_dto(TemplateDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_topology_detail_dto(
+    TopologyDetailDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_topology_summary_dto(
+    TopologySummaryDto self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_u_32(int self, SseSerializer serializer);

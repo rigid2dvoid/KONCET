@@ -21,7 +21,7 @@ Sections 1–13 are the historical `v0.1.0`–`v0.3.0` schema. They remain usefu
 | Table | Purpose | Key columns |
 | --- | --- | --- |
 | `projects` | Projects | `id`, `name`, `description`, `created_at`, `updated_at`, `archived_at` |
-| `topologies` | Versioned topologies | `id`, `project_id`, `revision`, `schema_version`, `document_json`, `document_hash`, `service_count`, `updated_at` |
+| `topologies` | Versioned topologies | `id`, `project_id`, `name`, `description`, `schema_version`, `revision`, `document_json`, `document_hash`, `service_count`, `created_at`, `updated_at` |
 | `scenarios` | Versioned scenarios | `id`, `project_id`, `schema_version`, `document_json`, `document_hash`, `difficulty`, `updated_at` |
 | `campaigns` | Campaigns | `id`, `schema_version`, `document_json`, `updated_at` |
 | `runs` | Run summaries | `id`, `project_id`, `scenario_id`, `status`, `result`, `seed`, `topology_hash`, `scenario_hash`, `engine_version`, `app_version`, `started_at`, `ended_at`, `final_state_json` |

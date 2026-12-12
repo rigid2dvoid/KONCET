@@ -9,7 +9,7 @@ import 'frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `existing_info`, `finish_init`, `history_filter`, `log_filter`, `parse_preset`, `parse_project_id`, `parse_run_id`, `parse_scenario_id`, `puzzle_json`, `system_clock`, `template_from_dto`
+// These functions are ignored because they are not marked as `pub`: `existing_info`, `finish_init`, `history_filter`, `log_filter`, `parse_preset`, `parse_project_id`, `parse_run_id`, `parse_scenario_id`, `parse_topology_id`, `puzzle_json`, `system_clock`, `template_from_dto`
 
 /// Opens the default XDG database and reconciles interrupted runs.
 ///
@@ -183,6 +183,41 @@ Future<String> canonicalScenarioJson({required String scenarioJson}) => RustLib
     .instance
     .api
     .crateApiCanonicalScenarioJson(scenarioJson: scenarioJson);
+
+Future<List<TopologySummaryDto>> listTopologies({required String projectId}) =>
+    RustLib.instance.api.crateApiListTopologies(projectId: projectId);
+
+Future<TopologyDetailDto> getTopology({required String topologyId}) =>
+    RustLib.instance.api.crateApiGetTopology(topologyId: topologyId);
+
+Future<TopologyDetailDto> createTopology({
+  required String projectId,
+  required String topologyJson,
+}) => RustLib.instance.api.crateApiCreateTopology(
+  projectId: projectId,
+  topologyJson: topologyJson,
+);
+
+Future<TopologyDetailDto> updateTopology({
+  required String topologyId,
+  required int expectedRevision,
+  required String topologyJson,
+}) => RustLib.instance.api.crateApiUpdateTopology(
+  topologyId: topologyId,
+  expectedRevision: expectedRevision,
+  topologyJson: topologyJson,
+);
+
+Future<void> deleteTopology({required String topologyId}) =>
+    RustLib.instance.api.crateApiDeleteTopology(topologyId: topologyId);
+
+Future<ValidationReportDto> validateTopology({required String topologyJson}) =>
+    RustLib.instance.api.crateApiValidateTopology(topologyJson: topologyJson);
+
+Future<String> canonicalTopologyJson({required String topologyJson}) => RustLib
+    .instance
+    .api
+    .crateApiCanonicalTopologyJson(topologyJson: topologyJson);
 
 Future<RunHandleDto> startRun({
   required String projectId,

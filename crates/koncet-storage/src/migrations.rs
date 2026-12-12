@@ -15,7 +15,7 @@ pub(crate) struct Migration {
     pub sql: &'static str,
 }
 
-pub(crate) const LATEST_SCHEMA_VERSION: i64 = 1;
+pub(crate) const LATEST_SCHEMA_VERSION: i64 = 2;
 
 const MIGRATION_1: &str = r#"
 CREATE TABLE schema_migrations (
@@ -245,11 +245,36 @@ CREATE TABLE app_settings (
 ) STRICT;
 "#;
 
-pub(crate) const MIGRATIONS: &[Migration] = &[Migration {
-    version: 1,
-    name: "initial",
-    sql: MIGRATION_1,
-}];
+const MIGRATION_2: &str = r#"
+CREATE TABLE topologies (
+    id             TEXT PRIMARY KEY,
+    project_id     TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    name           TEXT NOT NULL CHECK (length(trim(name)) BETWEEN 1 AND 80),
+    description    TEXT NOT NULL DEFAULT '' CHECK (length(description) <= 280),
+    schema_version INTEGER NOT NULL CHECK (schema_version > 0),
+    revision       INTEGER NOT NULL DEFAULT 1 CHECK (revision > 0),
+    document_json  TEXT NOT NULL,
+    document_hash  TEXT NOT NULL,
+    service_count  INTEGER NOT NULL CHECK (service_count >= 0),
+    created_at     INTEGER NOT NULL,
+    updated_at     INTEGER NOT NULL,
+    UNIQUE (project_id, name)
+) STRICT;
+CREATE INDEX idx_topologies_project ON topologies(project_id, updated_at DESC);
+"#;
+
+pub(crate) const MIGRATIONS: &[Migration] = &[
+    Migration {
+        version: 1,
+        name: "initial",
+        sql: MIGRATION_1,
+    },
+    Migration {
+        version: 2,
+        name: "topologies",
+        sql: MIGRATION_2,
+    },
+];
 
 pub(crate) fn checksum(sql: &str) -> String {
     let digest = Sha256::digest(sql.as_bytes());

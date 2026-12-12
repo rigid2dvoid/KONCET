@@ -14,6 +14,7 @@ mod runs;
 mod scenarios;
 mod session;
 mod settings;
+mod topologies;
 
 pub use app::{App, AppInfo};
 pub use clock::{Clock, SystemClock};
@@ -30,4 +31,5 @@ pub use settings::DiagnosticsInfo;
 pub use koncet_storage::{
     BackupInfo, BackupKind, LogFilter, OpenOptions, PersistedRun, ProjectSummary, ProjectWithFiles,
     RunHistoryFilter, RunHistoryItem, ScenarioSummary, SnapshotSummary, StorageUsage,
+    TopologySummary,
 };
