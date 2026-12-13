@@ -183,6 +183,28 @@ class KoncetApi {
   Future<TopologyRunFrameDto?> getActiveTopologyFrame() =>
       rust.getActiveTopologyFrame();
 
+  Future<List<CuratedScenarioInfoDto>> listCuratedScenarios() =>
+      rust.listCuratedScenarios();
+
+  Future<CuratedScenarioInfoDto> getCuratedScenario(String key) =>
+      rust.getCuratedScenario(key: key);
+
+  Future<PreparedScenarioDto> prepareCuratedScenario(String key) =>
+      rust.prepareCuratedScenario(key: key);
+
+  Future<TopologyRunHandleDto> startCuratedScenarioRun({
+    required String topologyId,
+    required String key,
+    String? seed,
+  }) => rust.startCuratedScenarioRun(
+    topologyId: topologyId,
+    key: key,
+    seed: seed,
+  );
+
+  Future<ObjectiveReportDto?> getTopologyRunObjectives(String runId) =>
+      rust.getTopologyRunObjectives(runId: runId);
+
   Future<List<TopologyRunHistoryItemDto>> listTopologyRuns({
     String? projectId,
     int limit = 200,

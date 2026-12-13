@@ -99,6 +99,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MetricsFilterDto dco_decode_box_autoadd_metrics_filter_dto(dynamic raw);
 
   @protected
+  ObjectiveReportDto dco_decode_box_autoadd_objective_report_dto(dynamic raw);
+
+  @protected
   RunFrameDto dco_decode_box_autoadd_run_frame_dto(dynamic raw);
 
   @protected
@@ -167,6 +170,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ContainerStateDto dco_decode_container_state_dto(dynamic raw);
 
   @protected
+  CuratedScenarioInfoDto dco_decode_curated_scenario_info_dto(dynamic raw);
+
+  @protected
   DeploymentDto dco_decode_deployment_dto(dynamic raw);
 
   @protected
@@ -218,6 +224,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<BuildStageDto> dco_decode_list_build_stage_dto(dynamic raw);
 
   @protected
+  List<CuratedScenarioInfoDto> dco_decode_list_curated_scenario_info_dto(
+    dynamic raw,
+  );
+
+  @protected
   List<EnvVarDto> dco_decode_list_env_var_dto(dynamic raw);
 
   @protected
@@ -231,6 +242,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<MetricDto> dco_decode_list_metric_dto(dynamic raw);
+
+  @protected
+  List<ObjectiveResultDto> dco_decode_list_objective_result_dto(dynamic raw);
 
   @protected
   List<PresetDto> dco_decode_list_preset_dto(dynamic raw);
@@ -318,6 +332,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MetricsFilterDto dco_decode_metrics_filter_dto(dynamic raw);
 
   @protected
+  ObjectiveReportDto dco_decode_objective_report_dto(dynamic raw);
+
+  @protected
+  ObjectiveResultDto dco_decode_objective_result_dto(dynamic raw);
+
+  @protected
   int? dco_decode_opt_CastedPrimitive_i_64(dynamic raw);
 
   @protected
@@ -361,6 +381,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LogSourceDto? dco_decode_opt_box_autoadd_log_source_dto(dynamic raw);
 
   @protected
+  ObjectiveReportDto? dco_decode_opt_box_autoadd_objective_report_dto(
+    dynamic raw,
+  );
+
+  @protected
   RunFrameDto? dco_decode_opt_box_autoadd_run_frame_dto(dynamic raw);
 
   @protected
@@ -389,6 +414,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
+
+  @protected
+  PreparedScenarioDto dco_decode_prepared_scenario_dto(dynamic raw);
 
   @protected
   PresetDto dco_decode_preset_dto(dynamic raw);
@@ -654,6 +682,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  ObjectiveReportDto sse_decode_box_autoadd_objective_report_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   RunFrameDto sse_decode_box_autoadd_run_frame_dto(
     SseDeserializer deserializer,
   );
@@ -738,6 +771,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  CuratedScenarioInfoDto sse_decode_curated_scenario_info_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   DeploymentDto sse_decode_deployment_dto(SseDeserializer deserializer);
 
   @protected
@@ -795,6 +833,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<CuratedScenarioInfoDto> sse_decode_list_curated_scenario_info_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<EnvVarDto> sse_decode_list_env_var_dto(SseDeserializer deserializer);
 
   @protected
@@ -810,6 +853,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<MetricDto> sse_decode_list_metric_dto(SseDeserializer deserializer);
+
+  @protected
+  List<ObjectiveResultDto> sse_decode_list_objective_result_dto(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<PresetDto> sse_decode_list_preset_dto(SseDeserializer deserializer);
@@ -925,6 +973,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MetricsFilterDto sse_decode_metrics_filter_dto(SseDeserializer deserializer);
 
   @protected
+  ObjectiveReportDto sse_decode_objective_report_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ObjectiveResultDto sse_decode_objective_result_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   int? sse_decode_opt_CastedPrimitive_i_64(SseDeserializer deserializer);
 
   @protected
@@ -978,6 +1036,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  ObjectiveReportDto? sse_decode_opt_box_autoadd_objective_report_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   RunFrameDto? sse_decode_opt_box_autoadd_run_frame_dto(
     SseDeserializer deserializer,
   );
@@ -1014,6 +1077,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer);
+
+  @protected
+  PreparedScenarioDto sse_decode_prepared_scenario_dto(
+    SseDeserializer deserializer,
+  );
 
   @protected
   PresetDto sse_decode_preset_dto(SseDeserializer deserializer);
@@ -1351,6 +1419,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_objective_report_dto(
+    ObjectiveReportDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_run_frame_dto(
     RunFrameDto self,
     SseSerializer serializer,
@@ -1456,6 +1530,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_curated_scenario_info_dto(
+    CuratedScenarioInfoDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_deployment_dto(DeploymentDto self, SseSerializer serializer);
 
   @protected
@@ -1534,6 +1614,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_curated_scenario_info_dto(
+    List<CuratedScenarioInfoDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_env_var_dto(
     List<EnvVarDto> self,
     SseSerializer serializer,
@@ -1554,6 +1640,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_metric_dto(
     List<MetricDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_objective_result_dto(
+    List<ObjectiveResultDto> self,
     SseSerializer serializer,
   );
 
@@ -1705,6 +1797,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_objective_report_dto(
+    ObjectiveReportDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_objective_result_dto(
+    ObjectiveResultDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_CastedPrimitive_i_64(int? self, SseSerializer serializer);
 
   @protected
@@ -1768,6 +1872,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_objective_report_dto(
+    ObjectiveReportDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_run_frame_dto(
     RunFrameDto? self,
     SseSerializer serializer,
@@ -1811,6 +1921,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_prepared_scenario_dto(
+    PreparedScenarioDto self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_preset_dto(PresetDto self, SseSerializer serializer);

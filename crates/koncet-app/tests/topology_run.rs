@@ -94,6 +94,7 @@ fn start_advance_pause_resume_stop() {
             topology_id: topology_id.clone(),
             seed: Some("42".into()),
             config: config(),
+            scenario: None,
         })
         .unwrap();
     assert_eq!(handle.seed, "42");
@@ -136,6 +137,7 @@ fn only_one_active_run() {
         topology_id: topology_id.clone(),
         seed: Some("42".into()),
         config: config(),
+        scenario: None,
     })
     .unwrap();
 
@@ -144,6 +146,7 @@ fn only_one_active_run() {
             topology_id,
             seed: Some("43".into()),
             config: config(),
+            scenario: None,
         })
         .unwrap_err();
     assert_eq!(error.code(), "active_run_exists");
@@ -163,6 +166,7 @@ fn run_completes_and_releases_the_session() {
                 max_sim_seconds: 1,
                 ..config()
             },
+            scenario: None,
         })
         .unwrap();
 
@@ -192,6 +196,7 @@ fn invalid_speed_is_rejected() {
             topology_id,
             seed: Some("42".into()),
             config: config(),
+            scenario: None,
         })
         .unwrap();
     let error = app.set_topology_run_speed(handle.run_id, 3).unwrap_err();

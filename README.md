@@ -239,9 +239,10 @@ koncet
 
 ### First launch and local data
 
-The first launch creates the local database and opens the Projects screen. The **Puzzle** item
-in the navigation rail opens the M1 composition turn. Deployment data is written to the XDG data
-directory; the M1 puzzle session is kept in memory for now and is not part of SQLite:
+The first launch creates the local database and opens **Home**. **Library** holds projects;
+**History** lists runs; the **Shared Fate** card opens the M1 composition turn. Deployment data
+is written to the XDG data directory; the M1 puzzle session is kept in memory for now and is not
+part of SQLite:
 
 ```text
 ${XDG_DATA_HOME:-$HOME/.local/share}/koncet
@@ -296,12 +297,25 @@ AppImage or extracted bundle manually, remove that file/directory instead.
 | AppImage reports a FUSE error | Run it with `--appimage-extract-and-run`, or install FUSE 2 |
 | Startup shows a lock error | Close every KONCET window. Only remove a stale lock from the recovery screen after confirming no other process is running |
 | Window is too large for the desktop | Resize it once; KONCET persists window geometry and enforces a 1024×720 minimum |
-| Puzzle state disappears after closing the app | Expected in M1: the current turn is in memory. SQLite persistence is planned |
+| Puzzle state disappears after closing the app | Expected in M1: the current turn is in memory. Topology runs are persisted |
 | Database cannot be opened | Use **Copy diagnostics** on the recovery screen and check the data directory permissions |
+
+## Compose and run an L1 topology
+
+1. Open **Home**, choose **Open sandbox**, and create a project.
+2. In the project, open **Topologies** and choose **New topology** (starter or blank).
+3. In the workspace, use the pencil button to enter editing mode. Add a service, drag it,
+   connect entities, edit the inspector, then press **Save**.
+4. Press **Run** to start the simulated topology, or open the bug menu to inject a failure.
+   Evidence appears in the drawer and the inspector explains the primary reason.
+
+The **Scenarios** section on Home lists curated v2 exercises. Open a briefing, choose
+**Start in a new project**, and the run starts automatically. The finished run stores its
+objective verdict in **Topology runs**.
 
 ## Try the M1 composition turn
 
-1. Open **Puzzle** in the navigation rail.
+1. Open **Home**, then **Open tutorial** under **Shared Fate**.
 2. Start with the trap: install `R2` and the memory upgrade, then bind all three pieces to
    `db-shared`. Commit.
 3. The result should be **0/3 targets**, with the shared database as the primary reason.
@@ -495,6 +509,8 @@ Ubuntu 22.04 baseline before publishing.
 just check            # format, clippy, Rust tests, Dart analyze/tests
 just e2e              # Linux deployment end-to-end journey
 just puzzle-e2e       # Linux M1 composition loop; writes screenshots to /tmp
+just authoring-e2e    # Edit, save, and run a topology
+just scenario-e2e     # Start a curated scenario and read its verdict
 just codegen-check    # fail if generated bridge output is stale
 just package          # release artifacts
 ```
@@ -521,6 +537,8 @@ flutter build linux --debug --dart-define=KONCET_INITIAL_ROUTE=/puzzle
 | `just dart-test` | Run Dart unit/controller/theme tests |
 | `just e2e` | Run the Linux desktop deployment integration journey |
 | `just puzzle-e2e` | Run the M1 composition loop and capture its screenshots |
+| `just authoring-e2e` | Edit, save, and run a topology |
+| `just scenario-e2e` | Start a curated scenario and read its objective verdict |
 | `just screenshots` | Seed demo runs and regenerate the README showcase at 1440×900 |
 | `just run` | Launch the app in development mode |
 | `just version-check` | Verify all manifests agree on `VERSION` |

@@ -46,12 +46,14 @@ void main() {
     expect(find.text('Happy Path'), findsWidgets);
     await _capture(tester, '02-project-overview');
 
+    await _ensureVisible(tester, find.text('Open source editor'));
     await tester.tap(find.text('Open source editor'));
     await _waitFor(tester, find.text('Source editor'));
     expect(find.text('Saved'), findsWidgets);
     await tester.tap(find.byTooltip('Back to project'));
     await _waitFor(tester, find.text('Start a run'));
 
+    await _ensureVisible(tester, find.byTooltip('Open scenario editor').first);
     await tester.tap(find.byTooltip('Open scenario editor').first);
     await _waitFor(tester, find.text('Seed policy'));
     expect(find.text('Canonical JSON'), findsOneWidget);
@@ -59,6 +61,7 @@ void main() {
     await tester.tap(find.byTooltip('Back to project'));
     await _waitFor(tester, find.text('Start a run'));
 
+    await _ensureVisible(tester, find.text('Start run'));
     await tester.tap(find.text('Start run'));
     await _waitFor(tester, find.text('Release conveyor'));
 
@@ -122,6 +125,11 @@ Future<void> _settle(WidgetTester tester, Duration duration) async {
   await tester.pump();
   await tester.runAsync(() => Future<void>.delayed(duration));
   await tester.pump(const Duration(milliseconds: 100));
+}
+
+Future<void> _ensureVisible(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
 }
 
 Future<void> _waitFor(

@@ -1,0 +1,48 @@
+{
+  "schema_version": 2,
+  "id": "scn_cache_storm",
+  "name": "Cache Flush Storm",
+  "description": "The cache empties while the API is under load.",
+  "briefing": "Every cache entry is evicted in one instant. Requests still succeed, but they all reach the database. Compare the latency before and after the flush, then explain why a cache miss is not a failure but still costs time.",
+  "difficulty": "intro",
+  "tags": ["cache", "latency", "database"],
+  "topology_ref": "top_bundled_l1",
+  "seed_policy": { "mode": "fixed", "seed": 7 },
+  "objectives": [
+    {
+      "id": "obj_health",
+      "kind": "health",
+      "operator": "==",
+      "target": "healthy",
+      "required": true,
+      "description": "The topology stays healthy."
+    },
+    {
+      "id": "obj_latency",
+      "kind": "latency_p95",
+      "operator": "<=",
+      "target": 600,
+      "required": true,
+      "description": "The 95th percentile stays under 600 ms."
+    }
+  ],
+  "constraints": {
+    "fixed_topology": false,
+    "required_components": ["cache", "database"],
+    "forbidden_components": [],
+    "allowed_interventions": ["restart_service", "inject_fault"]
+  },
+  "faults": [
+    {
+      "id": "f_flush",
+      "type": "cache_flush",
+      "at_s": 4,
+      "target_ref": "cmp_cache"
+    }
+  ],
+  "limits": {
+    "max_simulated_seconds": 15,
+    "stop_on_terminal_failure": false,
+    "sample_interval_ms": 1000
+  }
+}

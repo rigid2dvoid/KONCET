@@ -255,6 +255,28 @@ Future<String?> getActiveTopologyRunId() =>
 Future<TopologyRunFrameDto?> getActiveTopologyFrame() =>
     RustLib.instance.api.crateApiGetActiveTopologyFrame();
 
+Future<List<CuratedScenarioInfoDto>> listCuratedScenarios() =>
+    RustLib.instance.api.crateApiListCuratedScenarios();
+
+Future<CuratedScenarioInfoDto> getCuratedScenario({required String key}) =>
+    RustLib.instance.api.crateApiGetCuratedScenario(key: key);
+
+Future<PreparedScenarioDto> prepareCuratedScenario({required String key}) =>
+    RustLib.instance.api.crateApiPrepareCuratedScenario(key: key);
+
+Future<TopologyRunHandleDto> startCuratedScenarioRun({
+  required String topologyId,
+  required String key,
+  String? seed,
+}) => RustLib.instance.api.crateApiStartCuratedScenarioRun(
+  topologyId: topologyId,
+  key: key,
+  seed: seed,
+);
+
+Future<ObjectiveReportDto?> getTopologyRunObjectives({required String runId}) =>
+    RustLib.instance.api.crateApiGetTopologyRunObjectives(runId: runId);
+
 Future<List<TopologyRunHistoryItemDto>> listTopologyRuns({
   String? projectId,
   required int limit,

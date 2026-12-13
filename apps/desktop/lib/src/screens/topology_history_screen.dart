@@ -142,7 +142,9 @@ class _TopologyHistoryRow extends StatelessWidget {
                 children: [
                   Text(run.topologyName, style: theme.textTheme.titleSmall),
                   Text(
-                    run.status,
+                    run.scenarioName == null
+                        ? run.status
+                        : '${run.scenarioName} · ${run.status}',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
@@ -204,7 +206,7 @@ class TopologyRunDetailScreen extends ConsumerWidget {
                 breadcrumb: 'History / Topology',
                 title: value.item.topologyName,
                 description:
-                    '${value.item.status} · ${value.item.result} · seed ${value.seed}',
+                    '${value.item.scenarioName ?? 'Sandbox'} · ${value.item.status} · ${value.item.result} · seed ${value.seed}',
                 actions: [
                   TextButton.icon(
                     onPressed: () => context.go('/topology-runs'),
@@ -220,6 +222,10 @@ class TopologyRunDetailScreen extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 16),
+              if (value.objectives != null) ...[
+                _ObjectivesSummaryCard(report: value.objectives!),
+                const SizedBox(height: 12),
+              ],
               _SummaryCard(run: value),
               const SizedBox(height: 12),
               _SnapshotCard(snapshot: value.snapshot),
@@ -260,6 +266,83 @@ class TopologyRunDetailScreen extends ConsumerWidget {
     await ref.read(apiProvider).deleteTopologyRun(runId);
     ref.invalidate(topologyRunHistoryProvider);
     if (context.mounted) context.go('/topology-runs');
+  }
+}
+
+class _ObjectivesSummaryCard extends StatelessWidget {
+  const _ObjectivesSummaryCard({required this.report});
+
+  final ObjectiveReportDto report;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final tone = switch (report.verdict) {
+      'passed' => KoncetStatusTone.healthy,
+      'failed' => KoncetStatusTone.danger,
+      _ => KoncetStatusTone.warning,
+    };
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Text(report.scenarioName, style: theme.textTheme.titleSmall),
+                const SizedBox(width: 10),
+                KoncetStatusBadge(
+                  label: report.verdict,
+                  tone: tone,
+                  dense: true,
+                ),
+                const Spacer(),
+                Text(
+                  '${report.met}/${report.total} met',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            for (final objective in report.objectives)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Row(
+                  children: [
+                    Icon(
+                      objective.met
+                          ? Icons.check_circle_outline
+                          : Icons.cancel_outlined,
+                      size: 16,
+                      color: context.statusColors.foreground(
+                        objective.met
+                            ? KoncetStatusTone.healthy
+                            : KoncetStatusTone.danger,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        objective.description ?? objective.id,
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ),
+                    Text(
+                      '${objective.observed} / ${objective.target}',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
   }
 }
 

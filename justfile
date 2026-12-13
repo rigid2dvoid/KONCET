@@ -43,6 +43,14 @@ puzzle-e2e:
     rm -rf /tmp/koncet-puzzle-e2e /tmp/koncet-puzzle-screenshots
     cd apps/desktop && XDG_DATA_HOME=/tmp/koncet-puzzle-e2e KONCET_SCREENSHOT_DIR=/tmp/koncet-puzzle-screenshots flutter test integration_test/puzzle_flow_test.dart -d linux
 
+authoring-e2e:
+    rm -rf /tmp/koncet-authoring-e2e /tmp/koncet-authoring-screenshots
+    cd apps/desktop && XDG_DATA_HOME=/tmp/koncet-authoring-e2e KONCET_SCREENSHOT_DIR=/tmp/koncet-authoring-screenshots flutter test integration_test/authoring_flow_test.dart -d linux
+
+scenario-e2e:
+    rm -rf /tmp/koncet-scenario-e2e /tmp/koncet-scenario-screenshots
+    cd apps/desktop && XDG_DATA_HOME=/tmp/koncet-scenario-e2e KONCET_SCREENSHOT_DIR=/tmp/koncet-scenario-screenshots flutter test integration_test/scenario_flow_test.dart -d linux
+
 screenshots:
     rm -rf /tmp/koncet-screenshots
     XDG_DATA_HOME=/tmp/koncet-screenshots cargo run -q -p koncet-app --example seed_demo

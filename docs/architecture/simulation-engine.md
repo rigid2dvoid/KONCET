@@ -157,9 +157,13 @@ The historical engine models build → image → container → process → proxy
 
 The first `TopologyEngine` slice implements deterministic replica placement, request generation, load-balancer routing, firewall allow/deny, cache TTL/hit-miss, database latency, health changes, and the L1 faults: node down, service down, database latency, cache flush, and network deny. It emits requests, events, logs, metrics, and a snapshot, and is covered by headless determinism and failure tests.
 
-The live slice adds an in-memory topology run session, FFI controls, and a topology workspace with a canvas, inspector, dot grid, glow, live request/health counters, an evidence drawer, a diagnosis panel, and list/table parity. Finalised runs persist to `topology_runs` and `topology_evidence`, with history and detail screens. Runs are written at completion or stop; incremental crash recovery for a live topology run is deferred.
+The live slice adds an in-memory topology run session, FFI controls, and a topology workspace with a canvas, inspector, dot grid, glow, live request/health counters, an evidence drawer, a diagnosis panel, and list/table parity. Finalised runs persist to `topology_runs` and `topology_evidence`, with history and detail screens.
 
-Not in this slice: incremental live-run persistence, scenario v2 wiring, DNS, queue/worker, object storage, pool-exhaustion queueing, and multi-zone scheduling. Those land in later L1/L2 slices.
+The authoring slice makes the canvas the editor: it keeps the original topology JSON, adds Compose mode, entity creation, card dragging, connections, reference-safe removal, inspector forms, optimistic saves with conflict recovery, and run-after-save. Projects can hold multiple topologies and create starter or blank documents.
+
+The scenario slice implements scenario v2 as a topology-bound document with objectives, constraints, faults, and limits. Three curated scenarios are bundled, prepared as a new project and topology, started with mapped L1 faults, and evaluated into a stored verdict for health, uptime, error rate, latency p95, and throughput. v1 scenarios stay read-only for new authoring. Runs are written at completion or stop; incremental crash recovery for a live topology run is deferred.
+
+Not in this slice: incremental live-run persistence, DNS, queue/worker, object storage, pool-exhaustion queueing, multi-zone scheduling, recovery-time and cost objectives, and campaign progression. Those land in later L1/L2 slices.
 
 ## Historical engine (v0.1.0–v0.3.0)
 

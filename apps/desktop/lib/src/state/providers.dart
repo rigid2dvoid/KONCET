@@ -57,6 +57,20 @@ final topologyProvider = FutureProvider.family<TopologyDetailDto, String>(
   (ref, topologyId) => ref.read(apiProvider).getTopology(topologyId),
 );
 
+final curatedScenariosProvider = FutureProvider<List<CuratedScenarioInfoDto>>(
+  (ref) => ref.read(apiProvider).listCuratedScenarios(),
+);
+
+final curatedScenarioProvider =
+    FutureProvider.family<CuratedScenarioInfoDto, String>(
+      (ref, key) => ref.read(apiProvider).getCuratedScenario(key),
+    );
+
+final topologyRunObjectivesProvider =
+    FutureProvider.family<ObjectiveReportDto?, String>(
+      (ref, runId) => ref.read(apiProvider).getTopologyRunObjectives(runId),
+    );
+
 final topologyRunHistoryProvider =
     FutureProvider<List<TopologyRunHistoryItemDto>>(
       (ref) => ref.read(apiProvider).listTopologyRuns(limit: 500),

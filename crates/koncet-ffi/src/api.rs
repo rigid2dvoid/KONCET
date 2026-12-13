@@ -397,6 +397,7 @@ pub fn start_topology_run(
             topology_id,
             seed,
             config: config.into(),
+            scenario: None,
         })
     })
     .map(Into::into)
@@ -432,6 +433,32 @@ pub fn get_active_topology_run_id() -> BridgeResult<Option<String>> {
 
 pub fn get_active_topology_frame() -> BridgeResult<Option<TopologyRunFrameDto>> {
     with_app(|app| Ok(app.active_topology_frame())).map(|frame| frame.as_ref().map(Into::into))
+}
+
+pub fn list_curated_scenarios() -> BridgeResult<Vec<CuratedScenarioInfoDto>> {
+    with_app(|app| app.list_curated_scenarios()).map(|items| items.iter().map(Into::into).collect())
+}
+
+pub fn get_curated_scenario(key: String) -> BridgeResult<CuratedScenarioInfoDto> {
+    with_app(|app| app.get_curated_scenario(&key)).map(|item| (&item).into())
+}
+
+pub fn prepare_curated_scenario(key: String) -> BridgeResult<PreparedScenarioDto> {
+    with_app(|app| app.prepare_curated_scenario(&key)).map(|item| (&item).into())
+}
+
+pub fn start_curated_scenario_run(
+    topology_id: String,
+    key: String,
+    seed: Option<String>,
+) -> BridgeResult<TopologyRunHandleDto> {
+    let topology_id = parse_topology_id(&topology_id)?;
+    with_app(|app| app.start_curated_scenario_run(&topology_id, &key, seed)).map(Into::into)
+}
+
+pub fn get_topology_run_objectives(run_id: String) -> BridgeResult<Option<ObjectiveReportDto>> {
+    let run_id = parse_run_id(&run_id)?;
+    with_app(|app| app.topology_run_objectives(run_id)).map(|report| report.map(Into::into))
 }
 
 pub fn list_topology_runs(

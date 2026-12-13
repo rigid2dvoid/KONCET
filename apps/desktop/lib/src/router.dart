@@ -9,6 +9,7 @@ import 'screens/project_detail_screen.dart';
 import 'screens/projects_screen.dart';
 import 'screens/puzzle_screen.dart';
 import 'screens/run_workspace_screen.dart';
+import 'screens/scenario_briefing_screen.dart';
 import 'screens/scenario_editor_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/source_editor_screen.dart';
@@ -41,6 +42,14 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/home',
             pageBuilder: (context, state) =>
                 const NoTransitionPage(child: HomeScreen()),
+          ),
+          GoRoute(
+            path: '/scenarios/:key',
+            pageBuilder: (context, state) => NoTransitionPage(
+              child: ScenarioBriefingScreen(
+                scenarioKey: state.pathParameters['key']!,
+              ),
+            ),
           ),
           GoRoute(
             path: '/projects',
@@ -118,6 +127,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         pageBuilder: (context, state) => NoTransitionPage(
           child: TopologyWorkspaceScreen(
             topologyId: state.pathParameters['topologyId']!,
+            scenarioKey: state.uri.queryParameters['scenario'],
           ),
         ),
       ),

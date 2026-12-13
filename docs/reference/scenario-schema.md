@@ -1,6 +1,7 @@
 # Scenario Schema — v2
 
 > **Status:** Baseline v2 · **Date:** 2026-12-12 · **Applies to:** L1–L3  
+> **Implementation status:** v2 is implemented in `koncet-domain` with canonical JSON and hashing. Curated scenarios run against the L1 engine; health, uptime, error rate, latency p95, and throughput objectives are evaluated. Recovery-time, cost, and mid-run interventions remain deferred. v1 scenarios stay read-only for new authoring.
 > **Related:** [Topology schema v1](topology-schema.md) · [PRD](../product/prd.md) · [Simulation engine](../architecture/simulation-engine.md)
 
 ## 1. Purpose

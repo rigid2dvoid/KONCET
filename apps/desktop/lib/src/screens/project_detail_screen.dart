@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:koncet_ui/koncet_ui.dart';
@@ -9,6 +11,7 @@ import '../rust/error.dart';
 import '../state/app_settings.dart';
 import '../state/providers.dart';
 import '../shell.dart';
+import '../topology/editor.dart';
 import '../topology/starter.dart';
 
 class ProjectDetailScreen extends ConsumerStatefulWidget {
@@ -542,23 +545,128 @@ class _TopologyCard extends ConsumerStatefulWidget {
 class _TopologyCardState extends ConsumerState<_TopologyCard> {
   bool _busy = false;
 
+  void _invalidate() {
+    ref.invalidate(projectTopologiesProvider(widget.projectId));
+  }
+
+  void _showError(Object error) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(error.toString())));
+  }
+
   Future<void> _create() async {
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const Text('New topology'),
+        children: [
+          SimpleDialogOption(
+            onPressed: () => Navigator.of(context).pop('starter'),
+            child: const ListTile(
+              leading: Icon(Icons.account_tree_outlined),
+              title: Text('Starter L1'),
+              subtitle: Text('Two API replicas, a cache, and a database'),
+            ),
+          ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.of(context).pop('blank'),
+            child: const ListTile(
+              leading: Icon(Icons.crop_square),
+              title: Text('Blank'),
+              subtitle: Text('One public zone and one node'),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (choice == null || !mounted) return;
     setState(() => _busy = true);
     try {
+      final json = choice == 'starter'
+          ? starterTopologyJson()
+          : TopologyEditor.blank(
+              id: 'top_${DateTime.now().microsecondsSinceEpoch}',
+            ).toJson();
+      final created = await ref
+          .read(apiProvider)
+          .createTopology(projectId: widget.projectId, topologyJson: json);
+      _invalidate();
+      if (!mounted) return;
+      context.go('/topologies/${created.id}');
+    } catch (error) {
+      _showError(error);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _rename(TopologySummaryDto topology) async {
+    final name = await _promptName(
+      context,
+      title: 'Rename topology',
+      initial: topology.name,
+    );
+    if (name == null || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      final detail = await ref.read(apiProvider).getTopology(topology.id);
+      final root = jsonDecode(detail.topologyJson) as Map<String, dynamic>;
+      root['name'] = name;
+      await ref
+          .read(apiProvider)
+          .updateTopology(
+            topologyId: topology.id,
+            expectedRevision: detail.revision,
+            topologyJson: jsonEncode(root),
+          );
+      _invalidate();
+    } catch (error) {
+      _showError(error);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _duplicate(TopologySummaryDto topology) async {
+    setState(() => _busy = true);
+    try {
+      final detail = await ref.read(apiProvider).getTopology(topology.id);
+      final root = jsonDecode(detail.topologyJson) as Map<String, dynamic>;
+      root['id'] = 'top_${DateTime.now().microsecondsSinceEpoch}';
+      root['name'] = '${root['name']} copy';
       final created = await ref
           .read(apiProvider)
           .createTopology(
             projectId: widget.projectId,
-            topologyJson: starterTopologyJson(),
+            topologyJson: jsonEncode(root),
           );
-      ref.invalidate(projectTopologiesProvider(widget.projectId));
+      _invalidate();
       if (!mounted) return;
       context.go('/topologies/${created.id}');
     } catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(error.toString())));
+      _showError(error);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _delete(TopologySummaryDto topology) async {
+    final confirmed = await showKoncetConfirm(
+      context,
+      title: 'Delete ${topology.name}?',
+      message: 'The topology document is removed. Topologies that already have run history cannot be deleted.',
+      confirmLabel: 'Delete topology',
+      destructive: true,
+    );
+    if (!confirmed || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await ref.read(apiProvider).deleteTopology(topology.id);
+      _invalidate();
+    } catch (error) {
+      _showError(error);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -567,70 +675,163 @@ class _TopologyCardState extends ConsumerState<_TopologyCard> {
   @override
   Widget build(BuildContext context) {
     return KoncetSectionCard(
-      title: 'Topology',
-      description: 'The infrastructure graph for this project. Open the workspace to compose and run it live.',
+      title: 'Topologies',
+      description: 'The infrastructure graphs for this project. Open one to compose and run it live.',
+      actions: [
+        KoncetButton(
+          label: 'New topology',
+          icon: Icons.add,
+          variant: KoncetButtonVariant.secondary,
+          busy: _busy,
+          onPressed: widget.disabled || _busy ? null : _create,
+        ),
+      ],
       child: widget.topologies.when(
         loading: () => const LinearProgressIndicator(),
         error: (error, stack) => KoncetErrorState(
-          title: 'Topology could not be loaded',
+          title: 'Topologies could not be loaded',
           message: error.toString(),
-          onRetry: () =>
-              ref.invalidate(projectTopologiesProvider(widget.projectId)),
+          onRetry: _invalidate,
         ),
         data: (items) {
           if (items.isEmpty) {
-            return Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'No topology yet. Create a starter L1 topology with two API replicas, a cache, and a database.',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                KoncetButton(
-                  label: 'Create starter',
-                  icon: Icons.add,
-                  busy: _busy,
-                  onPressed: widget.disabled || _busy ? null : _create,
-                ),
-              ],
+            return KoncetEmptyState(
+              icon: Icons.account_tree_outlined,
+              title: 'No topology yet',
+              message: 'Create a starter topology with two API replicas, a cache, and a database, or start from a blank document.',
+              action: KoncetButton(
+                label: 'Create topology',
+                icon: Icons.add,
+                onPressed: widget.disabled || _busy ? null : _create,
+              ),
             );
           }
-          final topology = items.first;
-          return Row(
+          return Column(
             children: [
-              Icon(
-                Icons.account_tree_outlined,
-                size: 20,
-                color: Theme.of(context).colorScheme.primary,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      topology.name,
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
-                    Text(
-                      '${topology.serviceCount} services · revision ${topology.revision}',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
+              for (final topology in items)
+                _TopologyRow(
+                  topology: topology,
+                  disabled: widget.disabled || _busy,
+                  onOpen: () => context.go('/topologies/${topology.id}'),
+                  onRename: () => _rename(topology),
+                  onDuplicate: () => _duplicate(topology),
+                  onDelete: () => _delete(topology),
                 ),
-              ),
-              TextButton.icon(
-                onPressed: () => context.go('/topologies/${topology.id}'),
-                icon: const Icon(Icons.open_in_new, size: 16),
-                label: const Text('Open workspace'),
-              ),
             ],
           );
         },
+      ),
+    );
+  }
+
+  static Future<String?> _promptName(
+    BuildContext context, {
+    required String title,
+    required String initial,
+  }) async {
+    final controller = TextEditingController(text: initial);
+    final result = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: const InputDecoration(labelText: 'Name'),
+          onSubmitted: (value) => Navigator.of(context).pop(value),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(controller.text),
+            child: const Text('Rename'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    final trimmed = result?.trim();
+    if (trimmed == null || trimmed.isEmpty) return null;
+    return trimmed;
+  }
+}
+
+class _TopologyRow extends StatelessWidget {
+  const _TopologyRow({
+    required this.topology,
+    required this.disabled,
+    required this.onOpen,
+    required this.onRename,
+    required this.onDuplicate,
+    required this.onDelete,
+  });
+
+  final TopologySummaryDto topology;
+  final bool disabled;
+  final VoidCallback onOpen;
+  final VoidCallback onRename;
+  final VoidCallback onDuplicate;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return InkWell(
+      onTap: disabled ? null : onOpen,
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+        child: Row(
+          children: [
+            Icon(
+              Icons.account_tree_outlined,
+              size: 20,
+              color: theme.colorScheme.primary,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(topology.name, style: theme.textTheme.titleSmall),
+                  Text(
+                    '${topology.serviceCount} services · revision ${topology.revision}',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (!disabled)
+              PopupMenuButton<String>(
+                tooltip: 'Topology actions',
+                onSelected: (action) {
+                  switch (action) {
+                    case 'rename':
+                      onRename();
+                    case 'duplicate':
+                      onDuplicate();
+                    case 'delete':
+                      onDelete();
+                  }
+                },
+                itemBuilder: (context) => const [
+                  PopupMenuItem(value: 'rename', child: Text('Rename')),
+                  PopupMenuItem(value: 'duplicate', child: Text('Duplicate')),
+                  PopupMenuItem(value: 'delete', child: Text('Delete')),
+                ],
+              ),
+            TextButton.icon(
+              onPressed: disabled ? null : onOpen,
+              icon: const Icon(Icons.open_in_new, size: 16),
+              label: const Text('Open'),
+            ),
+          ],
+        ),
       ),
     );
   }

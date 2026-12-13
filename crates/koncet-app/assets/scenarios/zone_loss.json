@@ -1,0 +1,49 @@
+{
+  "schema_version": 2,
+  "id": "scn_zone_loss",
+  "name": "Zone Loss",
+  "description": "A node disappears while traffic keeps arriving.",
+  "briefing": "One node in the private zone goes away for a few seconds. Watch the replica, the request traces, and the error rate. Find which failure domain took the traffic and confirm that the replica recovers.",
+  "difficulty": "learner",
+  "tags": ["failure-domain", "replicas", "routing"],
+  "topology_ref": "top_bundled_l1",
+  "seed_policy": { "mode": "fixed", "seed": 42 },
+  "objectives": [
+    {
+      "id": "obj_health",
+      "kind": "health",
+      "operator": "==",
+      "target": "healthy",
+      "required": true,
+      "description": "The topology ends healthy."
+    },
+    {
+      "id": "obj_errors",
+      "kind": "error_rate",
+      "operator": "<=",
+      "target": 0.35,
+      "required": true,
+      "description": "At least two thirds of requests succeed."
+    }
+  ],
+  "constraints": {
+    "fixed_topology": false,
+    "required_components": ["load_balancer", "database"],
+    "forbidden_components": [],
+    "allowed_interventions": ["restart_service", "scale_service", "inject_fault"]
+  },
+  "faults": [
+    {
+      "id": "f_node",
+      "type": "node_failure",
+      "at_s": 5,
+      "target_ref": "node_app",
+      "duration_s": 6
+    }
+  ],
+  "limits": {
+    "max_simulated_seconds": 20,
+    "stop_on_terminal_failure": false,
+    "sample_interval_ms": 1000
+  }
+}
