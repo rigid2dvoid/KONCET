@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1582499680;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -488229839;
 
 // Section: executor
 
@@ -74,6 +74,39 @@ fn wire__crate__api__advance_session_impl(
             move |context| {
                 transform_result_sse::<_, crate::error::BridgeError>((move || {
                     let output_ok = crate::api::advance_session(api_elapsed_ms)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__advance_topology_run_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "advance_topology_run",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_elapsed_ms = <u64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::error::BridgeError>((move || {
+                    let output_ok = crate::api::advance_topology_run(api_elapsed_ms)?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -978,6 +1011,70 @@ fn wire__crate__api__get_active_run_id_impl(
         },
     )
 }
+fn wire__crate__api__get_active_topology_frame_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "get_active_topology_frame",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::error::BridgeError>((move || {
+                    let output_ok = crate::api::get_active_topology_frame()?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__get_active_topology_run_id_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "get_active_topology_run_id",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::error::BridgeError>((move || {
+                    let output_ok = crate::api::get_active_topology_run_id()?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__get_app_info_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -1775,6 +1872,39 @@ fn wire__crate__api__pause_run_impl(
         },
     )
 }
+fn wire__crate__api__pause_topology_run_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "pause_topology_run",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_run_id = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::error::BridgeError>((move || {
+                    let output_ok = crate::api::pause_topology_run(api_run_id)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__puzzle_apply_repair_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -2338,6 +2468,39 @@ fn wire__crate__api__resume_run_impl(
         },
     )
 }
+fn wire__crate__api__resume_topology_run_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "resume_topology_run",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_run_id = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::error::BridgeError>((move || {
+                    let output_ok = crate::api::resume_topology_run(api_run_id)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__set_project_description_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -2441,6 +2604,40 @@ fn wire__crate__api__set_setting_json_impl(
         },
     )
 }
+fn wire__crate__api__set_topology_run_speed_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "set_topology_run_speed",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_run_id = <String>::sse_decode(&mut deserializer);
+            let api_speed = <u8>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::error::BridgeError>((move || {
+                    let output_ok = crate::api::set_topology_run_speed(api_run_id, api_speed)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__shutdown_app_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -2509,6 +2706,42 @@ fn wire__crate__api__start_run_impl(
         },
     )
 }
+fn wire__crate__api__start_topology_run_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "start_topology_run",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_topology_id = <String>::sse_decode(&mut deserializer);
+            let api_seed = <Option<String>>::sse_decode(&mut deserializer);
+            let api_config = <crate::dto::TopologyRunConfigDto>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::error::BridgeError>((move || {
+                    let output_ok =
+                        crate::api::start_topology_run(api_topology_id, api_seed, api_config)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__stop_run_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -2536,6 +2769,39 @@ fn wire__crate__api__stop_run_impl(
             move |context| {
                 transform_result_sse::<_, crate::error::BridgeError>((move || {
                     let output_ok = crate::api::stop_run(api_run_id)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__stop_topology_run_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "stop_topology_run",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_run_id = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::error::BridgeError>((move || {
+                    let output_ok = crate::api::stop_topology_run(api_run_id)?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -3672,6 +3938,78 @@ impl SseDecode for Vec<crate::dto::TemplateDto> {
     }
 }
 
+impl SseDecode for Vec<crate::dto::TopologyFaultDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::dto::TopologyFaultDto>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::dto::TopologyHopDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::dto::TopologyHopDto>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::dto::TopologyMetricDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::dto::TopologyMetricDto>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::dto::TopologyNodeDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::dto::TopologyNodeDto>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::dto::TopologyRequestDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::dto::TopologyRequestDto>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::dto::TopologyServiceDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::dto::TopologyServiceDto>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::dto::TopologySummaryDto> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -3939,6 +4277,17 @@ impl SseDecode for Option<crate::dto::DeploymentStatusDto> {
     }
 }
 
+impl SseDecode for Option<f64> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<f64>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<crate::dto::FailureReasonDto> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -4021,6 +4370,28 @@ impl SseDecode for Option<crate::dto::SimulatedImageDto> {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
             return Some(<crate::dto::SimulatedImageDto>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::dto::TopologyRunFrameDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::dto::TopologyRunFrameDto>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::dto::TopologyRunUpdateDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::dto::TopologyRunUpdateDto>::sse_decode(deserializer));
         } else {
             return None;
         }
@@ -4667,6 +5038,28 @@ impl SseDecode for crate::dto::TemplateDto {
     }
 }
 
+impl SseDecode for crate::dto::TopologyCountersDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_requests = <u64>::sse_decode(deserializer);
+        let mut var_succeeded = <u64>::sse_decode(deserializer);
+        let mut var_failed = <u64>::sse_decode(deserializer);
+        let mut var_blocked = <u64>::sse_decode(deserializer);
+        let mut var_cacheHits = <u64>::sse_decode(deserializer);
+        let mut var_cacheMisses = <u64>::sse_decode(deserializer);
+        let mut var_dbQueries = <u64>::sse_decode(deserializer);
+        return crate::dto::TopologyCountersDto {
+            requests: var_requests,
+            succeeded: var_succeeded,
+            failed: var_failed,
+            blocked: var_blocked,
+            cache_hits: var_cacheHits,
+            cache_misses: var_cacheMisses,
+            db_queries: var_dbQueries,
+        };
+    }
+}
+
 impl SseDecode for crate::dto::TopologyDetailDto {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -4699,6 +5092,254 @@ impl SseDecode for crate::dto::TopologyDetailDto {
     }
 }
 
+impl SseDecode for crate::dto::TopologyFaultDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_atMs = <i64>::sse_decode(deserializer);
+        let mut var_durationMs = <i64>::sse_decode(deserializer);
+        let mut var_kind = <crate::dto::TopologyFaultKindDto>::sse_decode(deserializer);
+        let mut var_target = <String>::sse_decode(deserializer);
+        let mut var_value = <Option<f64>>::sse_decode(deserializer);
+        return crate::dto::TopologyFaultDto {
+            at_ms: var_atMs,
+            duration_ms: var_durationMs,
+            kind: var_kind,
+            target: var_target,
+            value: var_value,
+        };
+    }
+}
+
+impl SseDecode for crate::dto::TopologyFaultKindDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::dto::TopologyFaultKindDto::NodeDown,
+            1 => crate::dto::TopologyFaultKindDto::ServiceDown,
+            2 => crate::dto::TopologyFaultKindDto::DatabaseLatency,
+            3 => crate::dto::TopologyFaultKindDto::CacheFlush,
+            4 => crate::dto::TopologyFaultKindDto::NetworkDeny,
+            _ => unreachable!("Invalid variant for TopologyFaultKindDto: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::dto::TopologyHopDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_componentId = <String>::sse_decode(deserializer);
+        let mut var_kind = <String>::sse_decode(deserializer);
+        let mut var_outcome = <String>::sse_decode(deserializer);
+        let mut var_latencyMs = <u32>::sse_decode(deserializer);
+        return crate::dto::TopologyHopDto {
+            component_id: var_componentId,
+            kind: var_kind,
+            outcome: var_outcome,
+            latency_ms: var_latencyMs,
+        };
+    }
+}
+
+impl SseDecode for crate::dto::TopologyMetricDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_simTimeMs = <i64>::sse_decode(deserializer);
+        let mut var_entityKind = <String>::sse_decode(deserializer);
+        let mut var_entityId = <String>::sse_decode(deserializer);
+        let mut var_metric = <String>::sse_decode(deserializer);
+        let mut var_value = <f64>::sse_decode(deserializer);
+        let mut var_unit = <String>::sse_decode(deserializer);
+        return crate::dto::TopologyMetricDto {
+            sim_time_ms: var_simTimeMs,
+            entity_kind: var_entityKind,
+            entity_id: var_entityId,
+            metric: var_metric,
+            value: var_value,
+            unit: var_unit,
+        };
+    }
+}
+
+impl SseDecode for crate::dto::TopologyNodeDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_nodeId = <String>::sse_decode(deserializer);
+        let mut var_zoneId = <String>::sse_decode(deserializer);
+        let mut var_healthy = <bool>::sse_decode(deserializer);
+        let mut var_instances = <u32>::sse_decode(deserializer);
+        return crate::dto::TopologyNodeDto {
+            node_id: var_nodeId,
+            zone_id: var_zoneId,
+            healthy: var_healthy,
+            instances: var_instances,
+        };
+    }
+}
+
+impl SseDecode for crate::dto::TopologyRequestDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_id = <String>::sse_decode(deserializer);
+        let mut var_atMs = <i64>::sse_decode(deserializer);
+        let mut var_host = <String>::sse_decode(deserializer);
+        let mut var_path = <String>::sse_decode(deserializer);
+        let mut var_status = <u16>::sse_decode(deserializer);
+        let mut var_latencyMs = <u32>::sse_decode(deserializer);
+        let mut var_outcome = <String>::sse_decode(deserializer);
+        let mut var_serviceId = <Option<String>>::sse_decode(deserializer);
+        let mut var_instanceId = <Option<String>>::sse_decode(deserializer);
+        let mut var_hops = <Vec<crate::dto::TopologyHopDto>>::sse_decode(deserializer);
+        return crate::dto::TopologyRequestDto {
+            id: var_id,
+            at_ms: var_atMs,
+            host: var_host,
+            path: var_path,
+            status: var_status,
+            latency_ms: var_latencyMs,
+            outcome: var_outcome,
+            service_id: var_serviceId,
+            instance_id: var_instanceId,
+            hops: var_hops,
+        };
+    }
+}
+
+impl SseDecode for crate::dto::TopologyRunConfigDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_maxSimSeconds = <u32>::sse_decode(deserializer);
+        let mut var_requestsPerSecond = <u32>::sse_decode(deserializer);
+        let mut var_warmupMs = <i64>::sse_decode(deserializer);
+        let mut var_faults = <Vec<crate::dto::TopologyFaultDto>>::sse_decode(deserializer);
+        return crate::dto::TopologyRunConfigDto {
+            max_sim_seconds: var_maxSimSeconds,
+            requests_per_second: var_requestsPerSecond,
+            warmup_ms: var_warmupMs,
+            faults: var_faults,
+        };
+    }
+}
+
+impl SseDecode for crate::dto::TopologyRunFrameDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_snapshot = <crate::dto::TopologySnapshotDto>::sse_decode(deserializer);
+        let mut var_topologyName = <String>::sse_decode(deserializer);
+        let mut var_speed = <u8>::sse_decode(deserializer);
+        let mut var_paused = <bool>::sse_decode(deserializer);
+        let mut var_stopped = <bool>::sse_decode(deserializer);
+        return crate::dto::TopologyRunFrameDto {
+            snapshot: var_snapshot,
+            topology_name: var_topologyName,
+            speed: var_speed,
+            paused: var_paused,
+            stopped: var_stopped,
+        };
+    }
+}
+
+impl SseDecode for crate::dto::TopologyRunHandleDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_runId = <String>::sse_decode(deserializer);
+        let mut var_topologyId = <String>::sse_decode(deserializer);
+        let mut var_topologyName = <String>::sse_decode(deserializer);
+        let mut var_seed = <String>::sse_decode(deserializer);
+        let mut var_startedAtMs = <i64>::sse_decode(deserializer);
+        return crate::dto::TopologyRunHandleDto {
+            run_id: var_runId,
+            topology_id: var_topologyId,
+            topology_name: var_topologyName,
+            seed: var_seed,
+            started_at_ms: var_startedAtMs,
+        };
+    }
+}
+
+impl SseDecode for crate::dto::TopologyRunStatusDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::dto::TopologyRunStatusDto::Running,
+            1 => crate::dto::TopologyRunStatusDto::Completed,
+            2 => crate::dto::TopologyRunStatusDto::Failed,
+            _ => unreachable!("Invalid variant for TopologyRunStatusDto: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::dto::TopologyRunUpdateDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_frame = <crate::dto::TopologyRunFrameDto>::sse_decode(deserializer);
+        let mut var_events = <Vec<crate::dto::EventDto>>::sse_decode(deserializer);
+        let mut var_logs = <Vec<crate::dto::LogDto>>::sse_decode(deserializer);
+        let mut var_metrics = <Vec<crate::dto::TopologyMetricDto>>::sse_decode(deserializer);
+        let mut var_requests = <Vec<crate::dto::TopologyRequestDto>>::sse_decode(deserializer);
+        let mut var_finalised = <bool>::sse_decode(deserializer);
+        return crate::dto::TopologyRunUpdateDto {
+            frame: var_frame,
+            events: var_events,
+            logs: var_logs,
+            metrics: var_metrics,
+            requests: var_requests,
+            finalised: var_finalised,
+        };
+    }
+}
+
+impl SseDecode for crate::dto::TopologyServiceDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_serviceId = <String>::sse_decode(deserializer);
+        let mut var_totalInstances = <u32>::sse_decode(deserializer);
+        let mut var_healthyInstances = <u32>::sse_decode(deserializer);
+        let mut var_requests = <u64>::sse_decode(deserializer);
+        let mut var_errors = <u64>::sse_decode(deserializer);
+        let mut var_cacheHits = <u64>::sse_decode(deserializer);
+        let mut var_cacheMisses = <u64>::sse_decode(deserializer);
+        let mut var_dbQueries = <u64>::sse_decode(deserializer);
+        return crate::dto::TopologyServiceDto {
+            service_id: var_serviceId,
+            total_instances: var_totalInstances,
+            healthy_instances: var_healthyInstances,
+            requests: var_requests,
+            errors: var_errors,
+            cache_hits: var_cacheHits,
+            cache_misses: var_cacheMisses,
+            db_queries: var_dbQueries,
+        };
+    }
+}
+
+impl SseDecode for crate::dto::TopologySnapshotDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_runId = <String>::sse_decode(deserializer);
+        let mut var_projectId = <String>::sse_decode(deserializer);
+        let mut var_topologyId = <String>::sse_decode(deserializer);
+        let mut var_topologyHash = <String>::sse_decode(deserializer);
+        let mut var_clockMs = <i64>::sse_decode(deserializer);
+        let mut var_status = <crate::dto::TopologyRunStatusDto>::sse_decode(deserializer);
+        let mut var_services = <Vec<crate::dto::TopologyServiceDto>>::sse_decode(deserializer);
+        let mut var_nodes = <Vec<crate::dto::TopologyNodeDto>>::sse_decode(deserializer);
+        let mut var_counters = <crate::dto::TopologyCountersDto>::sse_decode(deserializer);
+        return crate::dto::TopologySnapshotDto {
+            run_id: var_runId,
+            project_id: var_projectId,
+            topology_id: var_topologyId,
+            topology_hash: var_topologyHash,
+            clock_ms: var_clockMs,
+            status: var_status,
+            services: var_services,
+            nodes: var_nodes,
+            counters: var_counters,
+        };
+    }
+}
+
 impl SseDecode for crate::dto::TopologySummaryDto {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -4722,6 +5363,13 @@ impl SseDecode for crate::dto::TopologySummaryDto {
             created_at_ms: var_createdAtMs,
             updated_at_ms: var_updatedAtMs,
         };
+    }
+}
+
+impl SseDecode for u16 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        deserializer.cursor.read_u16::<NativeEndian>().unwrap()
     }
 }
 
@@ -4789,91 +5437,99 @@ fn pde_ffi_dispatcher_primary_impl(
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
         1 => wire__crate__api__advance_session_impl(port, ptr, rust_vec_len, data_len),
-        2 => wire__crate__api__archive_project_impl(port, ptr, rust_vec_len, data_len),
-        3 => wire__crate__api__cancel_run_impl(port, ptr, rust_vec_len, data_len),
-        4 => wire__crate__api__canonical_scenario_json_impl(port, ptr, rust_vec_len, data_len),
-        5 => wire__crate__api__canonical_topology_json_impl(port, ptr, rust_vec_len, data_len),
-        6 => wire__crate__api__check_connectivity_impl(port, ptr, rust_vec_len, data_len),
-        7 => wire__crate__api__check_integrity_impl(port, ptr, rust_vec_len, data_len),
-        8 => wire__crate__api__count_run_events_impl(port, ptr, rust_vec_len, data_len),
-        9 => wire__crate__api__count_run_logs_impl(port, ptr, rust_vec_len, data_len),
-        10 => wire__crate__api__count_run_metrics_impl(port, ptr, rust_vec_len, data_len),
-        11 => wire__crate__api__count_runs_impl(port, ptr, rust_vec_len, data_len),
-        12 => wire__crate__api__create_backup_impl(port, ptr, rust_vec_len, data_len),
-        13 => wire__crate__api__create_project_impl(port, ptr, rust_vec_len, data_len),
-        14 => wire__crate__api__create_scenario_impl(port, ptr, rust_vec_len, data_len),
-        15 => wire__crate__api__create_source_file_impl(port, ptr, rust_vec_len, data_len),
-        16 => wire__crate__api__create_topology_impl(port, ptr, rust_vec_len, data_len),
-        17 => wire__crate__api__delete_backup_impl(port, ptr, rust_vec_len, data_len),
-        18 => wire__crate__api__delete_project_impl(port, ptr, rust_vec_len, data_len),
-        19 => wire__crate__api__delete_run_impl(port, ptr, rust_vec_len, data_len),
-        20 => wire__crate__api__delete_run_history_impl(port, ptr, rust_vec_len, data_len),
-        21 => wire__crate__api__delete_scenario_impl(port, ptr, rust_vec_len, data_len),
-        22 => wire__crate__api__delete_setting_impl(port, ptr, rust_vec_len, data_len),
-        23 => wire__crate__api__delete_source_file_impl(port, ptr, rust_vec_len, data_len),
-        24 => wire__crate__api__delete_topology_impl(port, ptr, rust_vec_len, data_len),
-        25 => wire__crate__api__duplicate_project_impl(port, ptr, rust_vec_len, data_len),
-        26 => wire__crate__api__duplicate_scenario_impl(port, ptr, rust_vec_len, data_len),
-        27 => wire__crate__api__get_active_frame_impl(port, ptr, rust_vec_len, data_len),
-        28 => wire__crate__api__get_active_run_id_impl(port, ptr, rust_vec_len, data_len),
-        29 => wire__crate__api__get_app_info_impl(port, ptr, rust_vec_len, data_len),
-        30 => wire__crate__api__get_data_usage_impl(port, ptr, rust_vec_len, data_len),
-        31 => wire__crate__api__get_diagnostics_info_impl(port, ptr, rust_vec_len, data_len),
-        32 => wire__crate__api__get_project_impl(port, ptr, rust_vec_len, data_len),
-        33 => wire__crate__api__get_run_impl(port, ptr, rust_vec_len, data_len),
-        34 => wire__crate__api__get_run_events_impl(port, ptr, rust_vec_len, data_len),
-        35 => wire__crate__api__get_run_logs_impl(port, ptr, rust_vec_len, data_len),
-        36 => wire__crate__api__get_run_metrics_impl(port, ptr, rust_vec_len, data_len),
-        37 => wire__crate__api__get_scenario_impl(port, ptr, rust_vec_len, data_len),
-        38 => wire__crate__api__get_setting_json_impl(port, ptr, rust_vec_len, data_len),
-        39 => wire__crate__api__get_source_snapshot_impl(port, ptr, rust_vec_len, data_len),
-        40 => wire__crate__api__get_source_tree_impl(port, ptr, rust_vec_len, data_len),
-        41 => wire__crate__api__get_topology_impl(port, ptr, rust_vec_len, data_len),
-        42 => wire__crate__api__init_app_impl(port, ptr, rust_vec_len, data_len),
-        43 => wire__crate__api__init_app_at_impl(port, ptr, rust_vec_len, data_len),
-        44 => wire__crate__api__list_backups_impl(port, ptr, rust_vec_len, data_len),
-        45 => wire__crate__api__list_projects_impl(port, ptr, rust_vec_len, data_len),
-        46 => wire__crate__api__list_run_history_impl(port, ptr, rust_vec_len, data_len),
-        47 => wire__crate__api__list_scenario_presets_impl(port, ptr, rust_vec_len, data_len),
-        48 => wire__crate__api__list_scenarios_impl(port, ptr, rust_vec_len, data_len),
-        49 => wire__crate__api__list_settings_impl(port, ptr, rust_vec_len, data_len),
-        50 => wire__crate__api__list_templates_impl(port, ptr, rust_vec_len, data_len),
-        51 => wire__crate__api__list_topologies_impl(port, ptr, rust_vec_len, data_len),
-        52 => wire__crate__api__pause_run_impl(port, ptr, rust_vec_len, data_len),
-        53 => wire__crate__api__puzzle_apply_repair_impl(port, ptr, rust_vec_len, data_len),
-        54 => wire__crate__api__puzzle_bind_impl(port, ptr, rust_vec_len, data_len),
-        55 => wire__crate__api__puzzle_commit_impl(port, ptr, rust_vec_len, data_len),
-        56 => wire__crate__api__puzzle_get_impl(port, ptr, rust_vec_len, data_len),
-        57 => wire__crate__api__puzzle_install_impl(port, ptr, rust_vec_len, data_len),
-        58 => wire__crate__api__puzzle_recompose_impl(port, ptr, rust_vec_len, data_len),
-        59 => wire__crate__api__puzzle_reset_impl(port, ptr, rust_vec_len, data_len),
-        60 => wire__crate__api__puzzle_start_m1_impl(port, ptr, rust_vec_len, data_len),
-        61 => wire__crate__api__puzzle_submit_diagnosis_impl(port, ptr, rust_vec_len, data_len),
-        62 => wire__crate__api__puzzle_unbind_impl(port, ptr, rust_vec_len, data_len),
-        63 => wire__crate__api__puzzle_uninstall_impl(port, ptr, rust_vec_len, data_len),
-        64 => wire__crate__api__quick_check_impl(port, ptr, rust_vec_len, data_len),
-        65 => wire__crate__api__read_source_file_impl(port, ptr, rust_vec_len, data_len),
-        66 => wire__crate__api__rename_project_impl(port, ptr, rust_vec_len, data_len),
-        67 => wire__crate__api__rename_source_file_impl(port, ptr, rust_vec_len, data_len),
-        68 => wire__crate__api__restart_container_impl(port, ptr, rust_vec_len, data_len),
-        69 => wire__crate__api__resume_run_impl(port, ptr, rust_vec_len, data_len),
-        70 => wire__crate__api__set_project_description_impl(port, ptr, rust_vec_len, data_len),
-        71 => wire__crate__api__set_run_speed_impl(port, ptr, rust_vec_len, data_len),
-        72 => wire__crate__api__set_setting_json_impl(port, ptr, rust_vec_len, data_len),
-        73 => wire__crate__api__shutdown_app_impl(port, ptr, rust_vec_len, data_len),
-        74 => wire__crate__api__start_run_impl(port, ptr, rust_vec_len, data_len),
-        75 => wire__crate__api__stop_run_impl(port, ptr, rust_vec_len, data_len),
-        76 => wire__crate__api__subscribe_logs_stream_impl(port, ptr, rust_vec_len, data_len),
-        77 => wire__crate__api__subscribe_metrics_stream_impl(port, ptr, rust_vec_len, data_len),
-        78 => wire__crate__api__subscribe_session_stream_impl(port, ptr, rust_vec_len, data_len),
-        79 => wire__crate__api__tail_run_logs_impl(port, ptr, rust_vec_len, data_len),
-        80 => wire__crate__api__unarchive_project_impl(port, ptr, rust_vec_len, data_len),
-        81 => wire__crate__api__update_scenario_impl(port, ptr, rust_vec_len, data_len),
-        82 => wire__crate__api__update_topology_impl(port, ptr, rust_vec_len, data_len),
-        83 => wire__crate__api__validate_scenario_impl(port, ptr, rust_vec_len, data_len),
-        84 => wire__crate__api__validate_source_impl(port, ptr, rust_vec_len, data_len),
-        85 => wire__crate__api__validate_topology_impl(port, ptr, rust_vec_len, data_len),
-        86 => wire__crate__api__write_source_file_impl(port, ptr, rust_vec_len, data_len),
+        2 => wire__crate__api__advance_topology_run_impl(port, ptr, rust_vec_len, data_len),
+        3 => wire__crate__api__archive_project_impl(port, ptr, rust_vec_len, data_len),
+        4 => wire__crate__api__cancel_run_impl(port, ptr, rust_vec_len, data_len),
+        5 => wire__crate__api__canonical_scenario_json_impl(port, ptr, rust_vec_len, data_len),
+        6 => wire__crate__api__canonical_topology_json_impl(port, ptr, rust_vec_len, data_len),
+        7 => wire__crate__api__check_connectivity_impl(port, ptr, rust_vec_len, data_len),
+        8 => wire__crate__api__check_integrity_impl(port, ptr, rust_vec_len, data_len),
+        9 => wire__crate__api__count_run_events_impl(port, ptr, rust_vec_len, data_len),
+        10 => wire__crate__api__count_run_logs_impl(port, ptr, rust_vec_len, data_len),
+        11 => wire__crate__api__count_run_metrics_impl(port, ptr, rust_vec_len, data_len),
+        12 => wire__crate__api__count_runs_impl(port, ptr, rust_vec_len, data_len),
+        13 => wire__crate__api__create_backup_impl(port, ptr, rust_vec_len, data_len),
+        14 => wire__crate__api__create_project_impl(port, ptr, rust_vec_len, data_len),
+        15 => wire__crate__api__create_scenario_impl(port, ptr, rust_vec_len, data_len),
+        16 => wire__crate__api__create_source_file_impl(port, ptr, rust_vec_len, data_len),
+        17 => wire__crate__api__create_topology_impl(port, ptr, rust_vec_len, data_len),
+        18 => wire__crate__api__delete_backup_impl(port, ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__delete_project_impl(port, ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__delete_run_impl(port, ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__delete_run_history_impl(port, ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__delete_scenario_impl(port, ptr, rust_vec_len, data_len),
+        23 => wire__crate__api__delete_setting_impl(port, ptr, rust_vec_len, data_len),
+        24 => wire__crate__api__delete_source_file_impl(port, ptr, rust_vec_len, data_len),
+        25 => wire__crate__api__delete_topology_impl(port, ptr, rust_vec_len, data_len),
+        26 => wire__crate__api__duplicate_project_impl(port, ptr, rust_vec_len, data_len),
+        27 => wire__crate__api__duplicate_scenario_impl(port, ptr, rust_vec_len, data_len),
+        28 => wire__crate__api__get_active_frame_impl(port, ptr, rust_vec_len, data_len),
+        29 => wire__crate__api__get_active_run_id_impl(port, ptr, rust_vec_len, data_len),
+        30 => wire__crate__api__get_active_topology_frame_impl(port, ptr, rust_vec_len, data_len),
+        31 => wire__crate__api__get_active_topology_run_id_impl(port, ptr, rust_vec_len, data_len),
+        32 => wire__crate__api__get_app_info_impl(port, ptr, rust_vec_len, data_len),
+        33 => wire__crate__api__get_data_usage_impl(port, ptr, rust_vec_len, data_len),
+        34 => wire__crate__api__get_diagnostics_info_impl(port, ptr, rust_vec_len, data_len),
+        35 => wire__crate__api__get_project_impl(port, ptr, rust_vec_len, data_len),
+        36 => wire__crate__api__get_run_impl(port, ptr, rust_vec_len, data_len),
+        37 => wire__crate__api__get_run_events_impl(port, ptr, rust_vec_len, data_len),
+        38 => wire__crate__api__get_run_logs_impl(port, ptr, rust_vec_len, data_len),
+        39 => wire__crate__api__get_run_metrics_impl(port, ptr, rust_vec_len, data_len),
+        40 => wire__crate__api__get_scenario_impl(port, ptr, rust_vec_len, data_len),
+        41 => wire__crate__api__get_setting_json_impl(port, ptr, rust_vec_len, data_len),
+        42 => wire__crate__api__get_source_snapshot_impl(port, ptr, rust_vec_len, data_len),
+        43 => wire__crate__api__get_source_tree_impl(port, ptr, rust_vec_len, data_len),
+        44 => wire__crate__api__get_topology_impl(port, ptr, rust_vec_len, data_len),
+        45 => wire__crate__api__init_app_impl(port, ptr, rust_vec_len, data_len),
+        46 => wire__crate__api__init_app_at_impl(port, ptr, rust_vec_len, data_len),
+        47 => wire__crate__api__list_backups_impl(port, ptr, rust_vec_len, data_len),
+        48 => wire__crate__api__list_projects_impl(port, ptr, rust_vec_len, data_len),
+        49 => wire__crate__api__list_run_history_impl(port, ptr, rust_vec_len, data_len),
+        50 => wire__crate__api__list_scenario_presets_impl(port, ptr, rust_vec_len, data_len),
+        51 => wire__crate__api__list_scenarios_impl(port, ptr, rust_vec_len, data_len),
+        52 => wire__crate__api__list_settings_impl(port, ptr, rust_vec_len, data_len),
+        53 => wire__crate__api__list_templates_impl(port, ptr, rust_vec_len, data_len),
+        54 => wire__crate__api__list_topologies_impl(port, ptr, rust_vec_len, data_len),
+        55 => wire__crate__api__pause_run_impl(port, ptr, rust_vec_len, data_len),
+        56 => wire__crate__api__pause_topology_run_impl(port, ptr, rust_vec_len, data_len),
+        57 => wire__crate__api__puzzle_apply_repair_impl(port, ptr, rust_vec_len, data_len),
+        58 => wire__crate__api__puzzle_bind_impl(port, ptr, rust_vec_len, data_len),
+        59 => wire__crate__api__puzzle_commit_impl(port, ptr, rust_vec_len, data_len),
+        60 => wire__crate__api__puzzle_get_impl(port, ptr, rust_vec_len, data_len),
+        61 => wire__crate__api__puzzle_install_impl(port, ptr, rust_vec_len, data_len),
+        62 => wire__crate__api__puzzle_recompose_impl(port, ptr, rust_vec_len, data_len),
+        63 => wire__crate__api__puzzle_reset_impl(port, ptr, rust_vec_len, data_len),
+        64 => wire__crate__api__puzzle_start_m1_impl(port, ptr, rust_vec_len, data_len),
+        65 => wire__crate__api__puzzle_submit_diagnosis_impl(port, ptr, rust_vec_len, data_len),
+        66 => wire__crate__api__puzzle_unbind_impl(port, ptr, rust_vec_len, data_len),
+        67 => wire__crate__api__puzzle_uninstall_impl(port, ptr, rust_vec_len, data_len),
+        68 => wire__crate__api__quick_check_impl(port, ptr, rust_vec_len, data_len),
+        69 => wire__crate__api__read_source_file_impl(port, ptr, rust_vec_len, data_len),
+        70 => wire__crate__api__rename_project_impl(port, ptr, rust_vec_len, data_len),
+        71 => wire__crate__api__rename_source_file_impl(port, ptr, rust_vec_len, data_len),
+        72 => wire__crate__api__restart_container_impl(port, ptr, rust_vec_len, data_len),
+        73 => wire__crate__api__resume_run_impl(port, ptr, rust_vec_len, data_len),
+        74 => wire__crate__api__resume_topology_run_impl(port, ptr, rust_vec_len, data_len),
+        75 => wire__crate__api__set_project_description_impl(port, ptr, rust_vec_len, data_len),
+        76 => wire__crate__api__set_run_speed_impl(port, ptr, rust_vec_len, data_len),
+        77 => wire__crate__api__set_setting_json_impl(port, ptr, rust_vec_len, data_len),
+        78 => wire__crate__api__set_topology_run_speed_impl(port, ptr, rust_vec_len, data_len),
+        79 => wire__crate__api__shutdown_app_impl(port, ptr, rust_vec_len, data_len),
+        80 => wire__crate__api__start_run_impl(port, ptr, rust_vec_len, data_len),
+        81 => wire__crate__api__start_topology_run_impl(port, ptr, rust_vec_len, data_len),
+        82 => wire__crate__api__stop_run_impl(port, ptr, rust_vec_len, data_len),
+        83 => wire__crate__api__stop_topology_run_impl(port, ptr, rust_vec_len, data_len),
+        84 => wire__crate__api__subscribe_logs_stream_impl(port, ptr, rust_vec_len, data_len),
+        85 => wire__crate__api__subscribe_metrics_stream_impl(port, ptr, rust_vec_len, data_len),
+        86 => wire__crate__api__subscribe_session_stream_impl(port, ptr, rust_vec_len, data_len),
+        87 => wire__crate__api__tail_run_logs_impl(port, ptr, rust_vec_len, data_len),
+        88 => wire__crate__api__unarchive_project_impl(port, ptr, rust_vec_len, data_len),
+        89 => wire__crate__api__update_scenario_impl(port, ptr, rust_vec_len, data_len),
+        90 => wire__crate__api__update_topology_impl(port, ptr, rust_vec_len, data_len),
+        91 => wire__crate__api__validate_scenario_impl(port, ptr, rust_vec_len, data_len),
+        92 => wire__crate__api__validate_source_impl(port, ptr, rust_vec_len, data_len),
+        93 => wire__crate__api__validate_topology_impl(port, ptr, rust_vec_len, data_len),
+        94 => wire__crate__api__write_source_file_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -6219,6 +6875,32 @@ impl flutter_rust_bridge::IntoIntoDart<crate::dto::TemplateDto> for crate::dto::
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::dto::TopologyCountersDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.requests.into_into_dart().into_dart(),
+            self.succeeded.into_into_dart().into_dart(),
+            self.failed.into_into_dart().into_dart(),
+            self.blocked.into_into_dart().into_dart(),
+            self.cache_hits.into_into_dart().into_dart(),
+            self.cache_misses.into_into_dart().into_dart(),
+            self.db_queries.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::dto::TopologyCountersDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::dto::TopologyCountersDto>
+    for crate::dto::TopologyCountersDto
+{
+    fn into_into_dart(self) -> crate::dto::TopologyCountersDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::dto::TopologyDetailDto {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -6243,6 +6925,313 @@ impl flutter_rust_bridge::IntoIntoDart<crate::dto::TopologyDetailDto>
     for crate::dto::TopologyDetailDto
 {
     fn into_into_dart(self) -> crate::dto::TopologyDetailDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::dto::TopologyFaultDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.at_ms.into_into_dart().into_dart(),
+            self.duration_ms.into_into_dart().into_dart(),
+            self.kind.into_into_dart().into_dart(),
+            self.target.into_into_dart().into_dart(),
+            self.value.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::dto::TopologyFaultDto {}
+impl flutter_rust_bridge::IntoIntoDart<crate::dto::TopologyFaultDto>
+    for crate::dto::TopologyFaultDto
+{
+    fn into_into_dart(self) -> crate::dto::TopologyFaultDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::dto::TopologyFaultKindDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::NodeDown => 0.into_dart(),
+            Self::ServiceDown => 1.into_dart(),
+            Self::DatabaseLatency => 2.into_dart(),
+            Self::CacheFlush => 3.into_dart(),
+            Self::NetworkDeny => 4.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::dto::TopologyFaultKindDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::dto::TopologyFaultKindDto>
+    for crate::dto::TopologyFaultKindDto
+{
+    fn into_into_dart(self) -> crate::dto::TopologyFaultKindDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::dto::TopologyHopDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.component_id.into_into_dart().into_dart(),
+            self.kind.into_into_dart().into_dart(),
+            self.outcome.into_into_dart().into_dart(),
+            self.latency_ms.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::dto::TopologyHopDto {}
+impl flutter_rust_bridge::IntoIntoDart<crate::dto::TopologyHopDto> for crate::dto::TopologyHopDto {
+    fn into_into_dart(self) -> crate::dto::TopologyHopDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::dto::TopologyMetricDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.sim_time_ms.into_into_dart().into_dart(),
+            self.entity_kind.into_into_dart().into_dart(),
+            self.entity_id.into_into_dart().into_dart(),
+            self.metric.into_into_dart().into_dart(),
+            self.value.into_into_dart().into_dart(),
+            self.unit.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::dto::TopologyMetricDto {}
+impl flutter_rust_bridge::IntoIntoDart<crate::dto::TopologyMetricDto>
+    for crate::dto::TopologyMetricDto
+{
+    fn into_into_dart(self) -> crate::dto::TopologyMetricDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::dto::TopologyNodeDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.node_id.into_into_dart().into_dart(),
+            self.zone_id.into_into_dart().into_dart(),
+            self.healthy.into_into_dart().into_dart(),
+            self.instances.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::dto::TopologyNodeDto {}
+impl flutter_rust_bridge::IntoIntoDart<crate::dto::TopologyNodeDto>
+    for crate::dto::TopologyNodeDto
+{
+    fn into_into_dart(self) -> crate::dto::TopologyNodeDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::dto::TopologyRequestDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.id.into_into_dart().into_dart(),
+            self.at_ms.into_into_dart().into_dart(),
+            self.host.into_into_dart().into_dart(),
+            self.path.into_into_dart().into_dart(),
+            self.status.into_into_dart().into_dart(),
+            self.latency_ms.into_into_dart().into_dart(),
+            self.outcome.into_into_dart().into_dart(),
+            self.service_id.into_into_dart().into_dart(),
+            self.instance_id.into_into_dart().into_dart(),
+            self.hops.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::dto::TopologyRequestDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::dto::TopologyRequestDto>
+    for crate::dto::TopologyRequestDto
+{
+    fn into_into_dart(self) -> crate::dto::TopologyRequestDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::dto::TopologyRunConfigDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.max_sim_seconds.into_into_dart().into_dart(),
+            self.requests_per_second.into_into_dart().into_dart(),
+            self.warmup_ms.into_into_dart().into_dart(),
+            self.faults.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::dto::TopologyRunConfigDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::dto::TopologyRunConfigDto>
+    for crate::dto::TopologyRunConfigDto
+{
+    fn into_into_dart(self) -> crate::dto::TopologyRunConfigDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::dto::TopologyRunFrameDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.snapshot.into_into_dart().into_dart(),
+            self.topology_name.into_into_dart().into_dart(),
+            self.speed.into_into_dart().into_dart(),
+            self.paused.into_into_dart().into_dart(),
+            self.stopped.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::dto::TopologyRunFrameDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::dto::TopologyRunFrameDto>
+    for crate::dto::TopologyRunFrameDto
+{
+    fn into_into_dart(self) -> crate::dto::TopologyRunFrameDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::dto::TopologyRunHandleDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.run_id.into_into_dart().into_dart(),
+            self.topology_id.into_into_dart().into_dart(),
+            self.topology_name.into_into_dart().into_dart(),
+            self.seed.into_into_dart().into_dart(),
+            self.started_at_ms.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::dto::TopologyRunHandleDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::dto::TopologyRunHandleDto>
+    for crate::dto::TopologyRunHandleDto
+{
+    fn into_into_dart(self) -> crate::dto::TopologyRunHandleDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::dto::TopologyRunStatusDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Running => 0.into_dart(),
+            Self::Completed => 1.into_dart(),
+            Self::Failed => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::dto::TopologyRunStatusDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::dto::TopologyRunStatusDto>
+    for crate::dto::TopologyRunStatusDto
+{
+    fn into_into_dart(self) -> crate::dto::TopologyRunStatusDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::dto::TopologyRunUpdateDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.frame.into_into_dart().into_dart(),
+            self.events.into_into_dart().into_dart(),
+            self.logs.into_into_dart().into_dart(),
+            self.metrics.into_into_dart().into_dart(),
+            self.requests.into_into_dart().into_dart(),
+            self.finalised.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::dto::TopologyRunUpdateDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::dto::TopologyRunUpdateDto>
+    for crate::dto::TopologyRunUpdateDto
+{
+    fn into_into_dart(self) -> crate::dto::TopologyRunUpdateDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::dto::TopologyServiceDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.service_id.into_into_dart().into_dart(),
+            self.total_instances.into_into_dart().into_dart(),
+            self.healthy_instances.into_into_dart().into_dart(),
+            self.requests.into_into_dart().into_dart(),
+            self.errors.into_into_dart().into_dart(),
+            self.cache_hits.into_into_dart().into_dart(),
+            self.cache_misses.into_into_dart().into_dart(),
+            self.db_queries.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::dto::TopologyServiceDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::dto::TopologyServiceDto>
+    for crate::dto::TopologyServiceDto
+{
+    fn into_into_dart(self) -> crate::dto::TopologyServiceDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::dto::TopologySnapshotDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.run_id.into_into_dart().into_dart(),
+            self.project_id.into_into_dart().into_dart(),
+            self.topology_id.into_into_dart().into_dart(),
+            self.topology_hash.into_into_dart().into_dart(),
+            self.clock_ms.into_into_dart().into_dart(),
+            self.status.into_into_dart().into_dart(),
+            self.services.into_into_dart().into_dart(),
+            self.nodes.into_into_dart().into_dart(),
+            self.counters.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::dto::TopologySnapshotDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::dto::TopologySnapshotDto>
+    for crate::dto::TopologySnapshotDto
+{
+    fn into_into_dart(self) -> crate::dto::TopologySnapshotDto {
         self
     }
 }
@@ -6925,6 +7914,66 @@ impl SseEncode for Vec<crate::dto::TemplateDto> {
     }
 }
 
+impl SseEncode for Vec<crate::dto::TopologyFaultDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::dto::TopologyFaultDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::dto::TopologyHopDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::dto::TopologyHopDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::dto::TopologyMetricDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::dto::TopologyMetricDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::dto::TopologyNodeDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::dto::TopologyNodeDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::dto::TopologyRequestDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::dto::TopologyRequestDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::dto::TopologyServiceDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::dto::TopologyServiceDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::dto::TopologySummaryDto> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -7142,6 +8191,16 @@ impl SseEncode for Option<crate::dto::DeploymentStatusDto> {
     }
 }
 
+impl SseEncode for Option<f64> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <f64>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<crate::dto::FailureReasonDto> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -7218,6 +8277,26 @@ impl SseEncode for Option<crate::dto::SimulatedImageDto> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <crate::dto::SimulatedImageDto>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::dto::TopologyRunFrameDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::dto::TopologyRunFrameDto>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::dto::TopologyRunUpdateDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::dto::TopologyRunUpdateDto>::sse_encode(value, serializer);
         }
     }
 }
@@ -7661,6 +8740,19 @@ impl SseEncode for crate::dto::TemplateDto {
     }
 }
 
+impl SseEncode for crate::dto::TopologyCountersDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u64>::sse_encode(self.requests, serializer);
+        <u64>::sse_encode(self.succeeded, serializer);
+        <u64>::sse_encode(self.failed, serializer);
+        <u64>::sse_encode(self.blocked, serializer);
+        <u64>::sse_encode(self.cache_hits, serializer);
+        <u64>::sse_encode(self.cache_misses, serializer);
+        <u64>::sse_encode(self.db_queries, serializer);
+    }
+}
+
 impl SseEncode for crate::dto::TopologyDetailDto {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -7679,6 +8771,174 @@ impl SseEncode for crate::dto::TopologyDetailDto {
     }
 }
 
+impl SseEncode for crate::dto::TopologyFaultDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i64>::sse_encode(self.at_ms, serializer);
+        <i64>::sse_encode(self.duration_ms, serializer);
+        <crate::dto::TopologyFaultKindDto>::sse_encode(self.kind, serializer);
+        <String>::sse_encode(self.target, serializer);
+        <Option<f64>>::sse_encode(self.value, serializer);
+    }
+}
+
+impl SseEncode for crate::dto::TopologyFaultKindDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::dto::TopologyFaultKindDto::NodeDown => 0,
+                crate::dto::TopologyFaultKindDto::ServiceDown => 1,
+                crate::dto::TopologyFaultKindDto::DatabaseLatency => 2,
+                crate::dto::TopologyFaultKindDto::CacheFlush => 3,
+                crate::dto::TopologyFaultKindDto::NetworkDeny => 4,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::dto::TopologyHopDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.component_id, serializer);
+        <String>::sse_encode(self.kind, serializer);
+        <String>::sse_encode(self.outcome, serializer);
+        <u32>::sse_encode(self.latency_ms, serializer);
+    }
+}
+
+impl SseEncode for crate::dto::TopologyMetricDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i64>::sse_encode(self.sim_time_ms, serializer);
+        <String>::sse_encode(self.entity_kind, serializer);
+        <String>::sse_encode(self.entity_id, serializer);
+        <String>::sse_encode(self.metric, serializer);
+        <f64>::sse_encode(self.value, serializer);
+        <String>::sse_encode(self.unit, serializer);
+    }
+}
+
+impl SseEncode for crate::dto::TopologyNodeDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.node_id, serializer);
+        <String>::sse_encode(self.zone_id, serializer);
+        <bool>::sse_encode(self.healthy, serializer);
+        <u32>::sse_encode(self.instances, serializer);
+    }
+}
+
+impl SseEncode for crate::dto::TopologyRequestDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.id, serializer);
+        <i64>::sse_encode(self.at_ms, serializer);
+        <String>::sse_encode(self.host, serializer);
+        <String>::sse_encode(self.path, serializer);
+        <u16>::sse_encode(self.status, serializer);
+        <u32>::sse_encode(self.latency_ms, serializer);
+        <String>::sse_encode(self.outcome, serializer);
+        <Option<String>>::sse_encode(self.service_id, serializer);
+        <Option<String>>::sse_encode(self.instance_id, serializer);
+        <Vec<crate::dto::TopologyHopDto>>::sse_encode(self.hops, serializer);
+    }
+}
+
+impl SseEncode for crate::dto::TopologyRunConfigDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u32>::sse_encode(self.max_sim_seconds, serializer);
+        <u32>::sse_encode(self.requests_per_second, serializer);
+        <i64>::sse_encode(self.warmup_ms, serializer);
+        <Vec<crate::dto::TopologyFaultDto>>::sse_encode(self.faults, serializer);
+    }
+}
+
+impl SseEncode for crate::dto::TopologyRunFrameDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::dto::TopologySnapshotDto>::sse_encode(self.snapshot, serializer);
+        <String>::sse_encode(self.topology_name, serializer);
+        <u8>::sse_encode(self.speed, serializer);
+        <bool>::sse_encode(self.paused, serializer);
+        <bool>::sse_encode(self.stopped, serializer);
+    }
+}
+
+impl SseEncode for crate::dto::TopologyRunHandleDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.run_id, serializer);
+        <String>::sse_encode(self.topology_id, serializer);
+        <String>::sse_encode(self.topology_name, serializer);
+        <String>::sse_encode(self.seed, serializer);
+        <i64>::sse_encode(self.started_at_ms, serializer);
+    }
+}
+
+impl SseEncode for crate::dto::TopologyRunStatusDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::dto::TopologyRunStatusDto::Running => 0,
+                crate::dto::TopologyRunStatusDto::Completed => 1,
+                crate::dto::TopologyRunStatusDto::Failed => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::dto::TopologyRunUpdateDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::dto::TopologyRunFrameDto>::sse_encode(self.frame, serializer);
+        <Vec<crate::dto::EventDto>>::sse_encode(self.events, serializer);
+        <Vec<crate::dto::LogDto>>::sse_encode(self.logs, serializer);
+        <Vec<crate::dto::TopologyMetricDto>>::sse_encode(self.metrics, serializer);
+        <Vec<crate::dto::TopologyRequestDto>>::sse_encode(self.requests, serializer);
+        <bool>::sse_encode(self.finalised, serializer);
+    }
+}
+
+impl SseEncode for crate::dto::TopologyServiceDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.service_id, serializer);
+        <u32>::sse_encode(self.total_instances, serializer);
+        <u32>::sse_encode(self.healthy_instances, serializer);
+        <u64>::sse_encode(self.requests, serializer);
+        <u64>::sse_encode(self.errors, serializer);
+        <u64>::sse_encode(self.cache_hits, serializer);
+        <u64>::sse_encode(self.cache_misses, serializer);
+        <u64>::sse_encode(self.db_queries, serializer);
+    }
+}
+
+impl SseEncode for crate::dto::TopologySnapshotDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.run_id, serializer);
+        <String>::sse_encode(self.project_id, serializer);
+        <String>::sse_encode(self.topology_id, serializer);
+        <String>::sse_encode(self.topology_hash, serializer);
+        <i64>::sse_encode(self.clock_ms, serializer);
+        <crate::dto::TopologyRunStatusDto>::sse_encode(self.status, serializer);
+        <Vec<crate::dto::TopologyServiceDto>>::sse_encode(self.services, serializer);
+        <Vec<crate::dto::TopologyNodeDto>>::sse_encode(self.nodes, serializer);
+        <crate::dto::TopologyCountersDto>::sse_encode(self.counters, serializer);
+    }
+}
+
 impl SseEncode for crate::dto::TopologySummaryDto {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -7691,6 +8951,13 @@ impl SseEncode for crate::dto::TopologySummaryDto {
         <u32>::sse_encode(self.service_count, serializer);
         <i64>::sse_encode(self.created_at_ms, serializer);
         <i64>::sse_encode(self.updated_at_ms, serializer);
+    }
+}
+
+impl SseEncode for u16 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        serializer.cursor.write_u16::<NativeEndian>(self).unwrap();
     }
 }
 

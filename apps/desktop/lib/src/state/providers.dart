@@ -48,6 +48,15 @@ final projectScenariosProvider =
       (ref, projectId) => ref.read(apiProvider).listScenarios(projectId),
     );
 
+final projectTopologiesProvider =
+    FutureProvider.family<List<TopologySummaryDto>, String>(
+      (ref, projectId) => ref.read(apiProvider).listTopologies(projectId),
+    );
+
+final topologyProvider = FutureProvider.family<TopologyDetailDto, String>(
+  (ref, topologyId) => ref.read(apiProvider).getTopology(topologyId),
+);
+
 final projectRecentRunsProvider =
     FutureProvider.family<List<RunHistoryItemDto>, String>(
       (ref, projectId) =>

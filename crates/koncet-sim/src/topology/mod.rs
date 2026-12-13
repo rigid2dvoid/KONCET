@@ -502,6 +502,23 @@ impl TopologyEngine {
         self.clock
     }
 
+    pub fn run_id(&self) -> RunId {
+        self.run_id
+    }
+
+    /// Stops the run early and finalises it as completed.
+    pub fn stop(&mut self) {
+        if self.status == TopologyRunStatus::Running {
+            self.status = TopologyRunStatus::Completed;
+            self.emit(
+                Severity::Info,
+                EventSource::Engine,
+                event_types::TOPOLOGY_RUN_COMPLETED,
+                json!({ "clock_ms": self.clock.as_millis(), "reason": "stopped" }),
+            );
+        }
+    }
+
     pub fn status(&self) -> TopologyRunStatus {
         self.status
     }

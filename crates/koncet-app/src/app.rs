@@ -13,6 +13,7 @@ use crate::clock::{Clock, SystemClock};
 use crate::error::{AppError, AppResult};
 use crate::puzzle::PuzzleSession;
 use crate::session::{RunFrame, RunSession, RunUpdate};
+use crate::topology_run::TopologyRunSession;
 
 const BUILD_COMMIT: &str = match option_env!("KONCET_BUILD_COMMIT") {
     Some(commit) => commit,
@@ -40,6 +41,7 @@ pub struct App {
     pub(crate) database: Database,
     pub(crate) clock: Arc<dyn Clock>,
     pub(crate) active: Option<RunSession>,
+    pub(crate) active_topology: Option<TopologyRunSession>,
     pub(crate) puzzle: Option<PuzzleSession>,
     /// Drained output kept until its transaction commits. A failed flush is
     /// retried on the next call instead of losing events.
@@ -91,6 +93,7 @@ impl App {
             database,
             clock,
             active: None,
+            active_topology: None,
             puzzle: None,
             pending: None,
             reconciled_runs,
@@ -139,12 +142,15 @@ impl App {
         if let Some(run_id) = self.active.as_ref().map(RunSession::run_id) {
             self.stop_run(run_id)?;
         }
+        if let Some(mut session) = self.active_topology.take() {
+            session.stop();
+        }
         self.database.shutdown()?;
         Ok(())
     }
 
     pub(crate) fn check_active(&self) -> AppResult<()> {
-        if self.active.is_some() {
+        if self.active.is_some() || self.active_topology.is_some() {
             Err(AppError::conflict(
                 "active_run_exists",
                 "another simulation run is already active",

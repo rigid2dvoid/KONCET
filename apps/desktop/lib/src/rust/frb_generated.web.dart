@@ -83,6 +83,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DeploymentStatusDto dco_decode_box_autoadd_deployment_status_dto(dynamic raw);
 
   @protected
+  double dco_decode_box_autoadd_f_64(dynamic raw);
+
+  @protected
   FailureReasonDto dco_decode_box_autoadd_failure_reason_dto(dynamic raw);
 
   @protected
@@ -116,6 +119,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SimulatedImageDto dco_decode_box_autoadd_simulated_image_dto(dynamic raw);
+
+  @protected
+  TopologyRunConfigDto dco_decode_box_autoadd_topology_run_config_dto(
+    dynamic raw,
+  );
+
+  @protected
+  TopologyRunFrameDto dco_decode_box_autoadd_topology_run_frame_dto(
+    dynamic raw,
+  );
+
+  @protected
+  TopologyRunUpdateDto dco_decode_box_autoadd_topology_run_update_dto(
+    dynamic raw,
+  );
 
   @protected
   int dco_decode_box_autoadd_u_32(dynamic raw);
@@ -249,6 +267,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<TemplateDto> dco_decode_list_template_dto(dynamic raw);
 
   @protected
+  List<TopologyFaultDto> dco_decode_list_topology_fault_dto(dynamic raw);
+
+  @protected
+  List<TopologyHopDto> dco_decode_list_topology_hop_dto(dynamic raw);
+
+  @protected
+  List<TopologyMetricDto> dco_decode_list_topology_metric_dto(dynamic raw);
+
+  @protected
+  List<TopologyNodeDto> dco_decode_list_topology_node_dto(dynamic raw);
+
+  @protected
+  List<TopologyRequestDto> dco_decode_list_topology_request_dto(dynamic raw);
+
+  @protected
+  List<TopologyServiceDto> dco_decode_list_topology_service_dto(dynamic raw);
+
+  @protected
   List<TopologySummaryDto> dco_decode_list_topology_summary_dto(dynamic raw);
 
   @protected
@@ -310,6 +346,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  double? dco_decode_opt_box_autoadd_f_64(dynamic raw);
+
+  @protected
   FailureReasonDto? dco_decode_opt_box_autoadd_failure_reason_dto(dynamic raw);
 
   @protected
@@ -332,6 +371,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SimulatedImageDto? dco_decode_opt_box_autoadd_simulated_image_dto(
+    dynamic raw,
+  );
+
+  @protected
+  TopologyRunFrameDto? dco_decode_opt_box_autoadd_topology_run_frame_dto(
+    dynamic raw,
+  );
+
+  @protected
+  TopologyRunUpdateDto? dco_decode_opt_box_autoadd_topology_run_update_dto(
     dynamic raw,
   );
 
@@ -432,10 +481,55 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TemplateDto dco_decode_template_dto(dynamic raw);
 
   @protected
+  TopologyCountersDto dco_decode_topology_counters_dto(dynamic raw);
+
+  @protected
   TopologyDetailDto dco_decode_topology_detail_dto(dynamic raw);
 
   @protected
+  TopologyFaultDto dco_decode_topology_fault_dto(dynamic raw);
+
+  @protected
+  TopologyFaultKindDto dco_decode_topology_fault_kind_dto(dynamic raw);
+
+  @protected
+  TopologyHopDto dco_decode_topology_hop_dto(dynamic raw);
+
+  @protected
+  TopologyMetricDto dco_decode_topology_metric_dto(dynamic raw);
+
+  @protected
+  TopologyNodeDto dco_decode_topology_node_dto(dynamic raw);
+
+  @protected
+  TopologyRequestDto dco_decode_topology_request_dto(dynamic raw);
+
+  @protected
+  TopologyRunConfigDto dco_decode_topology_run_config_dto(dynamic raw);
+
+  @protected
+  TopologyRunFrameDto dco_decode_topology_run_frame_dto(dynamic raw);
+
+  @protected
+  TopologyRunHandleDto dco_decode_topology_run_handle_dto(dynamic raw);
+
+  @protected
+  TopologyRunStatusDto dco_decode_topology_run_status_dto(dynamic raw);
+
+  @protected
+  TopologyRunUpdateDto dco_decode_topology_run_update_dto(dynamic raw);
+
+  @protected
+  TopologyServiceDto dco_decode_topology_service_dto(dynamic raw);
+
+  @protected
+  TopologySnapshotDto dco_decode_topology_snapshot_dto(dynamic raw);
+
+  @protected
   TopologySummaryDto dco_decode_topology_summary_dto(dynamic raw);
+
+  @protected
+  int dco_decode_u_16(dynamic raw);
 
   @protected
   int dco_decode_u_32(dynamic raw);
@@ -523,6 +617,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  double sse_decode_box_autoadd_f_64(SseDeserializer deserializer);
+
+  @protected
   FailureReasonDto sse_decode_box_autoadd_failure_reason_dto(
     SseDeserializer deserializer,
   );
@@ -570,6 +667,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SimulatedImageDto sse_decode_box_autoadd_simulated_image_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TopologyRunConfigDto sse_decode_box_autoadd_topology_run_config_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TopologyRunFrameDto sse_decode_box_autoadd_topology_run_frame_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TopologyRunUpdateDto sse_decode_box_autoadd_topology_run_update_dto(
     SseDeserializer deserializer,
   );
 
@@ -733,6 +845,36 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<TemplateDto> sse_decode_list_template_dto(SseDeserializer deserializer);
 
   @protected
+  List<TopologyFaultDto> sse_decode_list_topology_fault_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<TopologyHopDto> sse_decode_list_topology_hop_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<TopologyMetricDto> sse_decode_list_topology_metric_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<TopologyNodeDto> sse_decode_list_topology_node_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<TopologyRequestDto> sse_decode_list_topology_request_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<TopologyServiceDto> sse_decode_list_topology_service_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<TopologySummaryDto> sse_decode_list_topology_summary_dto(
     SseDeserializer deserializer,
   );
@@ -804,6 +946,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  double? sse_decode_opt_box_autoadd_f_64(SseDeserializer deserializer);
+
+  @protected
   FailureReasonDto? sse_decode_opt_box_autoadd_failure_reason_dto(
     SseDeserializer deserializer,
   );
@@ -838,6 +983,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SimulatedImageDto? sse_decode_opt_box_autoadd_simulated_image_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TopologyRunFrameDto? sse_decode_opt_box_autoadd_topology_run_frame_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TopologyRunUpdateDto? sse_decode_opt_box_autoadd_topology_run_update_dto(
     SseDeserializer deserializer,
   );
 
@@ -960,7 +1115,71 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TemplateDto sse_decode_template_dto(SseDeserializer deserializer);
 
   @protected
+  TopologyCountersDto sse_decode_topology_counters_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   TopologyDetailDto sse_decode_topology_detail_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TopologyFaultDto sse_decode_topology_fault_dto(SseDeserializer deserializer);
+
+  @protected
+  TopologyFaultKindDto sse_decode_topology_fault_kind_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TopologyHopDto sse_decode_topology_hop_dto(SseDeserializer deserializer);
+
+  @protected
+  TopologyMetricDto sse_decode_topology_metric_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TopologyNodeDto sse_decode_topology_node_dto(SseDeserializer deserializer);
+
+  @protected
+  TopologyRequestDto sse_decode_topology_request_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TopologyRunConfigDto sse_decode_topology_run_config_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TopologyRunFrameDto sse_decode_topology_run_frame_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TopologyRunHandleDto sse_decode_topology_run_handle_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TopologyRunStatusDto sse_decode_topology_run_status_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TopologyRunUpdateDto sse_decode_topology_run_update_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TopologyServiceDto sse_decode_topology_service_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TopologySnapshotDto sse_decode_topology_snapshot_dto(
     SseDeserializer deserializer,
   );
 
@@ -968,6 +1187,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TopologySummaryDto sse_decode_topology_summary_dto(
     SseDeserializer deserializer,
   );
+
+  @protected
+  int sse_decode_u_16(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_32(SseDeserializer deserializer);
@@ -1073,6 +1295,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_f_64(double self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_failure_reason_dto(
     FailureReasonDto self,
     SseSerializer serializer,
@@ -1132,6 +1357,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_simulated_image_dto(
     SimulatedImageDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_topology_run_config_dto(
+    TopologyRunConfigDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_topology_run_frame_dto(
+    TopologyRunFrameDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_topology_run_update_dto(
+    TopologyRunUpdateDto self,
     SseSerializer serializer,
   );
 
@@ -1349,6 +1592,42 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_topology_fault_dto(
+    List<TopologyFaultDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_topology_hop_dto(
+    List<TopologyHopDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_topology_metric_dto(
+    List<TopologyMetricDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_topology_node_dto(
+    List<TopologyNodeDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_topology_request_dto(
+    List<TopologyRequestDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_topology_service_dto(
+    List<TopologyServiceDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_topology_summary_dto(
     List<TopologySummaryDto> self,
     SseSerializer serializer,
@@ -1439,6 +1718,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_f_64(double? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_box_autoadd_failure_reason_dto(
     FailureReasonDto? self,
     SseSerializer serializer,
@@ -1480,6 +1762,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_simulated_image_dto(
     SimulatedImageDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_topology_run_frame_dto(
+    TopologyRunFrameDto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_topology_run_update_dto(
+    TopologyRunUpdateDto? self,
     SseSerializer serializer,
   );
 
@@ -1631,8 +1925,92 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_template_dto(TemplateDto self, SseSerializer serializer);
 
   @protected
+  void sse_encode_topology_counters_dto(
+    TopologyCountersDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_topology_detail_dto(
     TopologyDetailDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_topology_fault_dto(
+    TopologyFaultDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_topology_fault_kind_dto(
+    TopologyFaultKindDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_topology_hop_dto(
+    TopologyHopDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_topology_metric_dto(
+    TopologyMetricDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_topology_node_dto(
+    TopologyNodeDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_topology_request_dto(
+    TopologyRequestDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_topology_run_config_dto(
+    TopologyRunConfigDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_topology_run_frame_dto(
+    TopologyRunFrameDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_topology_run_handle_dto(
+    TopologyRunHandleDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_topology_run_status_dto(
+    TopologyRunStatusDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_topology_run_update_dto(
+    TopologyRunUpdateDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_topology_service_dto(
+    TopologyServiceDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_topology_snapshot_dto(
+    TopologySnapshotDto self,
     SseSerializer serializer,
   );
 
@@ -1641,6 +2019,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     TopologySummaryDto self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_u_16(int self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_32(int self, SseSerializer serializer);

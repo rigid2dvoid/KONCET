@@ -11,6 +11,7 @@ import 'screens/run_workspace_screen.dart';
 import 'screens/scenario_editor_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/source_editor_screen.dart';
+import 'screens/topology_workspace_screen.dart';
 import 'shell.dart';
 
 final rootNavigatorKey = GlobalKey<NavigatorState>();
@@ -91,6 +92,14 @@ final routerProvider = Provider<GoRouter>((ref) {
                 const NoTransitionPage(child: SettingsScreen()),
           ),
         ],
+      ),
+      GoRoute(
+        path: '/topologies/:topologyId',
+        pageBuilder: (context, state) => NoTransitionPage(
+          child: TopologyWorkspaceScreen(
+            topologyId: state.pathParameters['topologyId']!,
+          ),
+        ),
       ),
     ],
   );

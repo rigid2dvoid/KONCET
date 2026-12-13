@@ -383,6 +383,58 @@ pub fn canonical_topology_json(topology_json: String) -> BridgeResult<String> {
 }
 
 // ---------------------------------------------------------------------------
+// Topology runs
+// ---------------------------------------------------------------------------
+
+pub fn start_topology_run(
+    topology_id: String,
+    seed: Option<String>,
+    config: TopologyRunConfigDto,
+) -> BridgeResult<TopologyRunHandleDto> {
+    let topology_id = parse_topology_id(&topology_id)?;
+    with_app(|app| {
+        app.start_topology_run(koncet_app::StartTopologyRunInput {
+            topology_id,
+            seed,
+            config: config.into(),
+        })
+    })
+    .map(Into::into)
+}
+
+pub fn advance_topology_run(elapsed_ms: u64) -> BridgeResult<Option<TopologyRunUpdateDto>> {
+    with_app(|app| app.advance_topology_run(elapsed_ms)).map(|update| update.map(Into::into))
+}
+
+pub fn pause_topology_run(run_id: String) -> BridgeResult<TopologyRunUpdateDto> {
+    let run_id = parse_run_id(&run_id)?;
+    with_app(|app| app.pause_topology_run(run_id)).map(Into::into)
+}
+
+pub fn resume_topology_run(run_id: String) -> BridgeResult<TopologyRunUpdateDto> {
+    let run_id = parse_run_id(&run_id)?;
+    with_app(|app| app.resume_topology_run(run_id)).map(Into::into)
+}
+
+pub fn set_topology_run_speed(run_id: String, speed: u8) -> BridgeResult<TopologyRunUpdateDto> {
+    let run_id = parse_run_id(&run_id)?;
+    with_app(|app| app.set_topology_run_speed(run_id, speed)).map(Into::into)
+}
+
+pub fn stop_topology_run(run_id: String) -> BridgeResult<TopologyRunUpdateDto> {
+    let run_id = parse_run_id(&run_id)?;
+    with_app(|app| app.stop_topology_run(run_id)).map(Into::into)
+}
+
+pub fn get_active_topology_run_id() -> BridgeResult<Option<String>> {
+    with_app(|app| Ok(app.active_topology_run_id().map(|id| id.to_string())))
+}
+
+pub fn get_active_topology_frame() -> BridgeResult<Option<TopologyRunFrameDto>> {
+    with_app(|app| Ok(app.active_topology_frame())).map(|frame| frame.as_ref().map(Into::into))
+}
+
+// ---------------------------------------------------------------------------
 // Runs
 // ---------------------------------------------------------------------------
 

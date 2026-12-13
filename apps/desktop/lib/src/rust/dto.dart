@@ -1855,6 +1855,49 @@ class TemplateDto {
           fileCount == other.fileCount;
 }
 
+class TopologyCountersDto {
+  final int requests;
+  final int succeeded;
+  final int failed;
+  final int blocked;
+  final int cacheHits;
+  final int cacheMisses;
+  final int dbQueries;
+
+  const TopologyCountersDto({
+    required this.requests,
+    required this.succeeded,
+    required this.failed,
+    required this.blocked,
+    required this.cacheHits,
+    required this.cacheMisses,
+    required this.dbQueries,
+  });
+
+  @override
+  int get hashCode =>
+      requests.hashCode ^
+      succeeded.hashCode ^
+      failed.hashCode ^
+      blocked.hashCode ^
+      cacheHits.hashCode ^
+      cacheMisses.hashCode ^
+      dbQueries.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TopologyCountersDto &&
+          runtimeType == other.runtimeType &&
+          requests == other.requests &&
+          succeeded == other.succeeded &&
+          failed == other.failed &&
+          blocked == other.blocked &&
+          cacheHits == other.cacheHits &&
+          cacheMisses == other.cacheMisses &&
+          dbQueries == other.dbQueries;
+}
+
 class TopologyDetailDto {
   final String id;
   final String projectId;
@@ -1916,6 +1959,442 @@ class TopologyDetailDto {
           documentHash == other.documentHash &&
           createdAtMs == other.createdAtMs &&
           updatedAtMs == other.updatedAtMs;
+}
+
+class TopologyFaultDto {
+  final int atMs;
+  final int durationMs;
+  final TopologyFaultKindDto kind;
+  final String target;
+  final double? value;
+
+  const TopologyFaultDto({
+    required this.atMs,
+    required this.durationMs,
+    required this.kind,
+    required this.target,
+    this.value,
+  });
+
+  @override
+  int get hashCode =>
+      atMs.hashCode ^
+      durationMs.hashCode ^
+      kind.hashCode ^
+      target.hashCode ^
+      value.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TopologyFaultDto &&
+          runtimeType == other.runtimeType &&
+          atMs == other.atMs &&
+          durationMs == other.durationMs &&
+          kind == other.kind &&
+          target == other.target &&
+          value == other.value;
+}
+
+enum TopologyFaultKindDto {
+  nodeDown,
+  serviceDown,
+  databaseLatency,
+  cacheFlush,
+  networkDeny,
+}
+
+class TopologyHopDto {
+  final String componentId;
+  final String kind;
+  final String outcome;
+  final int latencyMs;
+
+  const TopologyHopDto({
+    required this.componentId,
+    required this.kind,
+    required this.outcome,
+    required this.latencyMs,
+  });
+
+  @override
+  int get hashCode =>
+      componentId.hashCode ^
+      kind.hashCode ^
+      outcome.hashCode ^
+      latencyMs.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TopologyHopDto &&
+          runtimeType == other.runtimeType &&
+          componentId == other.componentId &&
+          kind == other.kind &&
+          outcome == other.outcome &&
+          latencyMs == other.latencyMs;
+}
+
+class TopologyMetricDto {
+  final int simTimeMs;
+  final String entityKind;
+  final String entityId;
+  final String metric;
+  final double value;
+  final String unit;
+
+  const TopologyMetricDto({
+    required this.simTimeMs,
+    required this.entityKind,
+    required this.entityId,
+    required this.metric,
+    required this.value,
+    required this.unit,
+  });
+
+  @override
+  int get hashCode =>
+      simTimeMs.hashCode ^
+      entityKind.hashCode ^
+      entityId.hashCode ^
+      metric.hashCode ^
+      value.hashCode ^
+      unit.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TopologyMetricDto &&
+          runtimeType == other.runtimeType &&
+          simTimeMs == other.simTimeMs &&
+          entityKind == other.entityKind &&
+          entityId == other.entityId &&
+          metric == other.metric &&
+          value == other.value &&
+          unit == other.unit;
+}
+
+class TopologyNodeDto {
+  final String nodeId;
+  final String zoneId;
+  final bool healthy;
+  final int instances;
+
+  const TopologyNodeDto({
+    required this.nodeId,
+    required this.zoneId,
+    required this.healthy,
+    required this.instances,
+  });
+
+  @override
+  int get hashCode =>
+      nodeId.hashCode ^ zoneId.hashCode ^ healthy.hashCode ^ instances.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TopologyNodeDto &&
+          runtimeType == other.runtimeType &&
+          nodeId == other.nodeId &&
+          zoneId == other.zoneId &&
+          healthy == other.healthy &&
+          instances == other.instances;
+}
+
+class TopologyRequestDto {
+  final String id;
+  final int atMs;
+  final String host;
+  final String path;
+  final int status;
+  final int latencyMs;
+  final String outcome;
+  final String? serviceId;
+  final String? instanceId;
+  final List<TopologyHopDto> hops;
+
+  const TopologyRequestDto({
+    required this.id,
+    required this.atMs,
+    required this.host,
+    required this.path,
+    required this.status,
+    required this.latencyMs,
+    required this.outcome,
+    this.serviceId,
+    this.instanceId,
+    required this.hops,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      atMs.hashCode ^
+      host.hashCode ^
+      path.hashCode ^
+      status.hashCode ^
+      latencyMs.hashCode ^
+      outcome.hashCode ^
+      serviceId.hashCode ^
+      instanceId.hashCode ^
+      hops.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TopologyRequestDto &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          atMs == other.atMs &&
+          host == other.host &&
+          path == other.path &&
+          status == other.status &&
+          latencyMs == other.latencyMs &&
+          outcome == other.outcome &&
+          serviceId == other.serviceId &&
+          instanceId == other.instanceId &&
+          hops == other.hops;
+}
+
+class TopologyRunConfigDto {
+  final int maxSimSeconds;
+  final int requestsPerSecond;
+  final int warmupMs;
+  final List<TopologyFaultDto> faults;
+
+  const TopologyRunConfigDto({
+    required this.maxSimSeconds,
+    required this.requestsPerSecond,
+    required this.warmupMs,
+    required this.faults,
+  });
+
+  @override
+  int get hashCode =>
+      maxSimSeconds.hashCode ^
+      requestsPerSecond.hashCode ^
+      warmupMs.hashCode ^
+      faults.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TopologyRunConfigDto &&
+          runtimeType == other.runtimeType &&
+          maxSimSeconds == other.maxSimSeconds &&
+          requestsPerSecond == other.requestsPerSecond &&
+          warmupMs == other.warmupMs &&
+          faults == other.faults;
+}
+
+class TopologyRunFrameDto {
+  final TopologySnapshotDto snapshot;
+  final String topologyName;
+  final int speed;
+  final bool paused;
+  final bool stopped;
+
+  const TopologyRunFrameDto({
+    required this.snapshot,
+    required this.topologyName,
+    required this.speed,
+    required this.paused,
+    required this.stopped,
+  });
+
+  @override
+  int get hashCode =>
+      snapshot.hashCode ^
+      topologyName.hashCode ^
+      speed.hashCode ^
+      paused.hashCode ^
+      stopped.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TopologyRunFrameDto &&
+          runtimeType == other.runtimeType &&
+          snapshot == other.snapshot &&
+          topologyName == other.topologyName &&
+          speed == other.speed &&
+          paused == other.paused &&
+          stopped == other.stopped;
+}
+
+class TopologyRunHandleDto {
+  final String runId;
+  final String topologyId;
+  final String topologyName;
+  final String seed;
+  final int startedAtMs;
+
+  const TopologyRunHandleDto({
+    required this.runId,
+    required this.topologyId,
+    required this.topologyName,
+    required this.seed,
+    required this.startedAtMs,
+  });
+
+  @override
+  int get hashCode =>
+      runId.hashCode ^
+      topologyId.hashCode ^
+      topologyName.hashCode ^
+      seed.hashCode ^
+      startedAtMs.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TopologyRunHandleDto &&
+          runtimeType == other.runtimeType &&
+          runId == other.runId &&
+          topologyId == other.topologyId &&
+          topologyName == other.topologyName &&
+          seed == other.seed &&
+          startedAtMs == other.startedAtMs;
+}
+
+enum TopologyRunStatusDto { running, completed, failed }
+
+class TopologyRunUpdateDto {
+  final TopologyRunFrameDto frame;
+  final List<EventDto> events;
+  final List<LogDto> logs;
+  final List<TopologyMetricDto> metrics;
+  final List<TopologyRequestDto> requests;
+  final bool finalised;
+
+  const TopologyRunUpdateDto({
+    required this.frame,
+    required this.events,
+    required this.logs,
+    required this.metrics,
+    required this.requests,
+    required this.finalised,
+  });
+
+  @override
+  int get hashCode =>
+      frame.hashCode ^
+      events.hashCode ^
+      logs.hashCode ^
+      metrics.hashCode ^
+      requests.hashCode ^
+      finalised.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TopologyRunUpdateDto &&
+          runtimeType == other.runtimeType &&
+          frame == other.frame &&
+          events == other.events &&
+          logs == other.logs &&
+          metrics == other.metrics &&
+          requests == other.requests &&
+          finalised == other.finalised;
+}
+
+class TopologyServiceDto {
+  final String serviceId;
+  final int totalInstances;
+  final int healthyInstances;
+  final int requests;
+  final int errors;
+  final int cacheHits;
+  final int cacheMisses;
+  final int dbQueries;
+
+  const TopologyServiceDto({
+    required this.serviceId,
+    required this.totalInstances,
+    required this.healthyInstances,
+    required this.requests,
+    required this.errors,
+    required this.cacheHits,
+    required this.cacheMisses,
+    required this.dbQueries,
+  });
+
+  @override
+  int get hashCode =>
+      serviceId.hashCode ^
+      totalInstances.hashCode ^
+      healthyInstances.hashCode ^
+      requests.hashCode ^
+      errors.hashCode ^
+      cacheHits.hashCode ^
+      cacheMisses.hashCode ^
+      dbQueries.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TopologyServiceDto &&
+          runtimeType == other.runtimeType &&
+          serviceId == other.serviceId &&
+          totalInstances == other.totalInstances &&
+          healthyInstances == other.healthyInstances &&
+          requests == other.requests &&
+          errors == other.errors &&
+          cacheHits == other.cacheHits &&
+          cacheMisses == other.cacheMisses &&
+          dbQueries == other.dbQueries;
+}
+
+class TopologySnapshotDto {
+  final String runId;
+  final String projectId;
+  final String topologyId;
+  final String topologyHash;
+  final int clockMs;
+  final TopologyRunStatusDto status;
+  final List<TopologyServiceDto> services;
+  final List<TopologyNodeDto> nodes;
+  final TopologyCountersDto counters;
+
+  const TopologySnapshotDto({
+    required this.runId,
+    required this.projectId,
+    required this.topologyId,
+    required this.topologyHash,
+    required this.clockMs,
+    required this.status,
+    required this.services,
+    required this.nodes,
+    required this.counters,
+  });
+
+  @override
+  int get hashCode =>
+      runId.hashCode ^
+      projectId.hashCode ^
+      topologyId.hashCode ^
+      topologyHash.hashCode ^
+      clockMs.hashCode ^
+      status.hashCode ^
+      services.hashCode ^
+      nodes.hashCode ^
+      counters.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TopologySnapshotDto &&
+          runtimeType == other.runtimeType &&
+          runId == other.runId &&
+          projectId == other.projectId &&
+          topologyId == other.topologyId &&
+          topologyHash == other.topologyHash &&
+          clockMs == other.clockMs &&
+          status == other.status &&
+          services == other.services &&
+          nodes == other.nodes &&
+          counters == other.counters;
 }
 
 class TopologySummaryDto {

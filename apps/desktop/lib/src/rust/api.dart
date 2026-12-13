@@ -219,6 +219,42 @@ Future<String> canonicalTopologyJson({required String topologyJson}) => RustLib
     .api
     .crateApiCanonicalTopologyJson(topologyJson: topologyJson);
 
+Future<TopologyRunHandleDto> startTopologyRun({
+  required String topologyId,
+  String? seed,
+  required TopologyRunConfigDto config,
+}) => RustLib.instance.api.crateApiStartTopologyRun(
+  topologyId: topologyId,
+  seed: seed,
+  config: config,
+);
+
+Future<TopologyRunUpdateDto?> advanceTopologyRun({required int elapsedMs}) =>
+    RustLib.instance.api.crateApiAdvanceTopologyRun(elapsedMs: elapsedMs);
+
+Future<TopologyRunUpdateDto> pauseTopologyRun({required String runId}) =>
+    RustLib.instance.api.crateApiPauseTopologyRun(runId: runId);
+
+Future<TopologyRunUpdateDto> resumeTopologyRun({required String runId}) =>
+    RustLib.instance.api.crateApiResumeTopologyRun(runId: runId);
+
+Future<TopologyRunUpdateDto> setTopologyRunSpeed({
+  required String runId,
+  required int speed,
+}) => RustLib.instance.api.crateApiSetTopologyRunSpeed(
+  runId: runId,
+  speed: speed,
+);
+
+Future<TopologyRunUpdateDto> stopTopologyRun({required String runId}) =>
+    RustLib.instance.api.crateApiStopTopologyRun(runId: runId);
+
+Future<String?> getActiveTopologyRunId() =>
+    RustLib.instance.api.crateApiGetActiveTopologyRunId();
+
+Future<TopologyRunFrameDto?> getActiveTopologyFrame() =>
+    RustLib.instance.api.crateApiGetActiveTopologyFrame();
+
 Future<RunHandleDto> startRun({
   required String projectId,
   required String scenarioId,

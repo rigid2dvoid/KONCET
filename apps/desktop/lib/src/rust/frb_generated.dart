@@ -69,7 +69,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 1582499680;
+  int get rustContentHash => -488229839;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -82,6 +82,10 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
 
 abstract class RustLibApi extends BaseApi {
   Future<RunUpdateDto?> crateApiAdvanceSession({required int elapsedMs});
+
+  Future<TopologyRunUpdateDto?> crateApiAdvanceTopologyRun({
+    required int elapsedMs,
+  });
 
   Future<ProjectDetailDto> crateApiArchiveProject({required String projectId});
 
@@ -159,6 +163,10 @@ abstract class RustLibApi extends BaseApi {
 
   Future<String?> crateApiGetActiveRunId();
 
+  Future<TopologyRunFrameDto?> crateApiGetActiveTopologyFrame();
+
+  Future<String?> crateApiGetActiveTopologyRunId();
+
   Future<AppInfoDto> crateApiGetAppInfo();
 
   Future<StorageUsageDto> crateApiGetDataUsage();
@@ -232,6 +240,10 @@ abstract class RustLibApi extends BaseApi {
 
   Future<RunUpdateDto> crateApiPauseRun({required String runId});
 
+  Future<TopologyRunUpdateDto> crateApiPauseTopologyRun({
+    required String runId,
+  });
+
   Future<String> crateApiPuzzleApplyRepair({required String repairId});
 
   Future<String> crateApiPuzzleBind({
@@ -283,6 +295,10 @@ abstract class RustLibApi extends BaseApi {
 
   Future<RunUpdateDto> crateApiResumeRun({required String runId});
 
+  Future<TopologyRunUpdateDto> crateApiResumeTopologyRun({
+    required String runId,
+  });
+
   Future<ProjectDetailDto> crateApiSetProjectDescription({
     required String projectId,
     required String description,
@@ -298,6 +314,11 @@ abstract class RustLibApi extends BaseApi {
     required String valueJson,
   });
 
+  Future<TopologyRunUpdateDto> crateApiSetTopologyRunSpeed({
+    required String runId,
+    required int speed,
+  });
+
   Future<void> crateApiShutdownApp();
 
   Future<RunHandleDto> crateApiStartRun({
@@ -306,7 +327,15 @@ abstract class RustLibApi extends BaseApi {
     String? seed,
   });
 
+  Future<TopologyRunHandleDto> crateApiStartTopologyRun({
+    required String topologyId,
+    String? seed,
+    required TopologyRunConfigDto config,
+  });
+
   Future<RunUpdateDto> crateApiStopRun({required String runId});
+
+  Future<TopologyRunUpdateDto> crateApiStopTopologyRun({required String runId});
 
   Stream<LogBatchDto> crateApiSubscribeLogsStream({required String runId});
 
@@ -398,6 +427,38 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
+  Future<TopologyRunUpdateDto?> crateApiAdvanceTopologyRun({
+    required int elapsedMs,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_CastedPrimitive_u_64(elapsedMs, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 2,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_box_autoadd_topology_run_update_dto,
+          decodeErrorData: sse_decode_bridge_error,
+        ),
+        constMeta: kCrateApiAdvanceTopologyRunConstMeta,
+        argValues: [elapsedMs],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAdvanceTopologyRunConstMeta => const TaskConstMeta(
+    debugName: "advance_topology_run",
+    argNames: ["elapsedMs"],
+  );
+
+  @override
   Future<ProjectDetailDto> crateApiArchiveProject({required String projectId}) {
     return handler.executeNormal(
       NormalTask(
@@ -407,7 +468,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 2,
+            funcId: 3,
             port: port_,
           );
         },
@@ -437,7 +498,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 3,
+            funcId: 4,
             port: port_,
           );
         },
@@ -465,7 +526,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 4,
+            funcId: 5,
             port: port_,
           );
         },
@@ -496,7 +557,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 5,
+            funcId: 6,
             port: port_,
           );
         },
@@ -527,7 +588,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 6,
+            funcId: 7,
             port: port_,
           );
         },
@@ -554,7 +615,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 7,
+            funcId: 8,
             port: port_,
           );
         },
@@ -582,7 +643,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 8,
+            funcId: 9,
             port: port_,
           );
         },
@@ -610,7 +671,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 9,
+            funcId: 10,
             port: port_,
           );
         },
@@ -638,7 +699,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 10,
+            funcId: 11,
             port: port_,
           );
         },
@@ -666,7 +727,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 11,
+            funcId: 12,
             port: port_,
           );
         },
@@ -693,7 +754,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 12,
+            funcId: 13,
             port: port_,
           );
         },
@@ -727,7 +788,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 13,
+            funcId: 14,
             port: port_,
           );
         },
@@ -763,7 +824,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 14,
+            funcId: 15,
             port: port_,
           );
         },
@@ -799,7 +860,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 15,
+            funcId: 16,
             port: port_,
           );
         },
@@ -833,7 +894,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 16,
+            funcId: 17,
             port: port_,
           );
         },
@@ -863,7 +924,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 17,
+            funcId: 18,
             port: port_,
           );
         },
@@ -891,7 +952,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 18,
+            funcId: 19,
             port: port_,
           );
         },
@@ -919,7 +980,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 19,
+            funcId: 20,
             port: port_,
           );
         },
@@ -947,7 +1008,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 20,
+            funcId: 21,
             port: port_,
           );
         },
@@ -977,7 +1038,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 21,
+            funcId: 22,
             port: port_,
           );
         },
@@ -1007,7 +1068,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 22,
+            funcId: 23,
             port: port_,
           );
         },
@@ -1039,7 +1100,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 23,
+            funcId: 24,
             port: port_,
           );
         },
@@ -1069,7 +1130,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 24,
+            funcId: 25,
             port: port_,
           );
         },
@@ -1101,7 +1162,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 25,
+            funcId: 26,
             port: port_,
           );
         },
@@ -1133,7 +1194,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 26,
+            funcId: 27,
             port: port_,
           );
         },
@@ -1162,7 +1223,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 27,
+            funcId: 28,
             port: port_,
           );
         },
@@ -1189,7 +1250,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 28,
+            funcId: 29,
             port: port_,
           );
         },
@@ -1208,6 +1269,63 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "get_active_run_id", argNames: []);
 
   @override
+  Future<TopologyRunFrameDto?> crateApiGetActiveTopologyFrame() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 30,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_box_autoadd_topology_run_frame_dto,
+          decodeErrorData: sse_decode_bridge_error,
+        ),
+        constMeta: kCrateApiGetActiveTopologyFrameConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiGetActiveTopologyFrameConstMeta =>
+      const TaskConstMeta(debugName: "get_active_topology_frame", argNames: []);
+
+  @override
+  Future<String?> crateApiGetActiveTopologyRunId() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 31,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: sse_decode_bridge_error,
+        ),
+        constMeta: kCrateApiGetActiveTopologyRunIdConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiGetActiveTopologyRunIdConstMeta =>
+      const TaskConstMeta(
+        debugName: "get_active_topology_run_id",
+        argNames: [],
+      );
+
+  @override
   Future<AppInfoDto> crateApiGetAppInfo() {
     return handler.executeNormal(
       NormalTask(
@@ -1216,7 +1334,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 29,
+            funcId: 32,
             port: port_,
           );
         },
@@ -1243,7 +1361,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 30,
+            funcId: 33,
             port: port_,
           );
         },
@@ -1270,7 +1388,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 31,
+            funcId: 34,
             port: port_,
           );
         },
@@ -1298,7 +1416,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 32,
+            funcId: 35,
             port: port_,
           );
         },
@@ -1326,7 +1444,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 33,
+            funcId: 36,
             port: port_,
           );
         },
@@ -1362,7 +1480,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 34,
+            funcId: 37,
             port: port_,
           );
         },
@@ -1396,7 +1514,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 35,
+            funcId: 38,
             port: port_,
           );
         },
@@ -1430,7 +1548,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 36,
+            funcId: 39,
             port: port_,
           );
         },
@@ -1460,7 +1578,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 37,
+            funcId: 40,
             port: port_,
           );
         },
@@ -1488,7 +1606,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 38,
+            funcId: 41,
             port: port_,
           );
         },
@@ -1518,7 +1636,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 39,
+            funcId: 42,
             port: port_,
           );
         },
@@ -1548,7 +1666,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 40,
+            funcId: 43,
             port: port_,
           );
         },
@@ -1578,7 +1696,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 41,
+            funcId: 44,
             port: port_,
           );
         },
@@ -1606,7 +1724,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 42,
+            funcId: 45,
             port: port_,
           );
         },
@@ -1638,7 +1756,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 43,
+            funcId: 46,
             port: port_,
           );
         },
@@ -1667,7 +1785,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 44,
+            funcId: 47,
             port: port_,
           );
         },
@@ -1699,7 +1817,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 45,
+            funcId: 48,
             port: port_,
           );
         },
@@ -1731,7 +1849,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 46,
+            funcId: 49,
             port: port_,
           );
         },
@@ -1758,7 +1876,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 47,
+            funcId: 50,
             port: port_,
           );
         },
@@ -1788,7 +1906,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 48,
+            funcId: 51,
             port: port_,
           );
         },
@@ -1815,7 +1933,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 49,
+            funcId: 52,
             port: port_,
           );
         },
@@ -1842,7 +1960,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 50,
+            funcId: 53,
             port: port_,
           );
         },
@@ -1872,7 +1990,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 51,
+            funcId: 54,
             port: port_,
           );
         },
@@ -1902,7 +2020,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 52,
+            funcId: 55,
             port: port_,
           );
         },
@@ -1921,6 +2039,36 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "pause_run", argNames: ["runId"]);
 
   @override
+  Future<TopologyRunUpdateDto> crateApiPauseTopologyRun({
+    required String runId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(runId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 56,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_topology_run_update_dto,
+          decodeErrorData: sse_decode_bridge_error,
+        ),
+        constMeta: kCrateApiPauseTopologyRunConstMeta,
+        argValues: [runId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiPauseTopologyRunConstMeta =>
+      const TaskConstMeta(debugName: "pause_topology_run", argNames: ["runId"]);
+
+  @override
   Future<String> crateApiPuzzleApplyRepair({required String repairId}) {
     return handler.executeNormal(
       NormalTask(
@@ -1930,7 +2078,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 53,
+            funcId: 57,
             port: port_,
           );
         },
@@ -1966,7 +2114,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 54,
+            funcId: 58,
             port: port_,
           );
         },
@@ -1995,7 +2143,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 55,
+            funcId: 59,
             port: port_,
           );
         },
@@ -2022,7 +2170,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 56,
+            funcId: 60,
             port: port_,
           );
         },
@@ -2050,7 +2198,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 57,
+            funcId: 61,
             port: port_,
           );
         },
@@ -2077,7 +2225,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 58,
+            funcId: 62,
             port: port_,
           );
         },
@@ -2104,7 +2252,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 59,
+            funcId: 63,
             port: port_,
           );
         },
@@ -2131,7 +2279,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 60,
+            funcId: 64,
             port: port_,
           );
         },
@@ -2159,7 +2307,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 61,
+            funcId: 65,
             port: port_,
           );
         },
@@ -2194,7 +2342,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 62,
+            funcId: 66,
             port: port_,
           );
         },
@@ -2224,7 +2372,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 63,
+            funcId: 67,
             port: port_,
           );
         },
@@ -2253,7 +2401,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 64,
+            funcId: 68,
             port: port_,
           );
         },
@@ -2285,7 +2433,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 65,
+            funcId: 69,
             port: port_,
           );
         },
@@ -2319,7 +2467,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 66,
+            funcId: 70,
             port: port_,
           );
         },
@@ -2355,7 +2503,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 67,
+            funcId: 71,
             port: port_,
           );
         },
@@ -2385,7 +2533,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 68,
+            funcId: 72,
             port: port_,
           );
         },
@@ -2413,7 +2561,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 69,
+            funcId: 73,
             port: port_,
           );
         },
@@ -2432,6 +2580,38 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "resume_run", argNames: ["runId"]);
 
   @override
+  Future<TopologyRunUpdateDto> crateApiResumeTopologyRun({
+    required String runId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(runId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 74,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_topology_run_update_dto,
+          decodeErrorData: sse_decode_bridge_error,
+        ),
+        constMeta: kCrateApiResumeTopologyRunConstMeta,
+        argValues: [runId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiResumeTopologyRunConstMeta => const TaskConstMeta(
+    debugName: "resume_topology_run",
+    argNames: ["runId"],
+  );
+
+  @override
   Future<ProjectDetailDto> crateApiSetProjectDescription({
     required String projectId,
     required String description,
@@ -2445,7 +2625,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 70,
+            funcId: 75,
             port: port_,
           );
         },
@@ -2480,7 +2660,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 71,
+            funcId: 76,
             port: port_,
           );
         },
@@ -2514,7 +2694,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 72,
+            funcId: 77,
             port: port_,
           );
         },
@@ -2535,6 +2715,41 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
+  Future<TopologyRunUpdateDto> crateApiSetTopologyRunSpeed({
+    required String runId,
+    required int speed,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(runId, serializer);
+          sse_encode_u_8(speed, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 78,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_topology_run_update_dto,
+          decodeErrorData: sse_decode_bridge_error,
+        ),
+        constMeta: kCrateApiSetTopologyRunSpeedConstMeta,
+        argValues: [runId, speed],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiSetTopologyRunSpeedConstMeta =>
+      const TaskConstMeta(
+        debugName: "set_topology_run_speed",
+        argNames: ["runId", "speed"],
+      );
+
+  @override
   Future<void> crateApiShutdownApp() {
     return handler.executeNormal(
       NormalTask(
@@ -2543,7 +2758,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 73,
+            funcId: 79,
             port: port_,
           );
         },
@@ -2577,7 +2792,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 74,
+            funcId: 80,
             port: port_,
           );
         },
@@ -2598,6 +2813,42 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
+  Future<TopologyRunHandleDto> crateApiStartTopologyRun({
+    required String topologyId,
+    String? seed,
+    required TopologyRunConfigDto config,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(topologyId, serializer);
+          sse_encode_opt_String(seed, serializer);
+          sse_encode_box_autoadd_topology_run_config_dto(config, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 81,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_topology_run_handle_dto,
+          decodeErrorData: sse_decode_bridge_error,
+        ),
+        constMeta: kCrateApiStartTopologyRunConstMeta,
+        argValues: [topologyId, seed, config],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStartTopologyRunConstMeta => const TaskConstMeta(
+    debugName: "start_topology_run",
+    argNames: ["topologyId", "seed", "config"],
+  );
+
+  @override
   Future<RunUpdateDto> crateApiStopRun({required String runId}) {
     return handler.executeNormal(
       NormalTask(
@@ -2607,7 +2858,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 75,
+            funcId: 82,
             port: port_,
           );
         },
@@ -2626,6 +2877,36 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "stop_run", argNames: ["runId"]);
 
   @override
+  Future<TopologyRunUpdateDto> crateApiStopTopologyRun({
+    required String runId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(runId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 83,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_topology_run_update_dto,
+          decodeErrorData: sse_decode_bridge_error,
+        ),
+        constMeta: kCrateApiStopTopologyRunConstMeta,
+        argValues: [runId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStopTopologyRunConstMeta =>
+      const TaskConstMeta(debugName: "stop_topology_run", argNames: ["runId"]);
+
+  @override
   Stream<LogBatchDto> crateApiSubscribeLogsStream({required String runId}) {
     final sink = RustStreamSink<LogBatchDto>();
     unawaited(
@@ -2638,7 +2919,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 76,
+              funcId: 84,
               port: port_,
             );
           },
@@ -2676,7 +2957,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 77,
+              funcId: 85,
               port: port_,
             );
           },
@@ -2714,7 +2995,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 78,
+              funcId: 86,
               port: port_,
             );
           },
@@ -2751,7 +3032,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 79,
+            funcId: 87,
             port: port_,
           );
         },
@@ -2783,7 +3064,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 80,
+            funcId: 88,
             port: port_,
           );
         },
@@ -2819,7 +3100,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 81,
+            funcId: 89,
             port: port_,
           );
         },
@@ -2855,7 +3136,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 82,
+            funcId: 90,
             port: port_,
           );
         },
@@ -2889,7 +3170,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 83,
+            funcId: 91,
             port: port_,
           );
         },
@@ -2921,7 +3202,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 84,
+            funcId: 92,
             port: port_,
           );
         },
@@ -2953,7 +3234,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 85,
+            funcId: 93,
             port: port_,
           );
         },
@@ -2989,7 +3270,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 86,
+            funcId: 94,
             port: port_,
           );
         },
@@ -3144,6 +3425,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  double dco_decode_box_autoadd_f_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as double;
+  }
+
+  @protected
   FailureReasonDto dco_decode_box_autoadd_failure_reason_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_failure_reason_dto(raw);
@@ -3209,6 +3496,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   SimulatedImageDto dco_decode_box_autoadd_simulated_image_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_simulated_image_dto(raw);
+  }
+
+  @protected
+  TopologyRunConfigDto dco_decode_box_autoadd_topology_run_config_dto(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_topology_run_config_dto(raw);
+  }
+
+  @protected
+  TopologyRunFrameDto dco_decode_box_autoadd_topology_run_frame_dto(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_topology_run_frame_dto(raw);
+  }
+
+  @protected
+  TopologyRunUpdateDto dco_decode_box_autoadd_topology_run_update_dto(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_topology_run_update_dto(raw);
   }
 
   @protected
@@ -3599,6 +3910,42 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<TopologyFaultDto> dco_decode_list_topology_fault_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_topology_fault_dto).toList();
+  }
+
+  @protected
+  List<TopologyHopDto> dco_decode_list_topology_hop_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_topology_hop_dto).toList();
+  }
+
+  @protected
+  List<TopologyMetricDto> dco_decode_list_topology_metric_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_topology_metric_dto).toList();
+  }
+
+  @protected
+  List<TopologyNodeDto> dco_decode_list_topology_node_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_topology_node_dto).toList();
+  }
+
+  @protected
+  List<TopologyRequestDto> dco_decode_list_topology_request_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_topology_request_dto).toList();
+  }
+
+  @protected
+  List<TopologyServiceDto> dco_decode_list_topology_service_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_topology_service_dto).toList();
+  }
+
+  @protected
   List<TopologySummaryDto> dco_decode_list_topology_summary_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_topology_summary_dto).toList();
@@ -3778,6 +4125,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  double? dco_decode_opt_box_autoadd_f_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_f_64(raw);
+  }
+
+  @protected
   FailureReasonDto? dco_decode_opt_box_autoadd_failure_reason_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_failure_reason_dto(raw);
@@ -3825,6 +4178,26 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_simulated_image_dto(raw);
+  }
+
+  @protected
+  TopologyRunFrameDto? dco_decode_opt_box_autoadd_topology_run_frame_dto(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null
+        ? null
+        : dco_decode_box_autoadd_topology_run_frame_dto(raw);
+  }
+
+  @protected
+  TopologyRunUpdateDto? dco_decode_opt_box_autoadd_topology_run_update_dto(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null
+        ? null
+        : dco_decode_box_autoadd_topology_run_update_dto(raw);
   }
 
   @protected
@@ -4294,6 +4667,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  TopologyCountersDto dco_decode_topology_counters_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    return TopologyCountersDto(
+      requests: dco_decode_CastedPrimitive_u_64(arr[0]),
+      succeeded: dco_decode_CastedPrimitive_u_64(arr[1]),
+      failed: dco_decode_CastedPrimitive_u_64(arr[2]),
+      blocked: dco_decode_CastedPrimitive_u_64(arr[3]),
+      cacheHits: dco_decode_CastedPrimitive_u_64(arr[4]),
+      cacheMisses: dco_decode_CastedPrimitive_u_64(arr[5]),
+      dbQueries: dco_decode_CastedPrimitive_u_64(arr[6]),
+    );
+  }
+
+  @protected
   TopologyDetailDto dco_decode_topology_detail_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -4316,6 +4706,194 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  TopologyFaultDto dco_decode_topology_fault_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return TopologyFaultDto(
+      atMs: dco_decode_CastedPrimitive_i_64(arr[0]),
+      durationMs: dco_decode_CastedPrimitive_i_64(arr[1]),
+      kind: dco_decode_topology_fault_kind_dto(arr[2]),
+      target: dco_decode_String(arr[3]),
+      value: dco_decode_opt_box_autoadd_f_64(arr[4]),
+    );
+  }
+
+  @protected
+  TopologyFaultKindDto dco_decode_topology_fault_kind_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return TopologyFaultKindDto.values[raw as int];
+  }
+
+  @protected
+  TopologyHopDto dco_decode_topology_hop_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return TopologyHopDto(
+      componentId: dco_decode_String(arr[0]),
+      kind: dco_decode_String(arr[1]),
+      outcome: dco_decode_String(arr[2]),
+      latencyMs: dco_decode_u_32(arr[3]),
+    );
+  }
+
+  @protected
+  TopologyMetricDto dco_decode_topology_metric_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return TopologyMetricDto(
+      simTimeMs: dco_decode_CastedPrimitive_i_64(arr[0]),
+      entityKind: dco_decode_String(arr[1]),
+      entityId: dco_decode_String(arr[2]),
+      metric: dco_decode_String(arr[3]),
+      value: dco_decode_f_64(arr[4]),
+      unit: dco_decode_String(arr[5]),
+    );
+  }
+
+  @protected
+  TopologyNodeDto dco_decode_topology_node_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return TopologyNodeDto(
+      nodeId: dco_decode_String(arr[0]),
+      zoneId: dco_decode_String(arr[1]),
+      healthy: dco_decode_bool(arr[2]),
+      instances: dco_decode_u_32(arr[3]),
+    );
+  }
+
+  @protected
+  TopologyRequestDto dco_decode_topology_request_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 10)
+      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
+    return TopologyRequestDto(
+      id: dco_decode_String(arr[0]),
+      atMs: dco_decode_CastedPrimitive_i_64(arr[1]),
+      host: dco_decode_String(arr[2]),
+      path: dco_decode_String(arr[3]),
+      status: dco_decode_u_16(arr[4]),
+      latencyMs: dco_decode_u_32(arr[5]),
+      outcome: dco_decode_String(arr[6]),
+      serviceId: dco_decode_opt_String(arr[7]),
+      instanceId: dco_decode_opt_String(arr[8]),
+      hops: dco_decode_list_topology_hop_dto(arr[9]),
+    );
+  }
+
+  @protected
+  TopologyRunConfigDto dco_decode_topology_run_config_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return TopologyRunConfigDto(
+      maxSimSeconds: dco_decode_u_32(arr[0]),
+      requestsPerSecond: dco_decode_u_32(arr[1]),
+      warmupMs: dco_decode_CastedPrimitive_i_64(arr[2]),
+      faults: dco_decode_list_topology_fault_dto(arr[3]),
+    );
+  }
+
+  @protected
+  TopologyRunFrameDto dco_decode_topology_run_frame_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return TopologyRunFrameDto(
+      snapshot: dco_decode_topology_snapshot_dto(arr[0]),
+      topologyName: dco_decode_String(arr[1]),
+      speed: dco_decode_u_8(arr[2]),
+      paused: dco_decode_bool(arr[3]),
+      stopped: dco_decode_bool(arr[4]),
+    );
+  }
+
+  @protected
+  TopologyRunHandleDto dco_decode_topology_run_handle_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return TopologyRunHandleDto(
+      runId: dco_decode_String(arr[0]),
+      topologyId: dco_decode_String(arr[1]),
+      topologyName: dco_decode_String(arr[2]),
+      seed: dco_decode_String(arr[3]),
+      startedAtMs: dco_decode_CastedPrimitive_i_64(arr[4]),
+    );
+  }
+
+  @protected
+  TopologyRunStatusDto dco_decode_topology_run_status_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return TopologyRunStatusDto.values[raw as int];
+  }
+
+  @protected
+  TopologyRunUpdateDto dco_decode_topology_run_update_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return TopologyRunUpdateDto(
+      frame: dco_decode_topology_run_frame_dto(arr[0]),
+      events: dco_decode_list_event_dto(arr[1]),
+      logs: dco_decode_list_log_dto(arr[2]),
+      metrics: dco_decode_list_topology_metric_dto(arr[3]),
+      requests: dco_decode_list_topology_request_dto(arr[4]),
+      finalised: dco_decode_bool(arr[5]),
+    );
+  }
+
+  @protected
+  TopologyServiceDto dco_decode_topology_service_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+    return TopologyServiceDto(
+      serviceId: dco_decode_String(arr[0]),
+      totalInstances: dco_decode_u_32(arr[1]),
+      healthyInstances: dco_decode_u_32(arr[2]),
+      requests: dco_decode_CastedPrimitive_u_64(arr[3]),
+      errors: dco_decode_CastedPrimitive_u_64(arr[4]),
+      cacheHits: dco_decode_CastedPrimitive_u_64(arr[5]),
+      cacheMisses: dco_decode_CastedPrimitive_u_64(arr[6]),
+      dbQueries: dco_decode_CastedPrimitive_u_64(arr[7]),
+    );
+  }
+
+  @protected
+  TopologySnapshotDto dco_decode_topology_snapshot_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 9)
+      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+    return TopologySnapshotDto(
+      runId: dco_decode_String(arr[0]),
+      projectId: dco_decode_String(arr[1]),
+      topologyId: dco_decode_String(arr[2]),
+      topologyHash: dco_decode_String(arr[3]),
+      clockMs: dco_decode_CastedPrimitive_i_64(arr[4]),
+      status: dco_decode_topology_run_status_dto(arr[5]),
+      services: dco_decode_list_topology_service_dto(arr[6]),
+      nodes: dco_decode_list_topology_node_dto(arr[7]),
+      counters: dco_decode_topology_counters_dto(arr[8]),
+    );
+  }
+
+  @protected
   TopologySummaryDto dco_decode_topology_summary_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -4332,6 +4910,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       createdAtMs: dco_decode_CastedPrimitive_i_64(arr[7]),
       updatedAtMs: dco_decode_CastedPrimitive_i_64(arr[8]),
     );
+  }
+
+  @protected
+  int dco_decode_u_16(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
   }
 
   @protected
@@ -4534,6 +5118,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  double sse_decode_box_autoadd_f_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_f_64(deserializer));
+  }
+
+  @protected
   FailureReasonDto sse_decode_box_autoadd_failure_reason_dto(
     SseDeserializer deserializer,
   ) {
@@ -4617,6 +5207,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_simulated_image_dto(deserializer));
+  }
+
+  @protected
+  TopologyRunConfigDto sse_decode_box_autoadd_topology_run_config_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_topology_run_config_dto(deserializer));
+  }
+
+  @protected
+  TopologyRunFrameDto sse_decode_box_autoadd_topology_run_frame_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_topology_run_frame_dto(deserializer));
+  }
+
+  @protected
+  TopologyRunUpdateDto sse_decode_box_autoadd_topology_run_update_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_topology_run_update_dto(deserializer));
   }
 
   @protected
@@ -5196,6 +5810,90 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<TopologyFaultDto> sse_decode_list_topology_fault_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <TopologyFaultDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_topology_fault_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<TopologyHopDto> sse_decode_list_topology_hop_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <TopologyHopDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_topology_hop_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<TopologyMetricDto> sse_decode_list_topology_metric_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <TopologyMetricDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_topology_metric_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<TopologyNodeDto> sse_decode_list_topology_node_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <TopologyNodeDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_topology_node_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<TopologyRequestDto> sse_decode_list_topology_request_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <TopologyRequestDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_topology_request_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<TopologyServiceDto> sse_decode_list_topology_service_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <TopologyServiceDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_topology_service_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<TopologySummaryDto> sse_decode_list_topology_summary_dto(
     SseDeserializer deserializer,
   ) {
@@ -5455,6 +6153,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  double? sse_decode_opt_box_autoadd_f_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_f_64(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   FailureReasonDto? sse_decode_opt_box_autoadd_failure_reason_dto(
     SseDeserializer deserializer,
   ) {
@@ -5551,6 +6260,32 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_simulated_image_dto(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  TopologyRunFrameDto? sse_decode_opt_box_autoadd_topology_run_frame_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_topology_run_frame_dto(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  TopologyRunUpdateDto? sse_decode_opt_box_autoadd_topology_run_update_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_topology_run_update_dto(deserializer));
     } else {
       return null;
     }
@@ -6161,6 +6896,29 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  TopologyCountersDto sse_decode_topology_counters_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_requests = sse_decode_CastedPrimitive_u_64(deserializer);
+    var var_succeeded = sse_decode_CastedPrimitive_u_64(deserializer);
+    var var_failed = sse_decode_CastedPrimitive_u_64(deserializer);
+    var var_blocked = sse_decode_CastedPrimitive_u_64(deserializer);
+    var var_cacheHits = sse_decode_CastedPrimitive_u_64(deserializer);
+    var var_cacheMisses = sse_decode_CastedPrimitive_u_64(deserializer);
+    var var_dbQueries = sse_decode_CastedPrimitive_u_64(deserializer);
+    return TopologyCountersDto(
+      requests: var_requests,
+      succeeded: var_succeeded,
+      failed: var_failed,
+      blocked: var_blocked,
+      cacheHits: var_cacheHits,
+      cacheMisses: var_cacheMisses,
+      dbQueries: var_dbQueries,
+    );
+  }
+
+  @protected
   TopologyDetailDto sse_decode_topology_detail_dto(
     SseDeserializer deserializer,
   ) {
@@ -6194,6 +6952,249 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  TopologyFaultDto sse_decode_topology_fault_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_atMs = sse_decode_CastedPrimitive_i_64(deserializer);
+    var var_durationMs = sse_decode_CastedPrimitive_i_64(deserializer);
+    var var_kind = sse_decode_topology_fault_kind_dto(deserializer);
+    var var_target = sse_decode_String(deserializer);
+    var var_value = sse_decode_opt_box_autoadd_f_64(deserializer);
+    return TopologyFaultDto(
+      atMs: var_atMs,
+      durationMs: var_durationMs,
+      kind: var_kind,
+      target: var_target,
+      value: var_value,
+    );
+  }
+
+  @protected
+  TopologyFaultKindDto sse_decode_topology_fault_kind_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return TopologyFaultKindDto.values[inner];
+  }
+
+  @protected
+  TopologyHopDto sse_decode_topology_hop_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_componentId = sse_decode_String(deserializer);
+    var var_kind = sse_decode_String(deserializer);
+    var var_outcome = sse_decode_String(deserializer);
+    var var_latencyMs = sse_decode_u_32(deserializer);
+    return TopologyHopDto(
+      componentId: var_componentId,
+      kind: var_kind,
+      outcome: var_outcome,
+      latencyMs: var_latencyMs,
+    );
+  }
+
+  @protected
+  TopologyMetricDto sse_decode_topology_metric_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_simTimeMs = sse_decode_CastedPrimitive_i_64(deserializer);
+    var var_entityKind = sse_decode_String(deserializer);
+    var var_entityId = sse_decode_String(deserializer);
+    var var_metric = sse_decode_String(deserializer);
+    var var_value = sse_decode_f_64(deserializer);
+    var var_unit = sse_decode_String(deserializer);
+    return TopologyMetricDto(
+      simTimeMs: var_simTimeMs,
+      entityKind: var_entityKind,
+      entityId: var_entityId,
+      metric: var_metric,
+      value: var_value,
+      unit: var_unit,
+    );
+  }
+
+  @protected
+  TopologyNodeDto sse_decode_topology_node_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_nodeId = sse_decode_String(deserializer);
+    var var_zoneId = sse_decode_String(deserializer);
+    var var_healthy = sse_decode_bool(deserializer);
+    var var_instances = sse_decode_u_32(deserializer);
+    return TopologyNodeDto(
+      nodeId: var_nodeId,
+      zoneId: var_zoneId,
+      healthy: var_healthy,
+      instances: var_instances,
+    );
+  }
+
+  @protected
+  TopologyRequestDto sse_decode_topology_request_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_atMs = sse_decode_CastedPrimitive_i_64(deserializer);
+    var var_host = sse_decode_String(deserializer);
+    var var_path = sse_decode_String(deserializer);
+    var var_status = sse_decode_u_16(deserializer);
+    var var_latencyMs = sse_decode_u_32(deserializer);
+    var var_outcome = sse_decode_String(deserializer);
+    var var_serviceId = sse_decode_opt_String(deserializer);
+    var var_instanceId = sse_decode_opt_String(deserializer);
+    var var_hops = sse_decode_list_topology_hop_dto(deserializer);
+    return TopologyRequestDto(
+      id: var_id,
+      atMs: var_atMs,
+      host: var_host,
+      path: var_path,
+      status: var_status,
+      latencyMs: var_latencyMs,
+      outcome: var_outcome,
+      serviceId: var_serviceId,
+      instanceId: var_instanceId,
+      hops: var_hops,
+    );
+  }
+
+  @protected
+  TopologyRunConfigDto sse_decode_topology_run_config_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_maxSimSeconds = sse_decode_u_32(deserializer);
+    var var_requestsPerSecond = sse_decode_u_32(deserializer);
+    var var_warmupMs = sse_decode_CastedPrimitive_i_64(deserializer);
+    var var_faults = sse_decode_list_topology_fault_dto(deserializer);
+    return TopologyRunConfigDto(
+      maxSimSeconds: var_maxSimSeconds,
+      requestsPerSecond: var_requestsPerSecond,
+      warmupMs: var_warmupMs,
+      faults: var_faults,
+    );
+  }
+
+  @protected
+  TopologyRunFrameDto sse_decode_topology_run_frame_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_snapshot = sse_decode_topology_snapshot_dto(deserializer);
+    var var_topologyName = sse_decode_String(deserializer);
+    var var_speed = sse_decode_u_8(deserializer);
+    var var_paused = sse_decode_bool(deserializer);
+    var var_stopped = sse_decode_bool(deserializer);
+    return TopologyRunFrameDto(
+      snapshot: var_snapshot,
+      topologyName: var_topologyName,
+      speed: var_speed,
+      paused: var_paused,
+      stopped: var_stopped,
+    );
+  }
+
+  @protected
+  TopologyRunHandleDto sse_decode_topology_run_handle_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_runId = sse_decode_String(deserializer);
+    var var_topologyId = sse_decode_String(deserializer);
+    var var_topologyName = sse_decode_String(deserializer);
+    var var_seed = sse_decode_String(deserializer);
+    var var_startedAtMs = sse_decode_CastedPrimitive_i_64(deserializer);
+    return TopologyRunHandleDto(
+      runId: var_runId,
+      topologyId: var_topologyId,
+      topologyName: var_topologyName,
+      seed: var_seed,
+      startedAtMs: var_startedAtMs,
+    );
+  }
+
+  @protected
+  TopologyRunStatusDto sse_decode_topology_run_status_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return TopologyRunStatusDto.values[inner];
+  }
+
+  @protected
+  TopologyRunUpdateDto sse_decode_topology_run_update_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_frame = sse_decode_topology_run_frame_dto(deserializer);
+    var var_events = sse_decode_list_event_dto(deserializer);
+    var var_logs = sse_decode_list_log_dto(deserializer);
+    var var_metrics = sse_decode_list_topology_metric_dto(deserializer);
+    var var_requests = sse_decode_list_topology_request_dto(deserializer);
+    var var_finalised = sse_decode_bool(deserializer);
+    return TopologyRunUpdateDto(
+      frame: var_frame,
+      events: var_events,
+      logs: var_logs,
+      metrics: var_metrics,
+      requests: var_requests,
+      finalised: var_finalised,
+    );
+  }
+
+  @protected
+  TopologyServiceDto sse_decode_topology_service_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_serviceId = sse_decode_String(deserializer);
+    var var_totalInstances = sse_decode_u_32(deserializer);
+    var var_healthyInstances = sse_decode_u_32(deserializer);
+    var var_requests = sse_decode_CastedPrimitive_u_64(deserializer);
+    var var_errors = sse_decode_CastedPrimitive_u_64(deserializer);
+    var var_cacheHits = sse_decode_CastedPrimitive_u_64(deserializer);
+    var var_cacheMisses = sse_decode_CastedPrimitive_u_64(deserializer);
+    var var_dbQueries = sse_decode_CastedPrimitive_u_64(deserializer);
+    return TopologyServiceDto(
+      serviceId: var_serviceId,
+      totalInstances: var_totalInstances,
+      healthyInstances: var_healthyInstances,
+      requests: var_requests,
+      errors: var_errors,
+      cacheHits: var_cacheHits,
+      cacheMisses: var_cacheMisses,
+      dbQueries: var_dbQueries,
+    );
+  }
+
+  @protected
+  TopologySnapshotDto sse_decode_topology_snapshot_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_runId = sse_decode_String(deserializer);
+    var var_projectId = sse_decode_String(deserializer);
+    var var_topologyId = sse_decode_String(deserializer);
+    var var_topologyHash = sse_decode_String(deserializer);
+    var var_clockMs = sse_decode_CastedPrimitive_i_64(deserializer);
+    var var_status = sse_decode_topology_run_status_dto(deserializer);
+    var var_services = sse_decode_list_topology_service_dto(deserializer);
+    var var_nodes = sse_decode_list_topology_node_dto(deserializer);
+    var var_counters = sse_decode_topology_counters_dto(deserializer);
+    return TopologySnapshotDto(
+      runId: var_runId,
+      projectId: var_projectId,
+      topologyId: var_topologyId,
+      topologyHash: var_topologyHash,
+      clockMs: var_clockMs,
+      status: var_status,
+      services: var_services,
+      nodes: var_nodes,
+      counters: var_counters,
+    );
+  }
+
+  @protected
   TopologySummaryDto sse_decode_topology_summary_dto(
     SseDeserializer deserializer,
   ) {
@@ -6218,6 +7219,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       createdAtMs: var_createdAtMs,
       updatedAtMs: var_updatedAtMs,
     );
+  }
+
+  @protected
+  int sse_decode_u_16(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getUint16();
   }
 
   @protected
@@ -6443,6 +7450,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_f_64(double self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_64(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_failure_reason_dto(
     FailureReasonDto self,
     SseSerializer serializer,
@@ -6536,6 +7549,33 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_simulated_image_dto(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_topology_run_config_dto(
+    TopologyRunConfigDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_topology_run_config_dto(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_topology_run_frame_dto(
+    TopologyRunFrameDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_topology_run_frame_dto(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_topology_run_update_dto(
+    TopologyRunUpdateDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_topology_run_update_dto(self, serializer);
   }
 
   @protected
@@ -7016,6 +8056,78 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_topology_fault_dto(
+    List<TopologyFaultDto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_topology_fault_dto(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_topology_hop_dto(
+    List<TopologyHopDto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_topology_hop_dto(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_topology_metric_dto(
+    List<TopologyMetricDto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_topology_metric_dto(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_topology_node_dto(
+    List<TopologyNodeDto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_topology_node_dto(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_topology_request_dto(
+    List<TopologyRequestDto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_topology_request_dto(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_topology_service_dto(
+    List<TopologyServiceDto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_topology_service_dto(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_topology_summary_dto(
     List<TopologySummaryDto> self,
     SseSerializer serializer,
@@ -7238,6 +8350,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_f_64(double? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_f_64(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_box_autoadd_failure_reason_dto(
     FailureReasonDto? self,
     SseSerializer serializer,
@@ -7335,6 +8457,32 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_simulated_image_dto(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_topology_run_frame_dto(
+    TopologyRunFrameDto? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_topology_run_frame_dto(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_topology_run_update_dto(
+    TopologyRunUpdateDto? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_topology_run_update_dto(self, serializer);
     }
   }
 
@@ -7751,6 +8899,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_topology_counters_dto(
+    TopologyCountersDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_CastedPrimitive_u_64(self.requests, serializer);
+    sse_encode_CastedPrimitive_u_64(self.succeeded, serializer);
+    sse_encode_CastedPrimitive_u_64(self.failed, serializer);
+    sse_encode_CastedPrimitive_u_64(self.blocked, serializer);
+    sse_encode_CastedPrimitive_u_64(self.cacheHits, serializer);
+    sse_encode_CastedPrimitive_u_64(self.cacheMisses, serializer);
+    sse_encode_CastedPrimitive_u_64(self.dbQueries, serializer);
+  }
+
+  @protected
   void sse_encode_topology_detail_dto(
     TopologyDetailDto self,
     SseSerializer serializer,
@@ -7771,6 +8934,178 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_topology_fault_dto(
+    TopologyFaultDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_CastedPrimitive_i_64(self.atMs, serializer);
+    sse_encode_CastedPrimitive_i_64(self.durationMs, serializer);
+    sse_encode_topology_fault_kind_dto(self.kind, serializer);
+    sse_encode_String(self.target, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.value, serializer);
+  }
+
+  @protected
+  void sse_encode_topology_fault_kind_dto(
+    TopologyFaultKindDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_topology_hop_dto(
+    TopologyHopDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.componentId, serializer);
+    sse_encode_String(self.kind, serializer);
+    sse_encode_String(self.outcome, serializer);
+    sse_encode_u_32(self.latencyMs, serializer);
+  }
+
+  @protected
+  void sse_encode_topology_metric_dto(
+    TopologyMetricDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_CastedPrimitive_i_64(self.simTimeMs, serializer);
+    sse_encode_String(self.entityKind, serializer);
+    sse_encode_String(self.entityId, serializer);
+    sse_encode_String(self.metric, serializer);
+    sse_encode_f_64(self.value, serializer);
+    sse_encode_String(self.unit, serializer);
+  }
+
+  @protected
+  void sse_encode_topology_node_dto(
+    TopologyNodeDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.nodeId, serializer);
+    sse_encode_String(self.zoneId, serializer);
+    sse_encode_bool(self.healthy, serializer);
+    sse_encode_u_32(self.instances, serializer);
+  }
+
+  @protected
+  void sse_encode_topology_request_dto(
+    TopologyRequestDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_CastedPrimitive_i_64(self.atMs, serializer);
+    sse_encode_String(self.host, serializer);
+    sse_encode_String(self.path, serializer);
+    sse_encode_u_16(self.status, serializer);
+    sse_encode_u_32(self.latencyMs, serializer);
+    sse_encode_String(self.outcome, serializer);
+    sse_encode_opt_String(self.serviceId, serializer);
+    sse_encode_opt_String(self.instanceId, serializer);
+    sse_encode_list_topology_hop_dto(self.hops, serializer);
+  }
+
+  @protected
+  void sse_encode_topology_run_config_dto(
+    TopologyRunConfigDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.maxSimSeconds, serializer);
+    sse_encode_u_32(self.requestsPerSecond, serializer);
+    sse_encode_CastedPrimitive_i_64(self.warmupMs, serializer);
+    sse_encode_list_topology_fault_dto(self.faults, serializer);
+  }
+
+  @protected
+  void sse_encode_topology_run_frame_dto(
+    TopologyRunFrameDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_topology_snapshot_dto(self.snapshot, serializer);
+    sse_encode_String(self.topologyName, serializer);
+    sse_encode_u_8(self.speed, serializer);
+    sse_encode_bool(self.paused, serializer);
+    sse_encode_bool(self.stopped, serializer);
+  }
+
+  @protected
+  void sse_encode_topology_run_handle_dto(
+    TopologyRunHandleDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.runId, serializer);
+    sse_encode_String(self.topologyId, serializer);
+    sse_encode_String(self.topologyName, serializer);
+    sse_encode_String(self.seed, serializer);
+    sse_encode_CastedPrimitive_i_64(self.startedAtMs, serializer);
+  }
+
+  @protected
+  void sse_encode_topology_run_status_dto(
+    TopologyRunStatusDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_topology_run_update_dto(
+    TopologyRunUpdateDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_topology_run_frame_dto(self.frame, serializer);
+    sse_encode_list_event_dto(self.events, serializer);
+    sse_encode_list_log_dto(self.logs, serializer);
+    sse_encode_list_topology_metric_dto(self.metrics, serializer);
+    sse_encode_list_topology_request_dto(self.requests, serializer);
+    sse_encode_bool(self.finalised, serializer);
+  }
+
+  @protected
+  void sse_encode_topology_service_dto(
+    TopologyServiceDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.serviceId, serializer);
+    sse_encode_u_32(self.totalInstances, serializer);
+    sse_encode_u_32(self.healthyInstances, serializer);
+    sse_encode_CastedPrimitive_u_64(self.requests, serializer);
+    sse_encode_CastedPrimitive_u_64(self.errors, serializer);
+    sse_encode_CastedPrimitive_u_64(self.cacheHits, serializer);
+    sse_encode_CastedPrimitive_u_64(self.cacheMisses, serializer);
+    sse_encode_CastedPrimitive_u_64(self.dbQueries, serializer);
+  }
+
+  @protected
+  void sse_encode_topology_snapshot_dto(
+    TopologySnapshotDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.runId, serializer);
+    sse_encode_String(self.projectId, serializer);
+    sse_encode_String(self.topologyId, serializer);
+    sse_encode_String(self.topologyHash, serializer);
+    sse_encode_CastedPrimitive_i_64(self.clockMs, serializer);
+    sse_encode_topology_run_status_dto(self.status, serializer);
+    sse_encode_list_topology_service_dto(self.services, serializer);
+    sse_encode_list_topology_node_dto(self.nodes, serializer);
+    sse_encode_topology_counters_dto(self.counters, serializer);
+  }
+
+  @protected
   void sse_encode_topology_summary_dto(
     TopologySummaryDto self,
     SseSerializer serializer,
@@ -7785,6 +9120,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_u_32(self.serviceCount, serializer);
     sse_encode_CastedPrimitive_i_64(self.createdAtMs, serializer);
     sse_encode_CastedPrimitive_i_64(self.updatedAtMs, serializer);
+  }
+
+  @protected
+  void sse_encode_u_16(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putUint16(self);
   }
 
   @protected
