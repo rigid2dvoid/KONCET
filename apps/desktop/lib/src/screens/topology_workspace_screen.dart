@@ -7,7 +7,9 @@ import 'package:koncet_ui/koncet_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../rust/dto.dart';
+import '../rust/error.dart';
 import '../state/providers.dart';
+import '../topology/editor.dart';
 import '../topology/models.dart';
 
 class TopologyWorkspaceScreen extends ConsumerStatefulWidget {
@@ -36,6 +38,13 @@ class _TopologyWorkspaceScreenState
   bool _drawerOpen = false;
   bool _showList = false;
   int _drawerTab = 3;
+  TopologyEditor? _editor;
+  int _editorRevision = -1;
+  bool _compose = false;
+  bool _saving = false;
+  bool _connecting = false;
+  String? _connectFrom;
+  String _connectKind = 'dependency';
   Offset? _glow;
 
   @override
@@ -46,9 +55,234 @@ class _TopologyWorkspaceScreenState
 
   bool get _active => _runId != null;
 
+  TopologyEditor _ensureEditor(TopologyDetailDto detail) {
+    final current = _editor;
+    if (current == null ||
+        current.topologyId != detail.id ||
+        (!current.isDirty && _editorRevision != detail.revision)) {
+      final editor = TopologyEditor.fromJson(detail.topologyJson);
+      _editor = editor;
+      _editorRevision = detail.revision;
+      return editor;
+    }
+    return current;
+  }
+
+  Future<bool> _save({bool announce = true}) async {
+    final editor = _editor;
+    if (editor == null) return false;
+    if (!editor.isDirty) return true;
+    setState(() => _saving = true);
+    try {
+      final report = await ref
+          .read(apiProvider)
+          .validateTopology(editor.toJson());
+      if (!mounted) return false;
+      if (!report.valid) {
+        await _showValidation(report);
+        return false;
+      }
+      final updated = await ref
+          .read(apiProvider)
+          .updateTopology(
+            topologyId: widget.topologyId,
+            expectedRevision: _editorRevision,
+            topologyJson: editor.toJson(),
+          );
+      editor.markSaved();
+      _editorRevision = updated.revision;
+      ref.invalidate(topologyProvider(widget.topologyId));
+      ref.invalidate(projectTopologiesProvider(updated.projectId));
+      if (!mounted) return true;
+      if (announce) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text('Topology saved · revision ${updated.revision}'),
+            ),
+          );
+      }
+      return true;
+    } on BridgeError catch (error) {
+      if (!mounted) return false;
+      if (error.code == 'conflict') {
+        final reload = await showKoncetConfirm(
+          context,
+          title: 'Topology changed elsewhere',
+          message: 'Another edit saved a newer revision. Reload it and discard your unsaved changes?',
+          confirmLabel: 'Reload latest',
+        );
+        if (reload && mounted) {
+          setState(() {
+            _editor = null;
+            _connectFrom = null;
+            _connecting = false;
+            _compose = false;
+          });
+          ref.invalidate(topologyProvider(widget.topologyId));
+        }
+      } else {
+        _showError(error);
+      }
+      return false;
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _showValidation(ValidationReportDto report) async {
+    if (!mounted) return;
+    final errors = report.issues
+        .where((issue) => issue.severity == 'error')
+        .toList();
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Topology is not valid yet'),
+        content: SizedBox(
+          width: 520,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final issue in errors.take(8))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(
+                    '• ${issue.path.isEmpty ? '' : '${issue.path} — '}${issue.message}',
+                  ),
+                ),
+              if (errors.length > 8)
+                Text('and ${errors.length - 8} more issue(s)'),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _toggleCompose() async {
+    if (!_compose) {
+      setState(() => _compose = true);
+      return;
+    }
+    final editor = _editor;
+    if (editor?.isDirty == true) {
+      final discard = await showKoncetConfirm(
+        context,
+        title: 'Discard unsaved changes?',
+        message: 'The topology has edits that are not saved yet. Leaving editing mode drops them.',
+        confirmLabel: 'Discard changes',
+      );
+      if (!discard || !mounted) return;
+      setState(() {
+        _editor = null;
+        _compose = false;
+        _connecting = false;
+        _connectFrom = null;
+      });
+      ref.invalidate(topologyProvider(widget.topologyId));
+      return;
+    }
+    setState(() {
+      _compose = false;
+      _connecting = false;
+      _connectFrom = null;
+    });
+  }
+
+  void _addEntity(String type) {
+    final editor = _editor;
+    if (editor == null) return;
+    try {
+      if (type == 'zone') {
+        final id = editor.addZone();
+        setState(() {
+          _selectedId = id;
+          _compose = true;
+        });
+        return;
+      }
+      final zoneId = editor.zones.firstOrNull?.id ?? editor.addZone();
+      final id = switch (type) {
+        'service' => editor.addService(zoneId: zoneId),
+        'node' => editor.addNode(zoneId: zoneId),
+        _ => editor.addComponent(type: type, zoneId: zoneId),
+      };
+      setState(() {
+        _selectedId = id;
+        _compose = true;
+      });
+    } on FormatException catch (error) {
+      _showError(error.message);
+    }
+  }
+
+  void _connectTo(String target) {
+    final editor = _editor;
+    if (editor == null) return;
+    final from = _connectFrom;
+    if (from == null) {
+      setState(() => _connectFrom = target);
+      return;
+    }
+    if (from == target) {
+      setState(() => _connectFrom = null);
+      return;
+    }
+    try {
+      editor.addEdge(from: from, to: target, kind: _connectKind);
+      setState(() {
+        _connecting = false;
+        _connectFrom = null;
+        _selectedId = target;
+      });
+    } on FormatException catch (error) {
+      _showError(error.message);
+    }
+  }
+
+  Future<void> _deleteSelected() async {
+    final editor = _editor;
+    final id = _selectedId;
+    if (editor == null || id == null) return;
+    final name = editor.document.displayName(id) ?? id;
+    final confirmed = await showKoncetConfirm(
+      context,
+      title: 'Remove $name?',
+      message: 'Connections and references that depend on it are cleaned up. The change is not saved until you press Save.',
+      confirmLabel: 'Remove',
+      destructive: true,
+    );
+    if (!confirmed || !mounted) return;
+    try {
+      editor.removeEntity(id);
+      setState(() {
+        _selectedId = null;
+        _connectFrom = null;
+      });
+    } on FormatException catch (error) {
+      _showError(error.message);
+    }
+  }
+
   Future<void> _startRun({String? fault}) async {
     setState(() => _busy = true);
     try {
+      if (_editor?.isDirty == true) {
+        final saved = await _save(announce: false);
+        if (!saved) {
+          if (mounted) setState(() => _busy = false);
+          return;
+        }
+      }
       final detail = await ref.read(topologyProvider(widget.topologyId).future);
       final document = TopologyDocument.parse(detail.topologyJson);
       final config = _runConfigFor(document, fault);
@@ -71,6 +305,9 @@ class _TopologyWorkspaceScreenState
         _events = const [];
         _logs = const [];
         _metrics = const [];
+        _compose = false;
+        _connecting = false;
+        _connectFrom = null;
         _busy = false;
       });
       _timer?.cancel();
@@ -245,9 +482,10 @@ class _TopologyWorkspaceScreenState
         ),
       ),
       data: (detail) {
-        final document = TopologyDocument.parse(detail.topologyJson);
+        final editor = _ensureEditor(detail);
+        final document = editor.document;
         return Scaffold(
-          appBar: _buildAppBar(context, detail),
+          appBar: _buildAppBar(context, detail, editor),
           body: LayoutBuilder(
             builder: (context, constraints) {
               final inspectorWidth = constraints.maxWidth >= 1440
@@ -274,8 +512,31 @@ class _TopologyWorkspaceScreenState
                                   frame: _frame,
                                   selectedId: _selectedId,
                                   glow: _glow,
-                                  onSelect: (id) =>
-                                      setState(() => _selectedId = id),
+                                  compose: _compose && !_active,
+                                  connecting: _connecting,
+                                  connectFrom: _connectFrom,
+                                  connectKind: _connectKind,
+                                  onSelect: (id) {
+                                    if (_compose && _connecting) {
+                                      _connectTo(id);
+                                    } else {
+                                      setState(() => _selectedId = id);
+                                    }
+                                  },
+                                  onMoveItem: (id, delta) {
+                                    final editor = _editor;
+                                    if (editor == null) return;
+                                    final next =
+                                        editor.itemPosition(id) + delta;
+                                    setState(() => editor.moveItem(id, next));
+                                  },
+                                  onConnectKind: (kind) =>
+                                      setState(() => _connectKind = kind),
+                                  onToggleConnect: () => setState(() {
+                                    _connecting = !_connecting;
+                                    _connectFrom = null;
+                                  }),
+                                  onAdd: _addEntity,
                                   onGlow: (position) =>
                                       setState(() => _glow = position),
                                 ),
@@ -289,6 +550,8 @@ class _TopologyWorkspaceScreenState
                               frame: _frame,
                               requests: _requests,
                               diagnosis: diagnosis,
+                              compose: _compose && !_active,
+                              onDelete: _deleteSelected,
                               onClose: () =>
                                   setState(() => _inspectorOpen = false),
                             ),
@@ -322,6 +585,7 @@ class _TopologyWorkspaceScreenState
   PreferredSizeWidget _buildAppBar(
     BuildContext context,
     TopologyDetailDto detail,
+    TopologyEditor editor,
   ) {
     final theme = Theme.of(context);
     final frame = _frame;
@@ -333,6 +597,10 @@ class _TopologyWorkspaceScreenState
         ? 'Paused'
         : _active
         ? 'Running'
+        : _compose
+        ? editor.isDirty
+              ? 'Editing · unsaved'
+              : 'Editing'
         : 'Design';
     final tone = frame?.stopped == true
         ? KoncetStatusTone.stopped
@@ -342,6 +610,8 @@ class _TopologyWorkspaceScreenState
         ? KoncetStatusTone.warning
         : _active
         ? KoncetStatusTone.active
+        : _compose && editor.isDirty
+        ? KoncetStatusTone.warning
         : KoncetStatusTone.neutral;
     return AppBar(
       toolbarHeight: 56,
@@ -355,7 +625,7 @@ class _TopologyWorkspaceScreenState
         children: [
           Flexible(
             child: Text(
-              detail.name,
+              editor.name.isEmpty ? detail.name : editor.name,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.titleMedium,
             ),
@@ -384,6 +654,28 @@ class _TopologyWorkspaceScreenState
             _drawerOpen ? Icons.expand_more : Icons.receipt_long_outlined,
           ),
         ),
+        if (!_active) ...[
+          const SizedBox(width: 4),
+          if (_compose) ...[
+            if (editor.isDirty)
+              KoncetButton(
+                label: 'Save',
+                icon: Icons.save_outlined,
+                busy: _saving,
+                onPressed: _saving ? null : () => _save(),
+              ),
+            IconButton(
+              tooltip: 'Leave editing mode',
+              onPressed: _saving ? null : _toggleCompose,
+              icon: const Icon(Icons.edit_off_outlined),
+            ),
+          ] else
+            IconButton(
+              tooltip: 'Edit topology',
+              onPressed: _toggleCompose,
+              icon: const Icon(Icons.edit_outlined),
+            ),
+        ],
         const SizedBox(width: 4),
         KoncetStatusBadge(
           label: status,
@@ -461,7 +753,15 @@ class _CanvasView extends StatelessWidget {
     required this.frame,
     required this.selectedId,
     required this.glow,
+    required this.compose,
+    required this.connecting,
+    required this.connectFrom,
+    required this.connectKind,
     required this.onSelect,
+    required this.onMoveItem,
+    required this.onConnectKind,
+    required this.onToggleConnect,
+    required this.onAdd,
     required this.onGlow,
   });
 
@@ -469,104 +769,144 @@ class _CanvasView extends StatelessWidget {
   final TopologyRunFrameDto? frame;
   final String? selectedId;
   final Offset? glow;
+  final bool compose;
+  final bool connecting;
+  final String? connectFrom;
+  final String connectKind;
   final ValueChanged<String> onSelect;
+  final void Function(String id, Offset delta) onMoveItem;
+  final ValueChanged<String> onConnectKind;
+  final VoidCallback onToggleConnect;
+  final ValueChanged<String> onAdd;
   final ValueChanged<Offset?> onGlow;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final layout = _TopologyLayout.compute(document);
-    return ClipRect(
-      child: InteractiveViewer(
-        constrained: false,
-        boundaryMargin: const EdgeInsets.all(400),
-        minScale: 0.4,
-        maxScale: 2.0,
-        child: MouseRegion(
-          onHover: (event) => onGlow(event.localPosition),
-          onExit: (_) => onGlow(null),
-          child: SizedBox(
-            width: layout.size.width,
-            height: layout.size.height,
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: CustomPaint(
-                    painter: _DotGridPainter(
-                      color: theme.colorScheme.outlineVariant.withValues(
-                        alpha: 0.35,
-                      ),
-                    ),
-                  ),
-                ),
-                if (glow != null)
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: CustomPaint(
-                        painter: _GlowPainter(
-                          position: glow!,
-                          color: theme.colorScheme.primary,
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: ClipRect(
+            child: InteractiveViewer(
+              constrained: false,
+              panEnabled: !compose,
+              boundaryMargin: const EdgeInsets.all(400),
+              minScale: 0.4,
+              maxScale: 2.0,
+              child: MouseRegion(
+                onHover: (event) => onGlow(event.localPosition),
+                onExit: (_) => onGlow(null),
+                child: SizedBox(
+                  width: layout.size.width,
+                  height: layout.size.height,
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: CustomPaint(
+                          painter: _DotGridPainter(
+                            color: theme.colorScheme.outlineVariant.withValues(
+                              alpha: 0.35,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ),
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: CustomPaint(
-                      painter: _EdgePainter(
-                        document: document,
-                        layout: layout,
-                        color: theme.colorScheme.outline,
-                        accent: theme.colorScheme.primary,
+                      if (glow != null)
+                        Positioned.fill(
+                          child: IgnorePointer(
+                            child: CustomPaint(
+                              painter: _GlowPainter(
+                                position: glow!,
+                                color: theme.colorScheme.primary,
+                              ),
+                            ),
+                          ),
+                        ),
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: CustomPaint(
+                            painter: _EdgePainter(
+                              document: document,
+                              layout: layout,
+                              color: theme.colorScheme.outline,
+                              accent: theme.colorScheme.primary,
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
+                      for (final zone in document.zones)
+                        Positioned.fromRect(
+                          rect:
+                              layout.zones[zone.id] ??
+                              Rect.fromLTWH(40, 40, 380, 480),
+                          child: _ZoneBox(
+                            zone: zone,
+                            document: document,
+                            frame: frame,
+                            selected: selectedId == zone.id,
+                            onTap: compose ? () => onSelect(zone.id) : null,
+                          ),
+                        ),
+                      for (final service in document.services)
+                        _positioned(
+                          layout,
+                          service.id,
+                          _EntityCard(
+                            id: service.id,
+                            title: service.name,
+                            subtitle:
+                                '${service.runtime} · ${service.replicas} replica',
+                            icon: Icons.rocket_launch_outlined,
+                            selected:
+                                selectedId == service.id ||
+                                connectFrom == service.id,
+                            tone: _serviceTone(frame, service.id),
+                            onTap: () => onSelect(service.id),
+                            onDrag: compose
+                                ? (delta) => onMoveItem(service.id, delta)
+                                : null,
+                          ),
+                        ),
+                      for (final component in document.components)
+                        _positioned(
+                          layout,
+                          component.id,
+                          _EntityCard(
+                            id: component.id,
+                            title: component.name,
+                            subtitle: component.type.replaceAll('_', ' '),
+                            icon: _componentIcon(component.type),
+                            selected:
+                                selectedId == component.id ||
+                                connectFrom == component.id,
+                            tone: KoncetStatusTone.info,
+                            onTap: () => onSelect(component.id),
+                            onDrag: compose
+                                ? (delta) => onMoveItem(component.id, delta)
+                                : null,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-                for (final zone in document.zones)
-                  Positioned.fromRect(
-                    rect:
-                        layout.zones[zone.id] ??
-                        Rect.fromLTWH(40, 40, 380, 480),
-                    child: _ZoneBox(
-                      zone: zone,
-                      document: document,
-                      frame: frame,
-                    ),
-                  ),
-                for (final service in document.services)
-                  _positioned(
-                    layout,
-                    service.id,
-                    _EntityCard(
-                      id: service.id,
-                      title: service.name,
-                      subtitle:
-                          '${service.runtime} · ${service.replicas} replica',
-                      icon: Icons.rocket_launch_outlined,
-                      selected: selectedId == service.id,
-                      tone: _serviceTone(frame, service.id),
-                      onTap: () => onSelect(service.id),
-                    ),
-                  ),
-                for (final component in document.components)
-                  _positioned(
-                    layout,
-                    component.id,
-                    _EntityCard(
-                      id: component.id,
-                      title: component.name,
-                      subtitle: component.type.replaceAll('_', ' '),
-                      icon: _componentIcon(component.type),
-                      selected: selectedId == component.id,
-                      tone: KoncetStatusTone.info,
-                      onTap: () => onSelect(component.id),
-                    ),
-                  ),
-              ],
+              ),
             ),
           ),
         ),
-      ),
+        if (compose)
+          Positioned(
+            left: 12,
+            top: 12,
+            child: _ComposeBar(
+              connecting: connecting,
+              connectFrom: connectFrom,
+              connectKind: connectKind,
+              onAdd: onAdd,
+              onToggleConnect: onToggleConnect,
+              onConnectKind: onConnectKind,
+            ),
+          ),
+      ],
     );
   }
 
@@ -609,6 +949,129 @@ class _CanvasView extends StatelessWidget {
       default:
         return Icons.widgets_outlined;
     }
+  }
+}
+
+class _ComposeBar extends StatelessWidget {
+  const _ComposeBar({
+    required this.connecting,
+    required this.connectFrom,
+    required this.connectKind,
+    required this.onAdd,
+    required this.onToggleConnect,
+    required this.onConnectKind,
+  });
+
+  final bool connecting;
+  final String? connectFrom;
+  final String connectKind;
+  final ValueChanged<String> onAdd;
+  final VoidCallback onToggleConnect;
+  final ValueChanged<String> onConnectKind;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      elevation: 3,
+      borderRadius: BorderRadius.circular(12),
+      color: theme.colorScheme.surfaceContainerLow,
+      child: Padding(
+        padding: const EdgeInsets.all(6),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                PopupMenuButton<String>(
+                  tooltip: 'Add an entity',
+                  onSelected: onAdd,
+                  itemBuilder: (context) => const [
+                    PopupMenuItem(value: 'service', child: Text('Service')),
+                    PopupMenuItem(value: 'node', child: Text('Node')),
+                    PopupMenuItem(value: 'zone', child: Text('Zone')),
+                    PopupMenuDivider(),
+                    PopupMenuItem(value: 'dns', child: Text('DNS')),
+                    PopupMenuItem(
+                      value: 'load_balancer',
+                      child: Text('Load balancer'),
+                    ),
+                    PopupMenuItem(value: 'cache', child: Text('Cache')),
+                    PopupMenuItem(value: 'database', child: Text('Database')),
+                    PopupMenuItem(value: 'queue', child: Text('Queue')),
+                    PopupMenuItem(
+                      value: 'object_storage',
+                      child: Text('Object storage'),
+                    ),
+                    PopupMenuItem(
+                      value: 'observability',
+                      child: Text('Observability'),
+                    ),
+                    PopupMenuItem(value: 'firewall', child: Text('Firewall')),
+                  ],
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.add, size: 18),
+                        SizedBox(width: 6),
+                        Text('Add'),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                TextButton.icon(
+                  onPressed: onToggleConnect,
+                  icon: Icon(
+                    connecting ? Icons.close : Icons.polyline_outlined,
+                    size: 18,
+                  ),
+                  label: Text(connecting ? 'Cancel' : 'Connect'),
+                ),
+              ],
+            ),
+            if (connecting)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(10, 2, 10, 6),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      connectFrom == null
+                          ? 'Select the source entity'
+                          : 'Select the target entity',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                    const SizedBox(width: 12),
+                    DropdownButton<String>(
+                      value: connectKind,
+                      underline: const SizedBox.shrink(),
+                      isDense: true,
+                      onChanged: (value) {
+                        if (value != null) onConnectKind(value);
+                      },
+                      items: const [
+                        DropdownMenuItem(
+                          value: 'dependency',
+                          child: Text('Dependency'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'request',
+                          child: Text('Request'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -676,11 +1139,15 @@ class _ZoneBox extends StatelessWidget {
     required this.zone,
     required this.document,
     required this.frame,
+    required this.selected,
+    this.onTap,
   });
 
   final TopologyZone zone;
   final TopologyDocument document;
   final TopologyRunFrameDto? frame;
+  final bool selected;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -694,12 +1161,19 @@ class _ZoneBox extends StatelessWidget {
           .firstOrNull;
       return snapshot != null && !snapshot.healthy;
     }).length;
-    return IgnorePointer(
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
       child: Container(
         decoration: BoxDecoration(
           color: theme.colorScheme.surfaceContainerLow.withValues(alpha: 0.55),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: theme.colorScheme.outlineVariant),
+          border: Border.all(
+            color: selected
+                ? theme.colorScheme.primary
+                : theme.colorScheme.outlineVariant,
+            width: selected ? 2 : 1,
+          ),
         ),
         child: Padding(
           padding: const EdgeInsets.all(14),
@@ -757,6 +1231,7 @@ class _EntityCard extends StatelessWidget {
     required this.selected,
     required this.tone,
     required this.onTap,
+    this.onDrag,
   });
 
   final String id;
@@ -766,84 +1241,89 @@ class _EntityCard extends StatelessWidget {
   final bool selected;
   final KoncetStatusTone tone;
   final VoidCallback onTap;
+  final ValueChanged<Offset>? onDrag;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final status = context.statusColors;
-    return Material(
-      color: theme.colorScheme.surfaceContainerLow,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onPanUpdate: onDrag == null ? null : (details) => onDrag!(details.delta),
+      child: Material(
+        color: theme.colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
-        child: Container(
-          width: 180,
-          height: 78,
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: selected
-                  ? theme.colorScheme.primary
-                  : theme.colorScheme.outlineVariant,
-              width: selected ? 2 : 1,
-            ),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(icon, size: 20, color: status.foreground(tone)),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleSmall,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const Spacer(),
-                    Row(
-                      children: [
-                        Container(
-                          width: 7,
-                          height: 7,
-                          decoration: BoxDecoration(
-                            color: status.foreground(tone),
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 5),
-                        Text(
-                          tone == KoncetStatusTone.danger
-                              ? 'down'
-                              : tone == KoncetStatusTone.warning
-                              ? 'degraded'
-                              : tone == KoncetStatusTone.healthy
-                              ? 'healthy'
-                              : 'simulated',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: Container(
+            width: 180,
+            height: 78,
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: selected
+                    ? theme.colorScheme.primary
+                    : theme.colorScheme.outlineVariant,
+                width: selected ? 2 : 1,
               ),
-            ],
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(icon, size: 20, color: status.foreground(tone)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleSmall,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const Spacer(),
+                      Row(
+                        children: [
+                          Container(
+                            width: 7,
+                            height: 7,
+                            decoration: BoxDecoration(
+                              color: status.foreground(tone),
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            tone == KoncetStatusTone.danger
+                                ? 'down'
+                                : tone == KoncetStatusTone.warning
+                                ? 'degraded'
+                                : tone == KoncetStatusTone.healthy
+                                ? 'healthy'
+                                : 'simulated',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -858,6 +1338,8 @@ class _Inspector extends StatelessWidget {
     required this.frame,
     required this.requests,
     required this.diagnosis,
+    required this.compose,
+    required this.onDelete,
     required this.onClose,
   });
 
@@ -866,6 +1348,8 @@ class _Inspector extends StatelessWidget {
   final TopologyRunFrameDto? frame;
   final List<TopologyRequestDto> requests;
   final _Diagnosis? diagnosis;
+  final bool compose;
+  final VoidCallback onDelete;
   final VoidCallback onClose;
 
   @override
@@ -929,6 +1413,15 @@ class _Inspector extends StatelessWidget {
                     _TopologySummary(document: document, frame: frame),
                   const SizedBox(height: 16),
                   _EvidenceList(requests: requests),
+                  if (compose && selectedId != null) ...[
+                    const SizedBox(height: 12),
+                    KoncetButton(
+                      label: 'Remove entity',
+                      icon: Icons.delete_outline,
+                      variant: KoncetButtonVariant.danger,
+                      onPressed: onDelete,
+                    ),
+                  ],
                 ],
               ),
             ),
