@@ -9,7 +9,7 @@
 A local-first systems simulator for Linux. Deployments, resources, and resilience decisions —
 offline, deterministic, and observable.
 
-[![Version](https://img.shields.io/badge/version-v0.4.0-00696E?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-v0.4.0--rc.1-00696E?style=flat-square)](CHANGELOG.md)
 [![Platform](https://img.shields.io/badge/platform-Linux%20x86__64-00696E?style=flat-square)](docs/engineering/toolchain.md)
 [![Licence](https://img.shields.io/badge/licence-GPL--3.0--or--later-8A5A00?style=flat-square)](LICENSE)
 [![Runtime](https://img.shields.io/badge/runtime-offline-1B7F4B?style=flat-square)](docs/architecture/overview.md)
@@ -21,12 +21,12 @@ container → deployment → logs and monitoring — without operating Docker, K
 reverse proxy, a real firewall, or any external service. Everything runs inside one desktop
 application process, on a deterministic virtual clock.
 
-`v0.4.0` is the **L1 topology foundation**: compose a small infrastructure graph on a canvas,
+`v0.4.0-rc.1` is the **L1 topology foundation release candidate**: compose a small infrastructure graph on a canvas,
 save it, run it live, and diagnose injected failures. Three curated scenarios add briefings,
 fault windows, and stored objective verdicts. The deployment workbench and the M1 composition
 turn remain available as earlier lenses on the same deterministic core.
 
-> **Project status: `v0.4.0` released — L1 topology foundation.** The deterministic core,
+> **Project status: `v0.4.0-rc.1` release candidate — L1 topology foundation.** The deterministic core,
 > SQLite storage, Flutter↔Rust bridge, topology editor, curated scenarios, and Linux desktop
 > loop are in place. L1 covers 3–5 services, one or two logical nodes/zones, request flow,
 > firewall rules, cache, database latency, and five fault types.
@@ -168,7 +168,7 @@ small user-local installer: no `sudo`, package repository, account, or daemon is
 | `install.sh` | One-command user-local install, desktop entry, and uninstall |
 
 Download the latest assets from the project's GitHub Releases page. The examples below use
-`v0.4.0`; substitute the version you downloaded.
+`v0.4.0-rc.1`; substitute the version you downloaded.
 
 ### Requirements
 
@@ -184,7 +184,7 @@ Download the artifact, `install.sh`, and `SHA256SUMS`, then install into `~/.loc
 
 ```bash
 chmod +x install.sh
-./install.sh KONCET-0.4.0-linux-x86_64.AppImage
+./install.sh KONCET-0.4.0-rc.1-linux-x86_64.AppImage
 
 # Launch by name from now on:
 koncet
@@ -221,14 +221,14 @@ is still private or has no release yet, the installer stops with an actionable m
 sha256sum -c SHA256SUMS --ignore-missing
 
 # 2. Make it executable and launch it.
-chmod +x KONCET-0.4.0-linux-x86_64.AppImage
-./KONCET-0.4.0-linux-x86_64.AppImage
+chmod +x KONCET-0.4.0-rc.1-linux-x86_64.AppImage
+./KONCET-0.4.0-rc.1-linux-x86_64.AppImage
 ```
 
 If FUSE is unavailable on your system:
 
 ```bash
-./KONCET-0.4.0-linux-x86_64.AppImage --appimage-extract-and-run
+./KONCET-0.4.0-rc.1-linux-x86_64.AppImage --appimage-extract-and-run
 ```
 
 ### Option C — `.tar.gz` fallback
@@ -238,14 +238,14 @@ If FUSE is unavailable on your system:
 sha256sum -c SHA256SUMS --ignore-missing
 
 # 2. Extract and run from the bundle directory.
-tar -xzf KONCET-0.4.0-linux-x86_64.tar.gz
-./KONCET-0.4.0-linux-x86_64/koncet
+tar -xzf KONCET-0.4.0-rc.1-linux-x86_64.tar.gz
+./KONCET-0.4.0-rc.1-linux-x86_64/koncet
 ```
 
 Or install the extracted bundle with the same user-local installer:
 
 ```bash
-./install.sh --bundle KONCET-0.4.0-linux-x86_64
+./install.sh --bundle KONCET-0.4.0-rc.1-linux-x86_64
 koncet
 ```
 
@@ -279,7 +279,7 @@ published. Then either:
 ./install.sh --latest
 
 # Or download the new artifact and install it explicitly
-./install.sh KONCET-0.4.0-linux-x86_64.AppImage
+./install.sh KONCET-0.4.0-rc.1-linux-x86_64.AppImage
 ```
 
 The installer replaces the installed application while keeping local data. SQLite migrations

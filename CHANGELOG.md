@@ -5,7 +5,7 @@ All notable changes to KONCET are documented here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html) with a single product
 version across the monorepo.
 
-## [0.4.0] — 2026-12-14
+## [0.4.0-rc.1] — 2026-12-14
 
 ### Added
 
@@ -53,7 +53,7 @@ version across the monorepo.
 
 ### Changed
 
-- Product version advanced to `0.4.0`; the Cargo workspace, Flutter manifests, and `VERSION`
+- Product version advanced to `0.4.0-rc.1`; the Cargo workspace, Flutter manifests, and `VERSION`
   agree.
 - NixOS contributors can use `nix develop` for the verified toolchain; the NixOS distribution
   flake (`packages.koncet`) remains deferred while the bundled GTK AppImage is the supported
