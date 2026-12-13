@@ -551,6 +551,8 @@ class _TopologyWorkspaceScreenState
                               requests: _requests,
                               diagnosis: diagnosis,
                               compose: _compose && !_active,
+                              editor: _compose && !_active ? editor : null,
+                              onEditorChanged: () => setState(() {}),
                               onDelete: _deleteSelected,
                               onClose: () =>
                                   setState(() => _inspectorOpen = false),
@@ -1339,6 +1341,8 @@ class _Inspector extends StatelessWidget {
     required this.requests,
     required this.diagnosis,
     required this.compose,
+    required this.editor,
+    required this.onEditorChanged,
     required this.onDelete,
     required this.onClose,
   });
@@ -1349,6 +1353,8 @@ class _Inspector extends StatelessWidget {
   final List<TopologyRequestDto> requests;
   final _Diagnosis? diagnosis;
   final bool compose;
+  final TopologyEditor? editor;
+  final VoidCallback onEditorChanged;
   final VoidCallback onDelete;
   final VoidCallback onClose;
 
@@ -1411,6 +1417,16 @@ class _Inspector extends StatelessWidget {
                     _NodeDetails(node: node)
                   else
                     _TopologySummary(document: document, frame: frame),
+                  if (editor != null) ...[
+                    const SizedBox(height: 12),
+                    _EntityEditorCard(
+                      key: ValueKey(selectedId ?? 'topology'),
+                      editor: editor!,
+                      document: document,
+                      selectedId: selectedId,
+                      onChanged: onEditorChanged,
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   _EvidenceList(requests: requests),
                   if (compose && selectedId != null) ...[
@@ -1427,6 +1443,431 @@ class _Inspector extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _EntityEditorCard extends StatelessWidget {
+  const _EntityEditorCard({
+    super.key,
+    required this.editor,
+    required this.document,
+    required this.selectedId,
+    required this.onChanged,
+  });
+
+  final TopologyEditor editor;
+  final TopologyDocument document;
+  final String? selectedId;
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final id = selectedId;
+    final kind = id == null ? null : editor.kindOf(id);
+    final raw = id == null ? null : editor.rawEntity(id);
+    if (id == null || kind == null || raw == null) {
+      return KoncetSectionCard(
+        title: 'Topology settings',
+        description: 'The name is saved with the document.',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _EditorField(
+              label: 'Name',
+              value: editor.name,
+              onChanged: (value) {
+                if (value.trim().isNotEmpty) {
+                  _apply(context, () => editor.rename(value));
+                }
+              },
+            ),
+            _EditorField(
+              label: 'Description',
+              value: editor.description,
+              maxLines: 2,
+              onChanged: (value) =>
+                  _apply(context, () => editor.describe(value)),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final name = raw['name'] as String? ?? '';
+    final zones = editor.zones;
+    final zoneId = _zoneOf(raw, kind);
+    return KoncetSectionCard(
+      title: 'Edit ${_kindLabel(kind)}',
+      description: 'Changes stay local until you press Save.',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _EditorField(
+            label: 'Name',
+            value: name,
+            onChanged: (value) {
+              if (value.trim().isNotEmpty) {
+                _apply(context, () => editor.setEntityName(id, value));
+              }
+            },
+          ),
+          if (kind != TopologyEntityKind.zone && zones.isNotEmpty) ...[
+            _ZoneField(
+              zones: zones,
+              value: zoneId,
+              onChanged: (value) {
+                if (value != null) {
+                  _apply(context, () => editor.setEntityZone(id, value));
+                }
+              },
+            ),
+          ],
+          ..._kindFields(context, id, kind, raw),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _kindFields(
+    BuildContext context,
+    String id,
+    TopologyEntityKind kind,
+    Map<String, dynamic> raw,
+  ) {
+    switch (kind) {
+      case TopologyEntityKind.zone:
+        return [
+          _StringField(
+            label: 'Kind',
+            value: raw['kind'] as String? ?? 'private',
+            options: const ['public', 'private', 'data', 'management'],
+            onChanged: (value) =>
+                _apply(context, () => editor.setZoneKind(id, value)),
+          ),
+        ];
+      case TopologyEntityKind.node:
+        return [
+          _EditorField(
+            label: 'Failure domain',
+            value: raw['failure_domain'] as String? ?? 'fd_a',
+            onChanged: (value) {
+              if (value.trim().isNotEmpty) {
+                _apply(context, () => editor.setNodeFailureDomain(id, value));
+              }
+            },
+          ),
+        ];
+      case TopologyEntityKind.service:
+        final replicas = (raw['replicas'] as num?)?.toInt() ?? 1;
+        final ports = raw['ports'];
+        final port = ports is List && ports.isNotEmpty && ports.first is Map
+            ? ((ports.first as Map)['port'] as num?)?.toInt()
+            : 8080;
+        return [
+          Row(
+            children: [
+              Expanded(
+                child: _EditorField(
+                  label: 'Replicas',
+                  value: '$replicas',
+                  numeric: true,
+                  onChanged: (value) {
+                    final parsed = int.tryParse(value.trim());
+                    if (parsed != null && parsed > 0) {
+                      _apply(
+                        context,
+                        () => editor.setServiceReplicas(id, parsed),
+                      );
+                    }
+                  },
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _EditorField(
+                  label: 'Port',
+                  value: '${port ?? 8080}',
+                  numeric: true,
+                  onChanged: (value) {
+                    final parsed = int.tryParse(value.trim());
+                    if (parsed != null && parsed > 0 && parsed <= 65535) {
+                      _apply(context, () => editor.setServicePort(id, parsed));
+                    }
+                  },
+                ),
+              ),
+            ],
+          ),
+          _EditorField(
+            label: 'Runtime',
+            value: raw['runtime'] as String? ?? 'node-22',
+            onChanged: (value) {
+              if (value.trim().isNotEmpty) {
+                _apply(context, () => editor.setServiceRuntime(id, value));
+              }
+            },
+          ),
+        ];
+      case TopologyEntityKind.component:
+        final type = raw['type'] as String? ?? '';
+        final config = raw['config'] is Map
+            ? raw['config'] as Map
+            : const <String, dynamic>{};
+        return [
+          ..._componentFields(context, id, type, config),
+          if (type == 'firewall')
+            _StringField(
+              label: 'Default policy',
+              value: config['default_policy'] as String? ?? 'deny',
+              options: const ['deny', 'allow'],
+              onChanged: (value) => _apply(
+                context,
+                () =>
+                    editor.setComponentConfigValue(id, 'default_policy', value),
+              ),
+            ),
+        ];
+    }
+  }
+
+  List<Widget> _componentFields(
+    BuildContext context,
+    String id,
+    String type,
+    Map config,
+  ) {
+    Widget field(String key, String label, {bool decimal = false}) {
+      final value = config[key];
+      return _EditorField(
+        label: label,
+        value: value is num ? '$value' : '',
+        numeric: true,
+        onChanged: (input) {
+          if (decimal) {
+            final parsed = double.tryParse(input.trim());
+            if (parsed != null) {
+              _apply(
+                context,
+                () => editor.setComponentConfigValue(id, key, parsed),
+              );
+            }
+          } else {
+            final parsed = int.tryParse(input.trim());
+            if (parsed != null) {
+              _apply(
+                context,
+                () => editor.setComponentConfigValue(id, key, parsed),
+              );
+            }
+          }
+        },
+      );
+    }
+
+    Widget poolField(String key, String label) {
+      final pool = config['pool'] is Map ? config['pool'] as Map : const {};
+      final value = pool[key];
+      return _EditorField(
+        label: label,
+        value: value is num ? '${value.toInt()}' : '',
+        numeric: true,
+        onChanged: (input) {
+          final parsed = int.tryParse(input.trim());
+          if (parsed == null) return;
+          _apply(context, () {
+            editor.mutateEntity(id, (entity) {
+              final config = entity['config'];
+              if (config is! Map) return;
+              final pool = config['pool'];
+              if (pool is Map) pool[key] = parsed;
+            });
+          });
+        },
+      );
+    }
+
+    switch (type) {
+      case 'cache':
+        return [
+          field('capacity_mb', 'Capacity MB'),
+          field('default_ttl_s', 'Default TTL (s)'),
+        ];
+      case 'database':
+        return [
+          field('storage_gb', 'Storage GB'),
+          poolField('max_connections', 'Pool connections'),
+          poolField('acquire_timeout_ms', 'Pool acquire (ms)'),
+        ];
+      case 'queue':
+        return [
+          field('capacity', 'Capacity'),
+          field('max_retries', 'Max retries'),
+        ];
+      case 'object_storage':
+        return [
+          field('capacity_gb', 'Capacity GB'),
+          field('bandwidth_mbps', 'Bandwidth Mbps', decimal: true),
+        ];
+      case 'observability':
+        return [field('retention_s', 'Retention (s)')];
+      case 'dns':
+        return [
+          _EditorField(
+            label: 'Zone',
+            value: config['zone'] as String? ?? 'app.koncet.local',
+            onChanged: (value) {
+              if (value.trim().isNotEmpty) {
+                _apply(
+                  context,
+                  () =>
+                      editor.setComponentConfigValue(id, 'zone', value.trim()),
+                );
+              }
+            },
+          ),
+        ];
+      default:
+        return const [];
+    }
+  }
+
+  void _apply(BuildContext context, VoidCallback action) {
+    try {
+      action();
+      onChanged();
+    } on FormatException catch (error) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(error.message)));
+    }
+  }
+
+  static String? _zoneOf(Map<String, dynamic> raw, TopologyEntityKind kind) {
+    if (kind == TopologyEntityKind.node) {
+      return raw['zone_id'] as String?;
+    }
+    final placement = raw['placement'];
+    if (placement is! Map) return null;
+    if (kind == TopologyEntityKind.service) {
+      final zoneIds = placement['zone_ids'];
+      if (zoneIds is List && zoneIds.isNotEmpty) {
+        return zoneIds.first as String?;
+      }
+      return null;
+    }
+    return placement['zone_id'] as String?;
+  }
+
+  static String _kindLabel(TopologyEntityKind kind) => switch (kind) {
+    TopologyEntityKind.zone => 'zone',
+    TopologyEntityKind.node => 'node',
+    TopologyEntityKind.service => 'service',
+    TopologyEntityKind.component => 'component',
+  };
+}
+
+class _EditorField extends StatelessWidget {
+  const _EditorField({
+    required this.label,
+    required this.value,
+    required this.onChanged,
+    this.numeric = false,
+    this.maxLines = 1,
+  });
+
+  final String label;
+  final String value;
+  final ValueChanged<String> onChanged;
+  final bool numeric;
+  final int maxLines;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: TextFormField(
+        initialValue: value,
+        maxLines: maxLines,
+        keyboardType: numeric
+            ? const TextInputType.numberWithOptions(decimal: true)
+            : TextInputType.text,
+        decoration: InputDecoration(
+          labelText: label,
+          isDense: true,
+          border: const OutlineInputBorder(),
+        ),
+        onChanged: onChanged,
+      ),
+    );
+  }
+}
+
+class _StringField extends StatelessWidget {
+  const _StringField({
+    required this.label,
+    required this.value,
+    required this.options,
+    required this.onChanged,
+  });
+
+  final String label;
+  final String value;
+  final List<String> options;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: DropdownButtonFormField<String>(
+        initialValue: options.contains(value) ? value : options.first,
+        decoration: InputDecoration(
+          labelText: label,
+          isDense: true,
+          border: const OutlineInputBorder(),
+        ),
+        items: [
+          for (final option in options)
+            DropdownMenuItem(value: option, child: Text(option)),
+        ],
+        onChanged: (next) {
+          if (next != null) onChanged(next);
+        },
+      ),
+    );
+  }
+}
+
+class _ZoneField extends StatelessWidget {
+  const _ZoneField({
+    required this.zones,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final List<TopologyZone> zones;
+  final String? value;
+  final ValueChanged<String?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final valid = zones.any((zone) => zone.id == value);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: DropdownButtonFormField<String>(
+        initialValue: valid ? value : zones.first.id,
+        decoration: const InputDecoration(
+          labelText: 'Zone',
+          isDense: true,
+          border: OutlineInputBorder(),
+        ),
+        items: [
+          for (final zone in zones)
+            DropdownMenuItem(value: zone.id, child: Text(zone.name)),
+        ],
+        onChanged: onChanged,
       ),
     );
   }

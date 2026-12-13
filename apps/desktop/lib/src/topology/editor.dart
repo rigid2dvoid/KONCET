@@ -414,6 +414,17 @@ class TopologyEditor {
     mutateEntity(id, (entity) => entity['kind'] = kind);
   }
 
+  /// Updates one field inside a component's `config` object.
+  void setComponentConfigValue(String id, String key, Object? value) {
+    mutateEntity(id, (entity) {
+      final config = entity['config'];
+      if (config is! Map) {
+        throw const FormatException('component has no config object');
+      }
+      config[key] = value;
+    });
+  }
+
   // ---------------------------------------------------------------------
   // Remove entities
   // ---------------------------------------------------------------------
