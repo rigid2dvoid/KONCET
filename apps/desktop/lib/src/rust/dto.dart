@@ -320,6 +320,61 @@ enum ContainerStateDto {
   removed,
 }
 
+class CuratedScenarioInfoDto {
+  final String key;
+  final String name;
+  final String description;
+  final String briefing;
+  final String difficulty;
+  final List<String> tags;
+  final int objectiveCount;
+  final int faultCount;
+  final int serviceCount;
+  final bool fixedTopology;
+
+  const CuratedScenarioInfoDto({
+    required this.key,
+    required this.name,
+    required this.description,
+    required this.briefing,
+    required this.difficulty,
+    required this.tags,
+    required this.objectiveCount,
+    required this.faultCount,
+    required this.serviceCount,
+    required this.fixedTopology,
+  });
+
+  @override
+  int get hashCode =>
+      key.hashCode ^
+      name.hashCode ^
+      description.hashCode ^
+      briefing.hashCode ^
+      difficulty.hashCode ^
+      tags.hashCode ^
+      objectiveCount.hashCode ^
+      faultCount.hashCode ^
+      serviceCount.hashCode ^
+      fixedTopology.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CuratedScenarioInfoDto &&
+          runtimeType == other.runtimeType &&
+          key == other.key &&
+          name == other.name &&
+          description == other.description &&
+          briefing == other.briefing &&
+          difficulty == other.difficulty &&
+          tags == other.tags &&
+          objectiveCount == other.objectiveCount &&
+          faultCount == other.faultCount &&
+          serviceCount == other.serviceCount &&
+          fixedTopology == other.fixedTopology;
+}
+
 class DeploymentDto {
   final String id;
   final String runId;
@@ -802,6 +857,119 @@ class MetricsFilterDto {
           fromMs == other.fromMs &&
           toMs == other.toMs &&
           limit == other.limit;
+}
+
+class ObjectiveReportDto {
+  final String scenarioKey;
+  final String scenarioName;
+  final String verdict;
+  final int met;
+  final int total;
+  final List<ObjectiveResultDto> objectives;
+
+  const ObjectiveReportDto({
+    required this.scenarioKey,
+    required this.scenarioName,
+    required this.verdict,
+    required this.met,
+    required this.total,
+    required this.objectives,
+  });
+
+  @override
+  int get hashCode =>
+      scenarioKey.hashCode ^
+      scenarioName.hashCode ^
+      verdict.hashCode ^
+      met.hashCode ^
+      total.hashCode ^
+      objectives.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ObjectiveReportDto &&
+          runtimeType == other.runtimeType &&
+          scenarioKey == other.scenarioKey &&
+          scenarioName == other.scenarioName &&
+          verdict == other.verdict &&
+          met == other.met &&
+          total == other.total &&
+          objectives == other.objectives;
+}
+
+class ObjectiveResultDto {
+  final String id;
+  final String kind;
+  final bool required_;
+  final bool met;
+  final String observed;
+  final String target;
+  final String? description;
+
+  const ObjectiveResultDto({
+    required this.id,
+    required this.kind,
+    required this.required_,
+    required this.met,
+    required this.observed,
+    required this.target,
+    this.description,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      kind.hashCode ^
+      required_.hashCode ^
+      met.hashCode ^
+      observed.hashCode ^
+      target.hashCode ^
+      description.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ObjectiveResultDto &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          kind == other.kind &&
+          required_ == other.required_ &&
+          met == other.met &&
+          observed == other.observed &&
+          target == other.target &&
+          description == other.description;
+}
+
+class PreparedScenarioDto {
+  final String projectId;
+  final String topologyId;
+  final String scenarioKey;
+  final String scenarioName;
+
+  const PreparedScenarioDto({
+    required this.projectId,
+    required this.topologyId,
+    required this.scenarioKey,
+    required this.scenarioName,
+  });
+
+  @override
+  int get hashCode =>
+      projectId.hashCode ^
+      topologyId.hashCode ^
+      scenarioKey.hashCode ^
+      scenarioName.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PreparedScenarioDto &&
+          runtimeType == other.runtimeType &&
+          projectId == other.projectId &&
+          topologyId == other.topologyId &&
+          scenarioKey == other.scenarioKey &&
+          scenarioName == other.scenarioName;
 }
 
 class PresetDto {
@@ -2194,6 +2362,7 @@ class TopologyRunDetailDto {
   final String seed;
   final String configJson;
   final TopologySnapshotDto snapshot;
+  final ObjectiveReportDto? objectives;
 
   const TopologyRunDetailDto({
     required this.item,
@@ -2201,6 +2370,7 @@ class TopologyRunDetailDto {
     required this.seed,
     required this.configJson,
     required this.snapshot,
+    this.objectives,
   });
 
   @override
@@ -2209,7 +2379,8 @@ class TopologyRunDetailDto {
       topologyHash.hashCode ^
       seed.hashCode ^
       configJson.hashCode ^
-      snapshot.hashCode;
+      snapshot.hashCode ^
+      objectives.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -2220,7 +2391,8 @@ class TopologyRunDetailDto {
           topologyHash == other.topologyHash &&
           seed == other.seed &&
           configJson == other.configJson &&
-          snapshot == other.snapshot;
+          snapshot == other.snapshot &&
+          objectives == other.objectives;
 }
 
 class TopologyRunFrameDto {
@@ -2304,6 +2476,8 @@ class TopologyRunHistoryItemDto {
   final int endedAtMs;
   final int clockMs;
   final TopologyCountersDto counters;
+  final String? scenarioName;
+  final String? verdict;
 
   const TopologyRunHistoryItemDto({
     required this.runId,
@@ -2316,6 +2490,8 @@ class TopologyRunHistoryItemDto {
     required this.endedAtMs,
     required this.clockMs,
     required this.counters,
+    this.scenarioName,
+    this.verdict,
   });
 
   @override
@@ -2329,7 +2505,9 @@ class TopologyRunHistoryItemDto {
       startedAtMs.hashCode ^
       endedAtMs.hashCode ^
       clockMs.hashCode ^
-      counters.hashCode;
+      counters.hashCode ^
+      scenarioName.hashCode ^
+      verdict.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -2345,7 +2523,9 @@ class TopologyRunHistoryItemDto {
           startedAtMs == other.startedAtMs &&
           endedAtMs == other.endedAtMs &&
           clockMs == other.clockMs &&
-          counters == other.counters;
+          counters == other.counters &&
+          scenarioName == other.scenarioName &&
+          verdict == other.verdict;
 }
 
 enum TopologyRunStatusDto { running, completed, failed }

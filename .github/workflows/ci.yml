@@ -80,3 +80,6 @@ jobs:
 
       - name: Run Linux topology authoring loop
         run: xvfb-run -a -s "-screen 0 1600x1200x24" just authoring-e2e
+
+      - name: Run Linux scenario loop
+        run: xvfb-run -a -s "-screen 0 1600x1200x24" just scenario-e2e

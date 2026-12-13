@@ -81,6 +81,11 @@ fn run_and_evidence_round_trip() {
         clock_ms: 3_000,
         counters_json: r#"{"requests":10}"#.into(),
         snapshot_json: "{}".into(),
+        scenario_key: None,
+        scenario_name: None,
+        scenario_hash: None,
+        objectives_json: None,
+        verdict: None,
     };
     let evidence = vec![
         TopologyEvidenceRecord {
@@ -161,6 +166,11 @@ fn topology_with_runs_cannot_be_deleted() {
         clock_ms: 0,
         counters_json: "{}".into(),
         snapshot_json: "{}".into(),
+        scenario_key: None,
+        scenario_name: None,
+        scenario_hash: None,
+        objectives_json: None,
+        verdict: None,
     };
     database.save_topology_run(&record, &[]).unwrap();
 

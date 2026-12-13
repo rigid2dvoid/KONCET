@@ -11,6 +11,7 @@ mod history;
 mod projects;
 mod puzzle;
 mod runs;
+mod scenario_run;
 mod scenarios;
 mod session;
 mod settings;
@@ -23,12 +24,13 @@ pub use error::{AppError, AppResult};
 pub use projects::{CreateProjectInput, TemplateInfo};
 pub use puzzle::{PuzzlePhase, PuzzleState};
 pub use runs::{parse_seed, RunHandle, StartRunInput};
+pub use scenario_run::{CuratedScenarioInfo, ObjectiveReport, ObjectiveResult, PreparedScenario};
 pub use scenarios::PresetInfo;
 pub use session::{RunFrame, RunUpdate, MAX_TICKS_PER_ADVANCE};
 pub use settings::DiagnosticsInfo;
 pub use topology_run::{
-    StartTopologyRunInput, TopologyRunFrame, TopologyRunHandle, TopologyRunSession,
-    TopologyRunUpdate,
+    ScenarioBinding, StartTopologyRunInput, TopologyRunFrame, TopologyRunHandle,
+    TopologyRunSession, TopologyRunUpdate,
 };
 
 // Stable read models shared with the bridge. The FFI re-exports these through

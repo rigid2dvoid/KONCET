@@ -62,12 +62,6 @@ class HomeScreen extends ConsumerWidget {
                 onPressed: () => context.go('/projects'),
               ),
               _ModeCard(
-                title: 'Scenarios',
-                description: 'Curated exercises with constraints, faults, and targets. Arriving with L2.',
-                icon: Icons.science_outlined,
-                action: 'Coming next',
-              ),
-              _ModeCard(
                 title: 'Campaign',
                 description: 'A progression of scenarios from request flow to failure domains. Arriving with L3.',
                 icon: Icons.route_outlined,
@@ -75,6 +69,8 @@ class HomeScreen extends ConsumerWidget {
               ),
             ],
           ),
+          const SizedBox(height: 16),
+          const _ScenarioCatalog(),
           const SizedBox(height: 16),
           KoncetSectionCard(
             title: 'Tutorial: Shared Fate',
@@ -146,6 +142,90 @@ class HomeScreen extends ConsumerWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ScenarioCatalog extends ConsumerWidget {
+  const _ScenarioCatalog();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final catalog = ref.watch(curatedScenariosProvider);
+    final theme = Theme.of(context);
+    return KoncetSectionCard(
+      title: 'Scenarios',
+      description: 'Curated v2 exercises: a briefing, a topology, a fault window, and objective targets. Starting one creates a new project.',
+      child: catalog.when(
+        loading: () => const LinearProgressIndicator(),
+        error: (error, stack) => KoncetErrorState(
+          title: 'Scenarios could not be loaded',
+          message: error.toString(),
+          onRetry: () => ref.invalidate(curatedScenariosProvider),
+        ),
+        data: (items) => Wrap(
+          spacing: 16,
+          runSpacing: 16,
+          children: [
+            for (final item in items)
+              SizedBox(
+                width: 320,
+                child: Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                item.name,
+                                style: theme.textTheme.titleSmall,
+                              ),
+                            ),
+                            KoncetStatusBadge(
+                              label: item.difficulty,
+                              tone: KoncetStatusTone.info,
+                              dense: true,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          item.description,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          '${item.objectiveCount} objectives · ${item.faultCount} faults · ${item.serviceCount} services',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: KoncetButton(
+                            label: 'Open briefing',
+                            icon: Icons.menu_book_outlined,
+                            variant: KoncetButtonVariant.secondary,
+                            onPressed: () =>
+                                context.go('/scenarios/${item.key}'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

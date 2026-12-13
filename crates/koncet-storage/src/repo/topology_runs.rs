@@ -22,6 +22,8 @@ pub struct TopologyRunSummary {
     pub ended_at: TimestampUtc,
     pub clock_ms: i64,
     pub counters_json: String,
+    pub scenario_name: Option<String>,
+    pub verdict: Option<String>,
 }
 
 /// One finalised topology run.
@@ -41,6 +43,11 @@ pub struct TopologyRunRecord {
     pub clock_ms: i64,
     pub counters_json: String,
     pub snapshot_json: String,
+    pub scenario_key: Option<String>,
+    pub scenario_name: Option<String>,
+    pub scenario_hash: Option<String>,
+    pub objectives_json: Option<String>,
+    pub verdict: Option<String>,
 }
 
 /// One append-only evidence item.
@@ -68,8 +75,10 @@ impl Database {
             "INSERT INTO topology_runs(
                 id, project_id, topology_id, topology_name, topology_hash, seed,
                 config_json, status, result, started_at, ended_at, clock_ms,
-                counters_json, snapshot_json)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
+                counters_json, snapshot_json, scenario_key, scenario_name,
+                scenario_hash, objectives_json, verdict)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14,
+                     ?15, ?16, ?17, ?18, ?19)",
             params![
                 record.id.to_string(),
                 record.project_id.to_string(),
@@ -85,6 +94,11 @@ impl Database {
                 record.clock_ms,
                 record.counters_json,
                 record.snapshot_json,
+                record.scenario_key,
+                record.scenario_name,
+                record.scenario_hash,
+                record.objectives_json,
+                record.verdict,
             ],
         )?;
 
@@ -110,7 +124,8 @@ impl Database {
             .query_row(
                 "SELECT id, project_id, topology_id, topology_name, topology_hash, seed,
                         config_json, status, result, started_at, ended_at, clock_ms,
-                        counters_json, snapshot_json
+                        counters_json, snapshot_json, scenario_key, scenario_name,
+                        scenario_hash, objectives_json, verdict
                  FROM topology_runs WHERE id = ?1",
                 [run_id.to_string()],
                 map_record,
@@ -127,7 +142,8 @@ impl Database {
         let project = project_id.map(|id| id.to_string());
         let mut statement = self.conn().prepare(
             "SELECT id, project_id, topology_id, topology_name, status, result,
-                    started_at, ended_at, clock_ms, counters_json
+                    started_at, ended_at, clock_ms, counters_json,
+                    scenario_name, verdict
              FROM topology_runs
              WHERE (?1 IS NULL OR project_id = ?1)
              ORDER BY started_at DESC, id DESC
@@ -223,6 +239,18 @@ fn validate_record(record: &TopologyRunRecord) -> StorageResult<()> {
             StorageError::Validation(format!("topology run {label} is not valid JSON"))
         })?;
     }
+    if let Some(objectives) = &record.objectives_json {
+        serde_json::from_str::<Value>(objectives).map_err(|_| {
+            StorageError::Validation("topology run objectives are not valid JSON".into())
+        })?;
+    }
+    if let Some(verdict) = &record.verdict {
+        if !matches!(verdict.as_str(), "passed" | "failed" | "incomplete") {
+            return Err(StorageError::Validation(
+                "topology run verdict is not supported".into(),
+            ));
+        }
+    }
     Ok(())
 }
 
@@ -260,6 +288,8 @@ fn map_summary(row: &Row<'_>) -> rusqlite::Result<TopologyRunSummary> {
         ended_at: TimestampUtc::from_millis(row.get(7)?),
         clock_ms: row.get(8)?,
         counters_json: row.get(9)?,
+        scenario_name: row.get(10)?,
+        verdict: row.get(11)?,
     })
 }
 
@@ -280,6 +310,11 @@ fn map_record(row: &Row<'_>) -> rusqlite::Result<StorageResult<TopologyRunRecord
             clock_ms: row.get(11)?,
             counters_json: row.get(12)?,
             snapshot_json: row.get(13)?,
+            scenario_key: row.get(14)?,
+            scenario_name: row.get(15)?,
+            scenario_hash: row.get(16)?,
+            objectives_json: row.get(17)?,
+            verdict: row.get(18)?,
         })
     })())
 }

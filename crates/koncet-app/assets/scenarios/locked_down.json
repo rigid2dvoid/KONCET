@@ -1,0 +1,49 @@
+{
+  "schema_version": 2,
+  "id": "scn_locked_down",
+  "name": "Locked Down",
+  "description": "A network policy denies traffic to the public zone.",
+  "briefing": "For a few seconds, the public zone denies matching traffic. Some requests are blocked before they ever reach the service. Read the request hops to see where the denial happened, and check that the topology recovers when the policy is lifted.",
+  "difficulty": "learner",
+  "tags": ["firewall", "network", "diagnosis"],
+  "topology_ref": "top_bundled_l1",
+  "seed_policy": { "mode": "fixed", "seed": 11 },
+  "objectives": [
+    {
+      "id": "obj_health",
+      "kind": "health",
+      "operator": "==",
+      "target": "healthy",
+      "required": true,
+      "description": "The topology ends healthy."
+    },
+    {
+      "id": "obj_errors",
+      "kind": "error_rate",
+      "operator": "<=",
+      "target": 0.6,
+      "required": true,
+      "description": "Enough requests survive the denial window."
+    }
+  ],
+  "constraints": {
+    "fixed_topology": false,
+    "required_components": ["load_balancer"],
+    "forbidden_components": [],
+    "allowed_interventions": ["restart_service", "inject_fault"]
+  },
+  "faults": [
+    {
+      "id": "f_deny",
+      "type": "network_deny",
+      "at_s": 4,
+      "target_ref": "zone_public",
+      "duration_s": 5
+    }
+  ],
+  "limits": {
+    "max_simulated_seconds": 15,
+    "stop_on_terminal_failure": false,
+    "sample_interval_ms": 1000
+  }
+}

@@ -15,6 +15,7 @@ The in-process FFI boundary and its rules are unchanged. The topology simulator 
 | Scenario | create, validate, save, duplicate, delete; resolve topology |
 | Run | start, pause, resume, stop, speed; intervene (scale, restart, drain, toggle, edit DNS, expire certificate, inject fault) |
 | Topology run | start, advance, pause, resume, stop, speed; frame and evidence update |
+| Scenario catalog | list, get, prepare a project/topology, start a curated v2 run, read the objective verdict |
 | Topology history | list runs, detail, events/logs/metrics/requests, delete |
 | Evidence | subscribe run; query events, logs, metrics, requests, alerts, interventions |
 | History | list, detail, compare, delete, export report |

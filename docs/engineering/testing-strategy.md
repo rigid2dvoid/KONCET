@@ -243,3 +243,33 @@ bundle entrypoint with a test listener, run `flutter build linux --debug` before
 
 M1 has no SQLite tests because the session is in-memory; persistence tests become a release
 gate when those tables land.
+
+## 14. L1 authoring and scenario tests
+
+The topology authoring and scenario slices add:
+
+- **Editor:** nine Dart unit tests cover entity creation, untouched-field preservation,
+  layout-only moves, request-port inheritance, duplicate connections, reference cleanup,
+  zone protection, dirty tracking, load-balancer defaults, and blank documents.
+- **Domain v2:** eight tests cover parse/validate, exactly one topology source, fault targets,
+  run limits, health targets, layout-independent hashing, canonical stability, and external
+  reference rejection.
+- **Application:** catalog validation, scenario preparation, a full Zone Loss run with a
+  stored `passed` verdict, and a broken fault target after editing.
+- **Storage:** migration 4 round trips scenario columns through the run record and protects
+  topologies that have history.
+- **Bridge:** topology run detail exposes the objective report; history rows expose the
+  scenario name and verdict.
+- **Linux integration:** `integration_test/authoring_flow_test.dart` adds, renames, connects,
+  saves, and runs a service; `integration_test/scenario_flow_test.dart` opens a briefing,
+  starts a curated scenario, and reads the stored verdict.
+
+Run them directly with:
+
+```bash
+just authoring-e2e
+just scenario-e2e
+```
+
+Golden JSON fixtures, the performance harness, accessibility evidence, and the offline syscall
+proof are still release gates rather than part of this slice.

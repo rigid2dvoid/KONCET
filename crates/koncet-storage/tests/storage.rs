@@ -103,7 +103,7 @@ fn open_applies_migration_and_reopens_cleanly() {
     let paths = temp.paths();
     let database = Database::open(paths.clone()).unwrap();
 
-    assert_eq!(database.schema_version().unwrap(), 3);
+    assert_eq!(database.schema_version().unwrap(), 4);
     assert!(paths.database().exists());
     assert!(paths.lock().exists());
     assert_eq!(
@@ -140,7 +140,7 @@ fn open_applies_migration_and_reopens_cleanly() {
             row.get(0)
         })
         .unwrap();
-    assert_eq!(migrations, 3);
+    assert_eq!(migrations, 4);
     reopened.shutdown().unwrap();
     assert!(!paths.lock().exists());
 }
@@ -713,7 +713,7 @@ fn read_connection_is_query_only() {
     let temp = TempDir::new("reader");
     let database = open(&temp);
     let reader = database.reader().unwrap();
-    assert_eq!(reader.schema_version().unwrap(), 3);
+    assert_eq!(reader.schema_version().unwrap(), 4);
     assert!(reader
         .conn()
         .execute(

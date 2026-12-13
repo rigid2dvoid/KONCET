@@ -30,11 +30,26 @@ version across the monorepo.
 - New top-bar shell: Home with Sandbox/Scenarios/Campaign cards, Library, History, Help, and
   Settings. The navigation rail and permanent left panel are removed; the topology workspace
   stays full width.
+- Editable topology canvas: the original topology JSON is the editing surface, so certificates,
+  metadata, and component config survive edits. Compose mode adds services, nodes, zones, and
+  components, drags cards, connects entities, removes references safely, edits the inspector,
+  validates inline, saves with optimistic revisions, and runs after saving. Projects manage
+  multiple topologies with starter/blank creation, rename, duplicate, and delete.
+- Scenario v2: a topology-bound contract with a briefing, difficulty, tags, seed policy,
+  objectives, constraints, the fault catalog, and run limits. Three curated scenarios ship as
+  bundled assets (Zone Loss, Cache Flush Storm, Locked Down) with a briefing screen, automatic
+  run start, and an objective verdict saved with the run.
+- Migration 4 adds the scenario snapshot and verdict columns to `topology_runs`; topology
+  history shows the scenario name, verdict, and per-objective results.
+- Authoring and scenario end-to-end journeys run in CI alongside the deployment and M1 loops.
 
 ### Changed
 
 - NixOS contributors can use `nix develop` for the verified toolchain; the NixOS distribution
   flake (`packages.koncet`) remains deferred to `0.3.2`/`0.4.0`.
+- v1 scenarios remain available to the deployment workbench and are read-only for new
+  authoring. Curated scenario runs currently evaluate health, uptime, error rate, latency p95,
+  and throughput; recovery time and cost are deferred.
 
 ## [0.3.0] — 2026-12-03
 

@@ -247,7 +247,7 @@ fn happy_path_run_is_persisted_and_stopped_gracefully() {
     app.shutdown().unwrap();
 
     let reopened = open(&temp, START + 1_000);
-    assert_eq!(reopened.info().unwrap().schema_version, 3);
+    assert_eq!(reopened.info().unwrap().schema_version, 4);
     let persisted = reopened.get_run(handle.run_id).unwrap();
     assert_eq!(persisted.run.result, RunResult::Healthy);
     assert_eq!(
@@ -510,7 +510,7 @@ fn settings_backups_and_diagnostics_work() {
     let diagnostics = app.diagnostics().unwrap();
     assert!(diagnostics.integrity_ok);
     assert_eq!(diagnostics.backup_count, 1);
-    assert_eq!(diagnostics.app.schema_version, 3);
+    assert_eq!(diagnostics.app.schema_version, 4);
 
     app.delete_backup(&backup.path).unwrap();
     assert!(app.list_backups().unwrap().is_empty());

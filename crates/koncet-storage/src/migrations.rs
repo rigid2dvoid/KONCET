@@ -15,7 +15,7 @@ pub(crate) struct Migration {
     pub sql: &'static str,
 }
 
-pub(crate) const LATEST_SCHEMA_VERSION: i64 = 3;
+pub(crate) const LATEST_SCHEMA_VERSION: i64 = 4;
 
 const MIGRATION_1: &str = r#"
 CREATE TABLE schema_migrations (
@@ -294,6 +294,15 @@ CREATE TABLE topology_evidence (
 CREATE INDEX idx_topology_evidence ON topology_evidence(run_id, kind, seq);
 "#;
 
+const MIGRATION_4: &str = r#"
+ALTER TABLE topology_runs ADD COLUMN scenario_key TEXT;
+ALTER TABLE topology_runs ADD COLUMN scenario_name TEXT;
+ALTER TABLE topology_runs ADD COLUMN scenario_hash TEXT;
+ALTER TABLE topology_runs ADD COLUMN objectives_json TEXT;
+ALTER TABLE topology_runs ADD COLUMN verdict TEXT
+    CHECK (verdict IS NULL OR verdict IN ('passed','failed','incomplete'));
+"#;
+
 pub(crate) const MIGRATIONS: &[Migration] = &[
     Migration {
         version: 1,
@@ -309,6 +318,11 @@ pub(crate) const MIGRATIONS: &[Migration] = &[
         version: 3,
         name: "topology_runs",
         sql: MIGRATION_3,
+    },
+    Migration {
+        version: 4,
+        name: "scenario_runs",
+        sql: MIGRATION_4,
     },
 ];
 

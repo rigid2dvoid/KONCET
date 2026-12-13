@@ -5,11 +5,12 @@
 //! travel as strings. Enums mirror the closed v0.1 domain vocabulary.
 
 use koncet_app::{
-    AppInfo, BackupInfo, DiagnosticsInfo, NodeSnapshot, ProjectSummary, ProjectWithFiles,
-    RequestHop, RequestTrace, RunFrame, RunHandle, RunHistoryItem, RunUpdate, ScenarioSummary,
-    ServiceSnapshot, StorageUsage, TopologyCounters, TopologyFault, TopologyFaultKind,
-    TopologyMetricSample, TopologyRunConfig, TopologyRunFrame, TopologyRunHandle,
-    TopologyRunRecord, TopologyRunStatus, TopologyRunSummary, TopologyRunUpdate, TopologySnapshot,
+    AppInfo, BackupInfo, CuratedScenarioInfo, DiagnosticsInfo, NodeSnapshot, ObjectiveReport,
+    ObjectiveResult, PreparedScenario, ProjectSummary, ProjectWithFiles, RequestHop, RequestTrace,
+    RunFrame, RunHandle, RunHistoryItem, RunUpdate, ScenarioSummary, ServiceSnapshot, StorageUsage,
+    TopologyCounters, TopologyFault, TopologyFaultKind, TopologyMetricSample, TopologyRunConfig,
+    TopologyRunFrame, TopologyRunHandle, TopologyRunRecord, TopologyRunStatus, TopologyRunSummary,
+    TopologyRunUpdate, TopologySnapshot,
 };
 use koncet_domain::{
     Build, BuildFailure, BuildProfile, BuildStageName, BuildStageStatus, Container, ContainerState,
@@ -1088,6 +1089,8 @@ pub struct TopologyRunHistoryItemDto {
     pub ended_at_ms: i64,
     pub clock_ms: i64,
     pub counters: TopologyCountersDto,
+    pub scenario_name: Option<String>,
+    pub verdict: Option<String>,
 }
 
 impl From<&TopologyRunSummary> for TopologyRunHistoryItemDto {
@@ -1103,6 +1106,8 @@ impl From<&TopologyRunSummary> for TopologyRunHistoryItemDto {
             ended_at_ms: value.ended_at.as_millis(),
             clock_ms: value.clock_ms,
             counters: parse_topology_counters(&value.counters_json),
+            scenario_name: value.scenario_name.clone(),
+            verdict: value.verdict.clone(),
         }
     }
 }
@@ -1120,6 +1125,8 @@ impl From<&TopologyRunRecord> for TopologyRunHistoryItemDto {
             ended_at_ms: value.ended_at.as_millis(),
             clock_ms: value.clock_ms,
             counters: parse_topology_counters(&value.counters_json),
+            scenario_name: value.scenario_name.clone(),
+            verdict: value.verdict.clone(),
         }
     }
 }
@@ -1131,6 +1138,7 @@ pub struct TopologyRunDetailDto {
     pub seed: String,
     pub config_json: String,
     pub snapshot: TopologySnapshotDto,
+    pub objectives: Option<ObjectiveReportDto>,
 }
 
 impl TryFrom<&TopologyRunRecord> for TopologyRunDetailDto {
@@ -1138,13 +1146,122 @@ impl TryFrom<&TopologyRunRecord> for TopologyRunDetailDto {
 
     fn try_from(value: &TopologyRunRecord) -> Result<Self, Self::Error> {
         let snapshot: TopologySnapshot = serde_json::from_str(&value.snapshot_json)?;
+        let objectives = match &value.objectives_json {
+            Some(json) => Some(serde_json::from_str::<ObjectiveReport>(json)?.into()),
+            None => None,
+        };
         Ok(Self {
             item: value.into(),
             topology_hash: value.topology_hash.clone(),
             seed: value.seed.clone(),
             config_json: value.config_json.clone(),
             snapshot: (&snapshot).into(),
+            objectives,
         })
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct CuratedScenarioInfoDto {
+    pub key: String,
+    pub name: String,
+    pub description: String,
+    pub briefing: String,
+    pub difficulty: String,
+    pub tags: Vec<String>,
+    pub objective_count: u32,
+    pub fault_count: u32,
+    pub service_count: u32,
+    pub fixed_topology: bool,
+}
+
+impl From<&CuratedScenarioInfo> for CuratedScenarioInfoDto {
+    fn from(value: &CuratedScenarioInfo) -> Self {
+        Self {
+            key: value.key.clone(),
+            name: value.name.clone(),
+            description: value.description.clone(),
+            briefing: value.briefing.clone(),
+            difficulty: value.difficulty.clone(),
+            tags: value.tags.clone(),
+            objective_count: value.objective_count as u32,
+            fault_count: value.fault_count as u32,
+            service_count: value.service_count as u32,
+            fixed_topology: value.fixed_topology,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct PreparedScenarioDto {
+    pub project_id: String,
+    pub topology_id: String,
+    pub scenario_key: String,
+    pub scenario_name: String,
+}
+
+impl From<&PreparedScenario> for PreparedScenarioDto {
+    fn from(value: &PreparedScenario) -> Self {
+        Self {
+            project_id: value.project_id.to_string(),
+            topology_id: value.topology_id.clone(),
+            scenario_key: value.scenario_key.clone(),
+            scenario_name: value.scenario_name.clone(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ObjectiveResultDto {
+    pub id: String,
+    pub kind: String,
+    pub required: bool,
+    pub met: bool,
+    pub observed: String,
+    pub target: String,
+    pub description: Option<String>,
+}
+
+impl From<&ObjectiveResult> for ObjectiveResultDto {
+    fn from(value: &ObjectiveResult) -> Self {
+        Self {
+            id: value.id.clone(),
+            kind: value.kind.clone(),
+            required: value.required,
+            met: value.met,
+            observed: value.observed.clone(),
+            target: value.target.clone(),
+            description: value.description.clone(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct ObjectiveReportDto {
+    pub scenario_key: String,
+    pub scenario_name: String,
+    pub verdict: String,
+    pub met: u32,
+    pub total: u32,
+    pub objectives: Vec<ObjectiveResultDto>,
+}
+
+impl From<&ObjectiveReport> for ObjectiveReportDto {
+    fn from(value: &ObjectiveReport) -> Self {
+        Self {
+            scenario_key: value.scenario_key.clone(),
+            scenario_name: value.scenario_name.clone(),
+            verdict: value.verdict.clone(),
+            met: value.met as u32,
+            total: value.total as u32,
+            objectives: value.objectives.iter().map(Into::into).collect(),
+        }
+    }
+}
+
+impl From<ObjectiveReport> for ObjectiveReportDto {
+    fn from(value: ObjectiveReport) -> Self {
+        Self::from(&value)
     }
 }
 

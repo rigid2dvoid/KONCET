@@ -124,7 +124,7 @@ fn migration_two_and_three_apply_to_existing_database() {
     let paths = temp.paths();
     {
         let database = Database::open(paths.clone()).unwrap();
-        assert_eq!(database.schema_version().unwrap(), 3);
+        assert_eq!(database.schema_version().unwrap(), 4);
         database.shutdown().unwrap();
     }
 
@@ -140,7 +140,7 @@ fn migration_two_and_three_apply_to_existing_database() {
     drop(conn);
 
     let database = Database::open(paths).unwrap();
-    assert_eq!(database.schema_version().unwrap(), 3);
+    assert_eq!(database.schema_version().unwrap(), 4);
     let reader = database.reader().unwrap();
     let present: i64 = reader
         .conn()

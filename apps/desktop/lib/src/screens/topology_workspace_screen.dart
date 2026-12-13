@@ -13,9 +13,14 @@ import '../topology/editor.dart';
 import '../topology/models.dart';
 
 class TopologyWorkspaceScreen extends ConsumerStatefulWidget {
-  const TopologyWorkspaceScreen({super.key, required this.topologyId});
+  const TopologyWorkspaceScreen({
+    super.key,
+    required this.topologyId,
+    this.scenarioKey,
+  });
 
   final String topologyId;
+  final String? scenarioKey;
 
   @override
   ConsumerState<TopologyWorkspaceScreen> createState() =>
@@ -45,6 +50,9 @@ class _TopologyWorkspaceScreenState
   bool _connecting = false;
   String? _connectFrom;
   String _connectKind = 'dependency';
+  ObjectiveReportDto? _objectives;
+  String? _scenarioName;
+  bool _scenarioStartRequested = false;
   Offset? _glow;
 
   @override
@@ -308,6 +316,8 @@ class _TopologyWorkspaceScreenState
         _compose = false;
         _connecting = false;
         _connectFrom = null;
+        _objectives = null;
+        _scenarioName = null;
         _busy = false;
       });
       _timer?.cancel();
@@ -319,6 +329,53 @@ class _TopologyWorkspaceScreenState
       if (!mounted) return;
       setState(() => _busy = false);
       _showError(error);
+    }
+  }
+
+  Future<void> _startScenario(String key) async {
+    setState(() => _busy = true);
+    try {
+      final info = await ref.read(apiProvider).getCuratedScenario(key);
+      final handle = await ref
+          .read(apiProvider)
+          .startCuratedScenarioRun(topologyId: widget.topologyId, key: key);
+      final frame = await ref.read(apiProvider).getActiveTopologyFrame();
+      if (!mounted) return;
+      setState(() {
+        _runId = handle.runId;
+        _frame = frame;
+        _requests = const [];
+        _events = const [];
+        _logs = const [];
+        _metrics = const [];
+        _objectives = null;
+        _scenarioName = info.name;
+        _compose = false;
+        _connecting = false;
+        _connectFrom = null;
+        _busy = false;
+      });
+      _timer?.cancel();
+      _timer = Timer.periodic(
+        const Duration(milliseconds: 100),
+        (_) => _tick(),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      _showError(error);
+    }
+  }
+
+  Future<void> _loadObjectives(String runId) async {
+    try {
+      final report = await ref
+          .read(apiProvider)
+          .getTopologyRunObjectives(runId);
+      if (!mounted) return;
+      setState(() => _objectives = report);
+    } catch (_) {
+      // A missing verdict never blocks reading the rest of the evidence.
     }
   }
 
@@ -379,6 +436,7 @@ class _TopologyWorkspaceScreenState
     try {
       final update = await ref.read(apiProvider).advanceTopologyRun(100);
       if (!mounted || update == null) return;
+      final finishedRunId = update.finalised ? _runId : null;
       setState(() {
         _frame = update.frame;
         if (update.requests.isNotEmpty) {
@@ -406,6 +464,9 @@ class _TopologyWorkspaceScreenState
       if (update.finalised) {
         _timer?.cancel();
         _timer = null;
+        if (finishedRunId != null) {
+          await _loadObjectives(finishedRunId);
+        }
       }
     } catch (error) {
       _timer?.cancel();
@@ -442,6 +503,7 @@ class _TopologyWorkspaceScreenState
         _frame = update.frame;
         _runId = null;
       });
+      await _loadObjectives(runId);
     } catch (error) {
       if (mounted) _showError(error);
     }
@@ -484,6 +546,13 @@ class _TopologyWorkspaceScreenState
       data: (detail) {
         final editor = _ensureEditor(detail);
         final document = editor.document;
+        final scenarioKey = widget.scenarioKey;
+        if (scenarioKey != null && !_scenarioStartRequested && !_active) {
+          _scenarioStartRequested = true;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _startScenario(scenarioKey);
+          });
+        }
         return Scaffold(
           appBar: _buildAppBar(context, detail, editor),
           body: LayoutBuilder(
@@ -550,6 +619,7 @@ class _TopologyWorkspaceScreenState
                               frame: _frame,
                               requests: _requests,
                               diagnosis: diagnosis,
+                              objectives: _objectives,
                               compose: _compose && !_active,
                               editor: _compose && !_active ? editor : null,
                               onEditorChanged: () => setState(() {}),
@@ -634,7 +704,7 @@ class _TopologyWorkspaceScreenState
           ),
           const SizedBox(width: 8),
           Text(
-            'Topology',
+            _scenarioName ?? 'Topology',
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -1340,6 +1410,7 @@ class _Inspector extends StatelessWidget {
     required this.frame,
     required this.requests,
     required this.diagnosis,
+    required this.objectives,
     required this.compose,
     required this.editor,
     required this.onEditorChanged,
@@ -1352,6 +1423,7 @@ class _Inspector extends StatelessWidget {
   final TopologyRunFrameDto? frame;
   final List<TopologyRequestDto> requests;
   final _Diagnosis? diagnosis;
+  final ObjectiveReportDto? objectives;
   final bool compose;
   final TopologyEditor? editor;
   final VoidCallback onEditorChanged;
@@ -1405,6 +1477,10 @@ class _Inspector extends StatelessWidget {
                     ),
                     const SizedBox(height: 12),
                   ],
+                  if (objectives != null) ...[
+                    _ObjectivesCard(report: objectives!),
+                    const SizedBox(height: 12),
+                  ],
                   if (service != null)
                     _ServiceDetails(
                       service: service,
@@ -1442,6 +1518,82 @@ class _Inspector extends StatelessWidget {
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ObjectivesCard extends StatelessWidget {
+  const _ObjectivesCard({required this.report});
+
+  final ObjectiveReportDto report;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final tone = switch (report.verdict) {
+      'passed' => KoncetStatusTone.healthy,
+      'failed' => KoncetStatusTone.danger,
+      _ => KoncetStatusTone.warning,
+    };
+    return KoncetSectionCard(
+      title: report.scenarioName,
+      description: 'Scenario verdict',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              KoncetStatusBadge(label: report.verdict, tone: tone, dense: true),
+              const Spacer(),
+              Text(
+                '${report.met}/${report.total} met',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          for (final objective in report.objectives)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    objective.met
+                        ? Icons.check_circle_outline
+                        : Icons.cancel_outlined,
+                    size: 16,
+                    color: context.statusColors.foreground(
+                      objective.met
+                          ? KoncetStatusTone.healthy
+                          : KoncetStatusTone.danger,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          objective.description ?? objective.id,
+                          style: theme.textTheme.bodySmall,
+                        ),
+                        Text(
+                          '${objective.observed} · target ${objective.target}${objective.required_ ? ' · required' : ''}',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
     );

@@ -225,6 +225,16 @@ impl ScenarioV2 {
         Ok(scenario)
     }
 
+    /// Validates against a resolved topology, as the app does for curated
+    /// scenarios whose document carries a `topology_ref` instead of an inline
+    /// topology.
+    pub fn validate_against(&self, topology: &Topology) -> ValidationReport {
+        let mut resolved = self.clone();
+        resolved.topology = Some(topology.clone());
+        resolved.topology_ref = None;
+        resolved.validate()
+    }
+
     pub fn validate(&self) -> ValidationReport {
         let mut report = ValidationReport::new();
         if self.schema_version != SCENARIO_V2_SCHEMA_VERSION {

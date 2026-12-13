@@ -22,6 +22,17 @@ pub struct StartTopologyRunInput {
     pub topology_id: String,
     pub seed: Option<String>,
     pub config: TopologyRunConfig,
+    /// Present when the run was started from a curated v2 scenario.
+    pub scenario: Option<ScenarioBinding>,
+}
+
+/// The scenario snapshot attached to a topology run.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ScenarioBinding {
+    pub key: String,
+    pub name: String,
+    pub hash: String,
+    pub objectives: Vec<koncet_domain::Objective>,
 }
 
 /// Identity returned as soon as the in-memory session starts.
@@ -64,6 +75,7 @@ pub struct TopologyRunSession {
     seed: u64,
     started_at: TimestampUtc,
     config: TopologyRunConfig,
+    scenario: Option<ScenarioBinding>,
     paused: bool,
     speed: u8,
     stopped: bool,
@@ -84,6 +96,7 @@ impl TopologyRunSession {
         seed: u64,
         started_at: TimestampUtc,
         config: TopologyRunConfig,
+        scenario: Option<ScenarioBinding>,
     ) -> Self {
         Self {
             engine,
@@ -94,6 +107,7 @@ impl TopologyRunSession {
             seed,
             started_at,
             config,
+            scenario,
             paused: false,
             speed: 1,
             stopped: false,
@@ -199,6 +213,21 @@ impl TopologyRunSession {
         } else {
             "healthy"
         };
+        let (objectives_json, verdict) = match &self.scenario {
+            Some(binding) => {
+                let report = crate::scenario_run::evaluate_objectives(
+                    binding,
+                    &snapshot,
+                    &self.history_requests,
+                    self.stopped,
+                );
+                (
+                    serde_json::to_string(&report).ok(),
+                    Some(report.verdict.clone()),
+                )
+            }
+            None => (None, None),
+        };
         let ended_at = TimestampUtc::from_millis(
             self.started_at
                 .as_millis()
@@ -220,6 +249,11 @@ impl TopologyRunSession {
             counters_json: serde_json::to_string(&snapshot.counters)
                 .unwrap_or_else(|_| "{}".to_string()),
             snapshot_json: serde_json::to_string(&snapshot).unwrap_or_else(|_| "{}".to_string()),
+            scenario_key: self.scenario.as_ref().map(|binding| binding.key.clone()),
+            scenario_name: self.scenario.as_ref().map(|binding| binding.name.clone()),
+            scenario_hash: self.scenario.as_ref().map(|binding| binding.hash.clone()),
+            objectives_json,
+            verdict,
         };
 
         let mut evidence = Vec::new();
@@ -312,6 +346,7 @@ impl App {
             seed,
             now,
             input.config,
+            input.scenario,
         ));
         tracing::info!(
             run = %run_id,
