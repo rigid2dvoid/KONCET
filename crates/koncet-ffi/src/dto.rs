@@ -5,8 +5,11 @@
 //! travel as strings. Enums mirror the closed v0.1 domain vocabulary.
 
 use koncet_app::{
-    AppInfo, BackupInfo, DiagnosticsInfo, ProjectSummary, ProjectWithFiles, RunFrame, RunHandle,
-    RunHistoryItem, RunUpdate, ScenarioSummary, StorageUsage,
+    AppInfo, BackupInfo, DiagnosticsInfo, NodeSnapshot, ProjectSummary, ProjectWithFiles,
+    RequestHop, RequestTrace, RunFrame, RunHandle, RunHistoryItem, RunUpdate, ScenarioSummary,
+    ServiceSnapshot, StorageUsage, TopologyCounters, TopologyFault, TopologyFaultKind,
+    TopologyMetricSample, TopologyRunConfig, TopologyRunFrame, TopologyRunHandle,
+    TopologyRunStatus, TopologyRunUpdate, TopologySnapshot,
 };
 use koncet_domain::{
     Build, BuildFailure, BuildProfile, BuildStageName, BuildStageStatus, Container, ContainerState,
@@ -727,6 +730,357 @@ impl From<koncet_domain::topology::TopologyRecord> for TopologyDetailDto {
             updated_at_ms: value.updated_at.as_millis(),
         }
     }
+}
+
+// ---------------------------------------------------------------------------
+// Topology runs
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TopologyRunStatusDto {
+    Running,
+    Completed,
+    Failed,
+}
+
+impl From<TopologyRunStatus> for TopologyRunStatusDto {
+    fn from(value: TopologyRunStatus) -> Self {
+        match value {
+            TopologyRunStatus::Running => Self::Running,
+            TopologyRunStatus::Completed => Self::Completed,
+            TopologyRunStatus::Failed => Self::Failed,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TopologyFaultKindDto {
+    NodeDown,
+    ServiceDown,
+    DatabaseLatency,
+    CacheFlush,
+    NetworkDeny,
+}
+
+impl From<TopologyFaultKind> for TopologyFaultKindDto {
+    fn from(value: TopologyFaultKind) -> Self {
+        match value {
+            TopologyFaultKind::NodeDown => Self::NodeDown,
+            TopologyFaultKind::ServiceDown => Self::ServiceDown,
+            TopologyFaultKind::DatabaseLatency => Self::DatabaseLatency,
+            TopologyFaultKind::CacheFlush => Self::CacheFlush,
+            TopologyFaultKind::NetworkDeny => Self::NetworkDeny,
+        }
+    }
+}
+
+impl From<TopologyFaultKindDto> for TopologyFaultKind {
+    fn from(value: TopologyFaultKindDto) -> Self {
+        match value {
+            TopologyFaultKindDto::NodeDown => Self::NodeDown,
+            TopologyFaultKindDto::ServiceDown => Self::ServiceDown,
+            TopologyFaultKindDto::DatabaseLatency => Self::DatabaseLatency,
+            TopologyFaultKindDto::CacheFlush => Self::CacheFlush,
+            TopologyFaultKindDto::NetworkDeny => Self::NetworkDeny,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TopologyFaultDto {
+    pub at_ms: i64,
+    pub duration_ms: i64,
+    pub kind: TopologyFaultKindDto,
+    pub target: String,
+    pub value: Option<f64>,
+}
+
+impl From<&TopologyFault> for TopologyFaultDto {
+    fn from(value: &TopologyFault) -> Self {
+        Self {
+            at_ms: value.at_ms,
+            duration_ms: value.duration_ms,
+            kind: value.kind.into(),
+            target: value.target.clone(),
+            value: value.value,
+        }
+    }
+}
+
+impl From<TopologyFaultDto> for TopologyFault {
+    fn from(value: TopologyFaultDto) -> Self {
+        Self {
+            at_ms: value.at_ms,
+            duration_ms: value.duration_ms,
+            kind: value.kind.into(),
+            target: value.target,
+            value: value.value,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TopologyRunConfigDto {
+    pub max_sim_seconds: u32,
+    pub requests_per_second: u32,
+    pub warmup_ms: i64,
+    pub faults: Vec<TopologyFaultDto>,
+}
+
+impl From<TopologyRunConfigDto> for TopologyRunConfig {
+    fn from(value: TopologyRunConfigDto) -> Self {
+        Self {
+            max_sim_seconds: value.max_sim_seconds,
+            requests_per_second: value.requests_per_second,
+            warmup_ms: value.warmup_ms,
+            faults: value.faults.into_iter().map(Into::into).collect(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TopologyRunHandleDto {
+    pub run_id: String,
+    pub topology_id: String,
+    pub topology_name: String,
+    pub seed: String,
+    pub started_at_ms: i64,
+}
+
+impl From<TopologyRunHandle> for TopologyRunHandleDto {
+    fn from(value: TopologyRunHandle) -> Self {
+        Self {
+            run_id: value.run_id.to_string(),
+            topology_id: value.topology_id,
+            topology_name: value.topology_name,
+            seed: value.seed,
+            started_at_ms: value.started_at.as_millis(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TopologyCountersDto {
+    pub requests: u64,
+    pub succeeded: u64,
+    pub failed: u64,
+    pub blocked: u64,
+    pub cache_hits: u64,
+    pub cache_misses: u64,
+    pub db_queries: u64,
+}
+
+impl From<&TopologyCounters> for TopologyCountersDto {
+    fn from(value: &TopologyCounters) -> Self {
+        Self {
+            requests: value.requests,
+            succeeded: value.succeeded,
+            failed: value.failed,
+            blocked: value.blocked,
+            cache_hits: value.cache_hits,
+            cache_misses: value.cache_misses,
+            db_queries: value.db_queries,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TopologyServiceDto {
+    pub service_id: String,
+    pub total_instances: u32,
+    pub healthy_instances: u32,
+    pub requests: u64,
+    pub errors: u64,
+    pub cache_hits: u64,
+    pub cache_misses: u64,
+    pub db_queries: u64,
+}
+
+impl From<&ServiceSnapshot> for TopologyServiceDto {
+    fn from(value: &ServiceSnapshot) -> Self {
+        Self {
+            service_id: value.service_id.clone(),
+            total_instances: value.total_instances,
+            healthy_instances: value.healthy_instances,
+            requests: value.requests,
+            errors: value.errors,
+            cache_hits: value.cache_hits,
+            cache_misses: value.cache_misses,
+            db_queries: value.db_queries,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TopologyNodeDto {
+    pub node_id: String,
+    pub zone_id: String,
+    pub healthy: bool,
+    pub instances: u32,
+}
+
+impl From<&NodeSnapshot> for TopologyNodeDto {
+    fn from(value: &NodeSnapshot) -> Self {
+        Self {
+            node_id: value.node_id.clone(),
+            zone_id: value.zone_id.clone(),
+            healthy: value.healthy,
+            instances: value.instances,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TopologySnapshotDto {
+    pub run_id: String,
+    pub project_id: String,
+    pub topology_id: String,
+    pub topology_hash: String,
+    pub clock_ms: i64,
+    pub status: TopologyRunStatusDto,
+    pub services: Vec<TopologyServiceDto>,
+    pub nodes: Vec<TopologyNodeDto>,
+    pub counters: TopologyCountersDto,
+}
+
+impl From<&TopologySnapshot> for TopologySnapshotDto {
+    fn from(value: &TopologySnapshot) -> Self {
+        Self {
+            run_id: value.run_id.to_string(),
+            project_id: value.project_id.to_string(),
+            topology_id: value.topology_id.clone(),
+            topology_hash: value.topology_hash.clone(),
+            clock_ms: value.clock_ms,
+            status: value.status.into(),
+            services: value.services.iter().map(Into::into).collect(),
+            nodes: value.nodes.iter().map(Into::into).collect(),
+            counters: (&value.counters).into(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TopologyMetricDto {
+    pub sim_time_ms: i64,
+    pub entity_kind: String,
+    pub entity_id: String,
+    pub metric: String,
+    pub value: f64,
+    pub unit: String,
+}
+
+impl From<&TopologyMetricSample> for TopologyMetricDto {
+    fn from(value: &TopologyMetricSample) -> Self {
+        Self {
+            sim_time_ms: value.sim_time_ms,
+            entity_kind: value.entity_kind.clone(),
+            entity_id: value.entity_id.clone(),
+            metric: value.metric.clone(),
+            value: value.value,
+            unit: value.unit.clone(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TopologyHopDto {
+    pub component_id: String,
+    pub kind: String,
+    pub outcome: String,
+    pub latency_ms: u32,
+}
+
+impl From<&RequestHop> for TopologyHopDto {
+    fn from(value: &RequestHop) -> Self {
+        Self {
+            component_id: value.component_id.clone(),
+            kind: enum_label(&value.kind),
+            outcome: value.outcome.clone(),
+            latency_ms: value.latency_ms,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TopologyRequestDto {
+    pub id: String,
+    pub at_ms: i64,
+    pub host: String,
+    pub path: String,
+    pub status: u16,
+    pub latency_ms: u32,
+    pub outcome: String,
+    pub service_id: Option<String>,
+    pub instance_id: Option<String>,
+    pub hops: Vec<TopologyHopDto>,
+}
+
+impl From<&RequestTrace> for TopologyRequestDto {
+    fn from(value: &RequestTrace) -> Self {
+        Self {
+            id: value.id.clone(),
+            at_ms: value.at_ms,
+            host: value.host.clone(),
+            path: value.path.clone(),
+            status: value.status,
+            latency_ms: value.latency_ms,
+            outcome: enum_label(&value.outcome),
+            service_id: value.service_id.clone(),
+            instance_id: value.instance_id.clone(),
+            hops: value.hops.iter().map(Into::into).collect(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TopologyRunFrameDto {
+    pub snapshot: TopologySnapshotDto,
+    pub topology_name: String,
+    pub speed: u8,
+    pub paused: bool,
+    pub stopped: bool,
+}
+
+impl From<&TopologyRunFrame> for TopologyRunFrameDto {
+    fn from(value: &TopologyRunFrame) -> Self {
+        Self {
+            snapshot: (&value.snapshot).into(),
+            topology_name: value.topology_name.clone(),
+            speed: value.speed,
+            paused: value.paused,
+            stopped: value.stopped,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TopologyRunUpdateDto {
+    pub frame: TopologyRunFrameDto,
+    pub events: Vec<EventDto>,
+    pub logs: Vec<LogDto>,
+    pub metrics: Vec<TopologyMetricDto>,
+    pub requests: Vec<TopologyRequestDto>,
+    pub finalised: bool,
+}
+
+impl From<TopologyRunUpdate> for TopologyRunUpdateDto {
+    fn from(value: TopologyRunUpdate) -> Self {
+        Self {
+            frame: (&value.frame).into(),
+            events: value.events.iter().map(Into::into).collect(),
+            logs: value.logs.iter().map(Into::into).collect(),
+            metrics: value.metrics.iter().map(Into::into).collect(),
+            requests: value.requests.iter().map(Into::into).collect(),
+            finalised: value.finalised,
+        }
+    }
+}
+
+fn enum_label(value: &impl serde::Serialize) -> String {
+    serde_json::to_value(value)
+        .ok()
+        .and_then(|value| value.as_str().map(str::to_string))
+        .unwrap_or_default()
 }
 
 // ---------------------------------------------------------------------------

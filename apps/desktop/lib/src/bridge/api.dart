@@ -126,6 +126,63 @@ class KoncetApi {
   Future<String> canonicalScenarioJson(String scenarioJson) =>
       rust.canonicalScenarioJson(scenarioJson: scenarioJson);
 
+  Future<List<TopologySummaryDto>> listTopologies(String projectId) =>
+      rust.listTopologies(projectId: projectId);
+
+  Future<TopologyDetailDto> getTopology(String topologyId) =>
+      rust.getTopology(topologyId: topologyId);
+
+  Future<TopologyDetailDto> createTopology({
+    required String projectId,
+    required String topologyJson,
+  }) => rust.createTopology(projectId: projectId, topologyJson: topologyJson);
+
+  Future<TopologyDetailDto> updateTopology({
+    required String topologyId,
+    required int expectedRevision,
+    required String topologyJson,
+  }) => rust.updateTopology(
+    topologyId: topologyId,
+    expectedRevision: expectedRevision,
+    topologyJson: topologyJson,
+  );
+
+  Future<void> deleteTopology(String topologyId) =>
+      rust.deleteTopology(topologyId: topologyId);
+
+  Future<ValidationReportDto> validateTopology(String topologyJson) =>
+      rust.validateTopology(topologyJson: topologyJson);
+
+  Future<String> canonicalTopologyJson(String topologyJson) =>
+      rust.canonicalTopologyJson(topologyJson: topologyJson);
+
+  Future<TopologyRunHandleDto> startTopologyRun({
+    required String topologyId,
+    String? seed,
+    required TopologyRunConfigDto config,
+  }) =>
+      rust.startTopologyRun(topologyId: topologyId, seed: seed, config: config);
+
+  Future<TopologyRunUpdateDto?> advanceTopologyRun(int elapsedMs) =>
+      rust.advanceTopologyRun(elapsedMs: elapsedMs);
+
+  Future<TopologyRunUpdateDto> pauseTopologyRun(String runId) =>
+      rust.pauseTopologyRun(runId: runId);
+
+  Future<TopologyRunUpdateDto> resumeTopologyRun(String runId) =>
+      rust.resumeTopologyRun(runId: runId);
+
+  Future<TopologyRunUpdateDto> setTopologyRunSpeed(String runId, int speed) =>
+      rust.setTopologyRunSpeed(runId: runId, speed: speed);
+
+  Future<TopologyRunUpdateDto> stopTopologyRun(String runId) =>
+      rust.stopTopologyRun(runId: runId);
+
+  Future<String?> getActiveTopologyRunId() => rust.getActiveTopologyRunId();
+
+  Future<TopologyRunFrameDto?> getActiveTopologyFrame() =>
+      rust.getActiveTopologyFrame();
+
   Future<RunHandleDto> startRun({
     required String projectId,
     required String scenarioId,

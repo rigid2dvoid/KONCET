@@ -20,6 +20,10 @@ version across the monorepo.
 - L1 topology engine: deterministic replica placement, request generation, load-balancer
   routing, firewall allow/deny, cache TTL/hit-miss, database latency, health changes, and five
   fault types. Emits requests, events, logs, metrics, and snapshots with eight headless tests.
+- Live topology run and workspace: in-memory start/advance/pause/resume/stop, a full-width
+  topology canvas with dot grid and cursor glow, a collapsible inspector, live request/health
+  counters, and a starter-topology entry from project detail. Persistence, evidence drawer, and
+  diagnosis UI remain in the next slice.
 
 ### Changed
 

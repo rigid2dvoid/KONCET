@@ -9,6 +9,7 @@ import '../rust/error.dart';
 import '../state/app_settings.dart';
 import '../state/providers.dart';
 import '../shell.dart';
+import '../topology/starter.dart';
 
 class ProjectDetailScreen extends ConsumerStatefulWidget {
   const ProjectDetailScreen({super.key, required this.projectId});
@@ -36,6 +37,7 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
   Widget build(BuildContext context) {
     final project = ref.watch(projectProvider(widget.projectId));
     final scenarios = ref.watch(projectScenariosProvider(widget.projectId));
+    final topologies = ref.watch(projectTopologiesProvider(widget.projectId));
     final recentRuns = ref.watch(projectRecentRunsProvider(widget.projectId));
     final active = ref.watch(activeRunProvider);
 
@@ -128,6 +130,12 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    _TopologyCard(
+                      projectId: widget.projectId,
+                      topologies: topologies,
+                      disabled: archived,
+                    ),
+                    const SizedBox(height: 16),
                     _ScenariosCard(
                       projectId: widget.projectId,
                       scenarios: items,
@@ -514,6 +522,118 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
         ProjectTemplateDto.staticWeb => 'Static web',
         ProjectTemplateDto.httpService => 'HTTP service',
       };
+}
+
+class _TopologyCard extends ConsumerStatefulWidget {
+  const _TopologyCard({
+    required this.projectId,
+    required this.topologies,
+    required this.disabled,
+  });
+
+  final String projectId;
+  final AsyncValue<List<TopologySummaryDto>> topologies;
+  final bool disabled;
+
+  @override
+  ConsumerState<_TopologyCard> createState() => _TopologyCardState();
+}
+
+class _TopologyCardState extends ConsumerState<_TopologyCard> {
+  bool _busy = false;
+
+  Future<void> _create() async {
+    setState(() => _busy = true);
+    try {
+      final created = await ref
+          .read(apiProvider)
+          .createTopology(
+            projectId: widget.projectId,
+            topologyJson: starterTopologyJson(),
+          );
+      ref.invalidate(projectTopologiesProvider(widget.projectId));
+      if (!mounted) return;
+      context.go('/topologies/${created.id}');
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(error.toString())));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return KoncetSectionCard(
+      title: 'Topology',
+      description: 'The infrastructure graph for this project. Open the workspace to compose and run it live.',
+      child: widget.topologies.when(
+        loading: () => const LinearProgressIndicator(),
+        error: (error, stack) => KoncetErrorState(
+          title: 'Topology could not be loaded',
+          message: error.toString(),
+          onRetry: () =>
+              ref.invalidate(projectTopologiesProvider(widget.projectId)),
+        ),
+        data: (items) {
+          if (items.isEmpty) {
+            return Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'No topology yet. Create a starter L1 topology with two API replicas, a cache, and a database.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                KoncetButton(
+                  label: 'Create starter',
+                  icon: Icons.add,
+                  busy: _busy,
+                  onPressed: widget.disabled || _busy ? null : _create,
+                ),
+              ],
+            );
+          }
+          final topology = items.first;
+          return Row(
+            children: [
+              Icon(
+                Icons.account_tree_outlined,
+                size: 20,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      topology.name,
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                    Text(
+                      '${topology.serviceCount} services · revision ${topology.revision}',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              TextButton.icon(
+                onPressed: () => context.go('/topologies/${topology.id}'),
+                icon: const Icon(Icons.open_in_new, size: 16),
+                label: const Text('Open workspace'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
 }
 
 class _ScenariosCard extends ConsumerWidget {

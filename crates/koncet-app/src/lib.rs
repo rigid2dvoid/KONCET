@@ -15,6 +15,7 @@ mod scenarios;
 mod session;
 mod settings;
 mod topologies;
+mod topology_run;
 
 pub use app::{App, AppInfo};
 pub use clock::{Clock, SystemClock};
@@ -25,6 +26,10 @@ pub use runs::{parse_seed, RunHandle, StartRunInput};
 pub use scenarios::PresetInfo;
 pub use session::{RunFrame, RunUpdate, MAX_TICKS_PER_ADVANCE};
 pub use settings::DiagnosticsInfo;
+pub use topology_run::{
+    StartTopologyRunInput, TopologyRunFrame, TopologyRunHandle, TopologyRunSession,
+    TopologyRunUpdate,
+};
 
 // Stable read models shared with the bridge. The FFI re-exports these through
 // `koncet-app`, so it never needs to depend on storage directly.
@@ -32,4 +37,10 @@ pub use koncet_storage::{
     BackupInfo, BackupKind, LogFilter, OpenOptions, PersistedRun, ProjectSummary, ProjectWithFiles,
     RunHistoryFilter, RunHistoryItem, ScenarioSummary, SnapshotSummary, StorageUsage,
     TopologySummary,
+};
+
+pub use koncet_sim::{
+    NodeSnapshot, RequestHop, RequestHopKind, RequestOutcome, RequestTrace, ServiceSnapshot,
+    TopologyCounters, TopologyFault, TopologyFaultKind, TopologyMetricSample, TopologyRunConfig,
+    TopologyRunStatus, TopologySnapshot,
 };
