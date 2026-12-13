@@ -84,12 +84,12 @@ jobs:
           if [[ ! -f "$notes" ]]; then
             notes="docs/releases/${ref%-rc.*}.md"
           fi
+          args=("$ref" dist/* --title "KONCET ${ref#v}")
+          if [[ "$ref" == *-rc.* ]]; then
+            args+=(--prerelease)
+          fi
           if [[ -f "$notes" ]]; then
-            gh release create "$ref" dist/* \
-              --title "KONCET ${ref#v}" \
-              --notes-file "$notes"
+            gh release create "${args[@]}" --notes-file "$notes"
           else
-            gh release create "$ref" dist/* \
-              --title "KONCET ${ref#v}" \
-              --generate-notes
+            gh release create "${args[@]}" --generate-notes
           fi
