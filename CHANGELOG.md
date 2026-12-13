@@ -17,6 +17,9 @@ version across the monorepo.
 - Topology persistence: migration 2 adds the `topologies` table, a strict repository with
   optimistic revision checks and canonical-hash verification, app use cases, FFI commands, and
   regenerated Dart bindings. Tests cover storage round trips, app CRUD, and the bridge.
+- L1 topology engine: deterministic replica placement, request generation, load-balancer
+  routing, firewall allow/deny, cache TTL/hit-miss, database latency, health changes, and five
+  fault types. Emits requests, events, logs, metrics, and snapshots with eight headless tests.
 
 ### Changed
 

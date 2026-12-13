@@ -47,7 +47,7 @@ impl RngStreams {
     }
 }
 
-fn stream(seed: u64, label: &str) -> ChaCha8Rng {
+pub(crate) fn stream(seed: u64, label: &str) -> ChaCha8Rng {
     let mut hasher = Sha256::new();
     hasher.update(b"koncet/rng/v1|");
     hasher.update(seed.to_le_bytes());

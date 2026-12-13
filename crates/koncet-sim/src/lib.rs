@@ -9,8 +9,10 @@ mod engine;
 mod ids;
 mod puzzle;
 mod rng;
+mod topology;
 
 pub use engine::{
     SimulationEngine, SimulationInputs, SimulationOutput, SimulationSnapshot, TICK_MS,
 };
 pub use puzzle::{allocate, apply_repair, diagnose, resolve_turn, submit_diagnosis};
+pub use topology::*;
