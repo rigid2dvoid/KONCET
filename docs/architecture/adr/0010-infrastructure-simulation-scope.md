@@ -89,4 +89,4 @@ An addendum on ADR-0009 must state this absorption when the docs are promoted.
 2. Add the ADR-0009 addendum and update the ADR index.
 3. Implement L1 first: topology document, canvas, services, LB, cache, database, request flow, run controls, evidence, and SQLite persistence.
 4. Keep `v0.3.0` untouched; ship future work as new versions.
-5. Track distribution hardening separately (`0.3.1` full bundle; flake later).
+5. Track distribution hardening separately (`0.4.0` full bundle; flake later).

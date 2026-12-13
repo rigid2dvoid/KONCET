@@ -16,7 +16,7 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('start curated scenario and read the verdict', (tester) async {
-    tester.view.physicalSize = const Size(1440, 1600);
+    tester.view.physicalSize = const Size(1440, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
 
@@ -26,10 +26,11 @@ void main() {
 
     await _waitFor(tester, find.text('Start a simulation'));
     await _waitFor(tester, find.text('Zone Loss'));
+    await _capture(tester, '23-home-scenarios');
     await tester.tap(find.text('Open briefing').first);
     await _waitFor(tester, find.text('Briefing'));
     expect(find.text('Zone Loss'), findsWidgets);
-    await _capture(tester, '23-scenario-briefing');
+    await _capture(tester, '24-scenario-briefing');
 
     await tester.tap(find.text('Start in a new project'));
     await _waitFor(
@@ -37,7 +38,7 @@ void main() {
       find.text('Running'),
       timeout: const Duration(seconds: 30),
     );
-    await _capture(tester, '24-scenario-running');
+    await _capture(tester, '25-scenario-running');
 
     await tester.tap(find.byType(DropdownButton<int>).first);
     await _settle(tester, const Duration(milliseconds: 300));
@@ -52,7 +53,7 @@ void main() {
     await _settle(tester, const Duration(milliseconds: 500));
     expect(find.text('Zone Loss'), findsWidgets);
     expect(find.textContaining('met'), findsWidgets);
-    await _capture(tester, '25-scenario-verdict');
+    await _capture(tester, '26-scenario-verdict');
   });
 }
 

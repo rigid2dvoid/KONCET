@@ -1,0 +1,138 @@
+#!/usr/bin/env bash
+# Bundle the user-space GTK stack next to a Flutter Linux bundle.
+#
+# The host still provides the glibc loader, GPU/GL/EGL/GBM/DRM drivers, the
+# display server, and the D-Bus session. Everything below that line ships with
+# the application so a minimal container and NixOS can run it without setting
+# LD_LIBRARY_PATH.
+set -euo pipefail
+
+target="${1:-}"
+if [[ -z "$target" || ! -x "$target/koncet" ]]; then
+  echo "usage: $0 BUNDLE_DIR (must contain the koncet executable)" >&2
+  exit 2
+fi
+target="$(cd "$target" && pwd)"
+libdir="$target/lib"
+mkdir -p "$libdir"
+
+if ! command -v patchelf >/dev/null 2>&1; then
+  echo "bundle-gtk: patchelf is required" >&2
+  exit 1
+fi
+
+# Host-provided pieces. Bundling any of these breaks the host driver stack.
+keep_host() {
+  case "$1" in
+    ld-linux*|libc.so*|libm.so*|libpthread.so*|libdl.so*|librt.so*|libresolv.so*|libutil.so*|libanl.so*|libnss_*)
+      return 0 ;;
+    libGL.so*|libOpenGL.so*|libEGL.so*|libGLX.so*|libGLdispatch.so*|libgbm.so*|libdrm.so*|libvulkan.so*|libnvidia*|libcuda*)
+      return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+collect() {
+  ldd "$@" 2>/dev/null | awk '
+    /=> \// { print $3 }
+    /^[[:space:]]*\/.*\(0x/ { print $1 }
+  '
+}
+
+mapfile -t libraries < <(
+  {
+    collect "$target/koncet"
+    for plugin in "$libdir"/libflutter_linux_gtk.so "$libdir"/libapp.so; do
+      [[ -e "$plugin" ]] && collect "$plugin"
+    done
+  } | sort -u
+)
+
+copied=0
+for library in "${libraries[@]}"; do
+  [[ -f "$library" ]] || continue
+  # Flutter's own libs already live in the bundle.
+  [[ "$library" == "$libdir/"* ]] && continue
+  base="$(basename "$library")"
+  keep_host "$base" && continue
+  soname="$(readelf -d "$library" 2>/dev/null |
+    sed -n 's/.*SONAME.*\[\(.*\)\].*/\1/p' | head -n1)"
+  name="${soname:-$base}"
+  cp -Lf "$library" "$libdir/$name"
+  chmod u+w "$libdir/$name"
+  patchelf --set-rpath '$ORIGIN' "$libdir/$name"
+  if [[ "$name" != "$base" ]]; then
+    ln -sf "$name" "$libdir/$base"
+  fi
+  copied=$((copied + 1))
+done
+
+chmod u+w "$target/koncet"
+patchelf --set-rpath '$ORIGIN/lib' "$target/koncet"
+# GSettings schemas, if the build host exposes them.
+schema_source="${GSETTINGS_SCHEMA_SOURCE:-}"
+if [[ -z "$schema_source" ]]; then
+  if [[ -d /usr/share/glib-2.0/schemas ]]; then
+    schema_source=/usr/share/glib-2.0/schemas
+  elif command -v pkg-config >/dev/null 2>&1; then
+    glib_prefix="$(pkg-config --variable=prefix glib-2.0 2>/dev/null || true)"
+    [[ -n "$glib_prefix" && -d "$glib_prefix/share/glib-2.0/schemas" ]] &&
+      schema_source="$glib_prefix/share/glib-2.0/schemas"
+  fi
+fi
+  if [[ -n "$schema_source" && -d "$schema_source" ]]; then
+    schema_target="$target/share/glib-2.0/schemas"
+    mkdir -p "$schema_target"
+    cp -Lf "$schema_source"/*.gschema.xml "$schema_target"/ 2>/dev/null || true
+    chmod -R u+w "$schema_target"
+  if command -v glib-compile-schemas >/dev/null 2>&1; then
+    glib-compile-schemas "$schema_target"
+  else
+    echo "bundle-gtk: glib-compile-schemas not found; schemas are uncompiled" >&2
+  fi
+fi
+
+# GIO modules (TLS, proxies, file monitors). Host modules are not assumed.
+gio_source="${GIO_MODULE_SOURCE:-}"
+if [[ -z "$gio_source" ]] && command -v pkg-config >/dev/null 2>&1; then
+  gio_source="$(pkg-config --variable=giomoduledir gio-2.0 2>/dev/null || true)"
+fi
+if [[ -n "$gio_source" && -d "$gio_source" ]]; then
+  mkdir -p "$libdir/gio/modules"
+  cp -Lf "$gio_source"/*.so "$libdir/gio/modules"/ 2>/dev/null || true
+  chmod -R u+w "$libdir/gio/modules"
+fi
+
+# GdkPixbuf loaders and their cache.
+pixbuf_source="${GDK_PIXBUF_MODULE_SOURCE:-}"
+if [[ -z "$pixbuf_source" ]] && command -v pkg-config >/dev/null 2>&1; then
+  pixbuf_source="$(pkg-config --variable=gdk_pixbuf_moduledir gdk-pixbuf-2.0 2>/dev/null || true)"
+fi
+if [[ -n "$pixbuf_source" && -d "$pixbuf_source" ]]; then
+  pixbuf_target="$libdir/gdk-pixbuf-2.0/2.10.0/loaders"
+  mkdir -p "$pixbuf_target"
+  cp -Lf "$pixbuf_source"/*.so "$pixbuf_target"/ 2>/dev/null || true
+  chmod -R u+w "$pixbuf_target"
+  if command -v gdk-pixbuf-query-loaders >/dev/null 2>&1; then
+    gdk-pixbuf-query-loaders "$pixbuf_target"/*.so > \
+      "$libdir/gdk-pixbuf-2.0/2.10.0/loaders.cache"
+    sed -i "s#$pixbuf_target/##g" "$libdir/gdk-pixbuf-2.0/2.10.0/loaders.cache"
+  else
+    echo "bundle-gtk: gdk-pixbuf-query-loaders not found; loaders are uncached" >&2
+  fi
+fi
+
+# GTK input-method and print modules.
+if command -v pkg-config >/dev/null 2>&1; then
+  gtk_libdir="$(pkg-config --variable=libdir gtk+-3.0 2>/dev/null || true)"
+  for module_dir in "$gtk_libdir/gtk-3.0/3.0.0" "$gtk_libdir/gtk-3.0"; do
+    if [[ -d "$module_dir" ]]; then
+      mkdir -p "$libdir/gtk-3.0"
+      cp -Rf "$module_dir"/. "$libdir/gtk-3.0"/ 2>/dev/null || true
+      chmod -R u+w "$libdir/gtk-3.0"
+      break
+    fi
+  done
+fi
+
+echo "bundle-gtk: bundled $copied libraries into $libdir"

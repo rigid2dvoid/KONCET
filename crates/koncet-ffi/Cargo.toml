@@ -5,6 +5,7 @@ edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 description = "Flutter Rust Bridge surface for KONCET"
+publish = false
 
 [lib]
 crate-type = ["cdylib", "staticlib", "rlib"]

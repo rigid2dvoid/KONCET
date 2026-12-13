@@ -37,6 +37,7 @@
           rustc
           rustfmt
           clippy
+          cargo-deny
           just
           flutter
           flutter_rust_bridge_codegen

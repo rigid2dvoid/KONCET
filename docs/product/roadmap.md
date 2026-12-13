@@ -134,8 +134,8 @@ These run alongside the stages; they are not stage gates unless stated.
 
 | Track | Scope |
 | --- | --- |
-| **Distribution 0.3.1** | Full user-space GTK bundle, `ldd` audit, distro matrix, NixOS without `LD_LIBRARY_PATH` |
-| **Distribution 0.3.2/0.4.0** | Nix flake, native package, reproducible build notes |
+| **Distribution 0.4.0** | Full user-space GTK bundle, `ldd` audit, distro matrix, NixOS without `LD_LIBRARY_PATH` |
+| **Distribution later** | Nix flake, native package, reproducible build notes |
 | **Documentation** | PRD, UI/IA, schema, architecture, ADRs, glossary, release notes |
 | **Testing** | Golden runs, determinism harness, accessibility, performance, offline audit |
 | **Accessibility** | Keyboard paths, list/table parity, reduced motion, screen-reader announcements |
@@ -160,7 +160,7 @@ Distribution work is tracked separately in `distribution-hardening.md`. It must 
 - Versions are **indicative**, not promises. A stage may span multiple releases.
 - A release note must state which stage gate it claims and which requirements are covered.
 - A version may ship a subset of a stage only if the subset is independently useful and the remaining gate is explicit.
-- `v0.3.0` is never retagged. Distribution fixes ship as `0.3.1` and later.
+- `v0.3.0` is never retagged. Distribution fixes ship as `0.4.0` and later.
 - `1.0.0` is reserved for schema and contract stability, not for feature completeness.
 
 ## Change control

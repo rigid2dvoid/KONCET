@@ -201,13 +201,14 @@ Implemented and runnable:
 
 Not yet checked in for this release branch:
 
-- Full canonical golden JSON fixtures. Determinism is currently enforced by the engine equality
-  test, sequence checks, and preset assertions; fixture files should be added before the public
-  tag so review diffs show behavioural changes explicitly.
-- `proptest` suites and the performance benchmark harness.
-- Golden screenshots at 1024×720 and 1440×900 in both themes; the widget tests assert layout
-  and content instead.
-- The full Linux distribution matrix, accessibility audit evidence, and offline syscall proof.
+- Canonical golden JSON fixture files. Determinism is enforced by the 100× golden harness,
+  engine equality tests, sequence checks, and preset assertions; fixture files would make review
+  diffs even more explicit.
+- `proptest` suites. A loose L1 performance budget now runs in CI.
+- Pixel-compared golden screenshots at 1024×720 and 1440×900 in both themes. The screenshot
+  harness captures the changed screens for manual review instead.
+- The full Linux distribution matrix and a full assistive-technology audit. The static offline
+  guard and a packaged runtime syscall window now run in CI and release builds.
 
 These gaps are release gates, not optional polish, and are tracked in the phase-1 plan.
 

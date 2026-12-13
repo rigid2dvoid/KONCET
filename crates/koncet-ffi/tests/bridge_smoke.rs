@@ -14,7 +14,7 @@ fn bridge_smoke_flow() {
 
     let info = init_app_at(root.to_string_lossy().to_string(), false).unwrap();
     assert_eq!(info.schema_version, 4);
-    assert_eq!(info.app_version, "0.3.0");
+    assert_eq!(info.app_version, "0.4.0-rc.1");
     assert!(info.reconciled_runs.is_empty());
 
     assert_eq!(list_templates().unwrap().len(), 2);

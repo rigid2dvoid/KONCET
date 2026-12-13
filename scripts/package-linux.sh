@@ -16,6 +16,9 @@ if [[ ! -x "$bundle/koncet" ]]; then
   exit 1
 fi
 
+if [[ -d "$appdir" ]]; then chmod -R u+w "$appdir" 2>/dev/null || true; fi
+if [[ -d "$stage/$release_name" ]]; then chmod -R u+w "$stage/$release_name" 2>/dev/null || true; fi
+if [[ -d "$dist" ]]; then chmod -R u+w "$dist" 2>/dev/null || true; fi
 rm -rf "$dist" "$appdir" "$stage/$release_name"
 mkdir -p "$dist" "$stage" "$appdir/usr/bin" \
   "$appdir/usr/share/applications" \
@@ -27,10 +30,16 @@ cp -a "$bundle/." "$stage/$release_name/"
 cp apps/desktop/assets/licenses/GPL-3.0-or-later.txt "$stage/$release_name/LICENSE"
 cp apps/desktop/assets/licenses/THIRD_PARTY_NOTICES.md "$stage/$release_name/THIRD_PARTY_NOTICES.md"
 cp apps/desktop/packaging/koncet.png "$stage/$release_name/koncet.png"
+if [[ "${KONCET_BUNDLE_GTK:-1}" == "1" ]]; then
+  ./scripts/bundle-gtk.sh "$stage/$release_name"
+fi
 tar -C "$stage" -czf "$dist/$release_name.tar.gz" "$release_name"
 
 # AppImage tree. Flutter resolves data/lib relative to the executable.
 cp -a "$bundle/." "$appdir/usr/bin/"
+if [[ "${KONCET_BUNDLE_GTK:-1}" == "1" ]]; then
+  ./scripts/bundle-gtk.sh "$appdir/usr/bin"
+fi
 cp apps/desktop/packaging/AppRun "$appdir/AppRun"
 chmod +x "$appdir/AppRun"
 cp apps/desktop/packaging/koncet.png "$appdir/koncet.png"
@@ -52,7 +61,7 @@ if [[ ! -x "$appimagetool" ]]; then
   chmod +x "$appimagetool"
 fi
 
-ARCH=x86_64 "$appimagetool" --appimage-extract-and-run --no-appstream \
+ARCH=x86_64 "$appimagetool" --no-appstream \
   "$appdir" "$dist/$release_name.AppImage"
 
 cp apps/desktop/assets/licenses/THIRD_PARTY_NOTICES.md "$dist/THIRD_PARTY_NOTICES.md"
