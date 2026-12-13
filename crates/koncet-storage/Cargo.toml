@@ -5,6 +5,7 @@ edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 description = "SQLite persistence for KONCET"
+publish = false
 
 [dependencies]
 koncet-domain = { path = "../koncet-domain" }

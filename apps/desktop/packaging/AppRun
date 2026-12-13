@@ -1,4 +1,9 @@
 #!/bin/sh
 set -e
 HERE="$(dirname "$(readlink -f "$0")")"
-exec "$HERE/usr/bin/koncet" "$@"
+BUNDLE="$HERE/usr/bin"
+export LD_LIBRARY_PATH="$BUNDLE/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export GSETTINGS_SCHEMA_DIR="$BUNDLE/share/glib-2.0/schemas"
+export GDK_PIXBUF_MODULE_FILE="$BUNDLE/lib/gdk-pixbuf-2.0/2.10.0/loaders.cache"
+export GIO_MODULE_DIR="$BUNDLE/lib/gio/modules"
+exec "$BUNDLE/koncet" "$@"

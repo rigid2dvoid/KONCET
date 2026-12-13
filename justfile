@@ -45,11 +45,25 @@ puzzle-e2e:
 
 authoring-e2e:
     rm -rf /tmp/koncet-authoring-e2e /tmp/koncet-authoring-screenshots
-    cd apps/desktop && XDG_DATA_HOME=/tmp/koncet-authoring-e2e KONCET_SCREENSHOT_DIR=/tmp/koncet-authoring-screenshots flutter test integration_test/authoring_flow_test.dart -d linux
+    cd apps/desktop && XDG_DATA_HOME=/tmp/koncet-authoring-e2e KONCET_CAPTURE_SCREENSHOTS=1 KONCET_SCREENSHOT_DIR=/tmp/koncet-authoring-screenshots flutter test integration_test/authoring_flow_test.dart -d linux
 
 scenario-e2e:
     rm -rf /tmp/koncet-scenario-e2e /tmp/koncet-scenario-screenshots
-    cd apps/desktop && XDG_DATA_HOME=/tmp/koncet-scenario-e2e KONCET_SCREENSHOT_DIR=/tmp/koncet-scenario-screenshots flutter test integration_test/scenario_flow_test.dart -d linux
+    cd apps/desktop && XDG_DATA_HOME=/tmp/koncet-scenario-e2e KONCET_CAPTURE_SCREENSHOTS=1 KONCET_SCREENSHOT_DIR=/tmp/koncet-scenario-screenshots flutter test integration_test/scenario_flow_test.dart -d linux
+
+golden:
+    cargo test -p koncet-app --test golden_l1 -- --nocapture
+
+performance:
+    cargo test -p koncet-sim --test performance
+
+offline-check:
+    ./scripts/check-offline.sh
+
+audit:
+    cargo deny check licenses bans sources
+
+release-gates: check codegen-check golden performance offline-check audit
 
 screenshots:
     rm -rf /tmp/koncet-screenshots
@@ -71,4 +85,4 @@ version-check:
     ./scripts/check-version.sh
 
 verify-artifacts:
-    cd dist && sha256sum -c SHA256SUMS
+    ./scripts/verify-artifacts.sh

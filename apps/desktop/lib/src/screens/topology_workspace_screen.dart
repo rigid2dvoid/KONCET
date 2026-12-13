@@ -968,7 +968,7 @@ class _CanvasView extends StatelessWidget {
         if (compose)
           Positioned(
             left: 12,
-            top: 12,
+            bottom: 12,
             child: _ComposeBar(
               connecting: connecting,
               connectFrom: connectFrom,
@@ -996,6 +996,11 @@ class _CanvasView extends StatelessWidget {
         .firstOrNull;
     if (service == null) return KoncetStatusTone.neutral;
     if (service.healthyInstances == 0) return KoncetStatusTone.danger;
+    if (frame?.snapshot.status == TopologyRunStatusDto.completed) {
+      return service.healthyInstances == service.totalInstances
+          ? KoncetStatusTone.healthy
+          : KoncetStatusTone.warning;
+    }
     if (service.errors > 0) return KoncetStatusTone.warning;
     return KoncetStatusTone.healthy;
   }
@@ -1320,6 +1325,7 @@ class _EntityCard extends StatelessWidget {
     final theme = Theme.of(context);
     final status = context.statusColors;
     return GestureDetector(
+      key: ValueKey('entity-card-$id'),
       behavior: HitTestBehavior.opaque,
       onPanUpdate: onDrag == null ? null : (details) => onDrag!(details.delta),
       child: Material(
@@ -2342,6 +2348,48 @@ _Diagnosis? _diagnose(
   List<TopologyRequestDto> requests,
 ) {
   if (frame == null) return null;
+  if (frame.stopped) {
+    return const _Diagnosis(
+      'Run stopped',
+      'The run ended before its limit. The evidence is preserved in topology history.',
+      KoncetStatusTone.stopped,
+    );
+  }
+  final completed = frame.snapshot.status == TopologyRunStatusDto.completed;
+  final finalHealthy =
+      frame.snapshot.services.isNotEmpty &&
+      frame.snapshot.services.every(
+        (service) =>
+            service.totalInstances > 0 &&
+            service.healthyInstances == service.totalInstances,
+      );
+  if (completed && finalHealthy) {
+    if (frame.snapshot.counters.failed > 0) {
+      return const _Diagnosis(
+        'Recovered with failures',
+        'The topology ended healthy, but some requests failed during the run. Open the evidence drawer to see where.',
+        KoncetStatusTone.warning,
+      );
+    }
+    return const _Diagnosis(
+      'Healthy',
+      'The topology completed with no failed requests.',
+      KoncetStatusTone.healthy,
+    );
+  }
+  if (completed && !finalHealthy) {
+    final unhealthy = frame.snapshot.services
+        .where((service) => service.healthyInstances == 0)
+        .map((service) => service.serviceId)
+        .toList();
+    return _Diagnosis(
+      'No healthy instance',
+      unhealthy.isEmpty
+          ? 'The run completed with degraded services. Check node, service, and component faults.'
+          : 'Service ${unhealthy.join(', ')} has no healthy replica at the end of the run.',
+      KoncetStatusTone.danger,
+    );
+  }
   final failed = requests.where((request) => request.status != 200).toList();
   if (failed.isEmpty) {
     if (frame.snapshot.counters.failed > 0) {

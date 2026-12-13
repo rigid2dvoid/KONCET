@@ -74,8 +74,9 @@ void main() {
     await _settle(tester, const Duration(milliseconds: 300));
     await tester.tap(find.text('api').first);
     await _settle(tester, const Duration(milliseconds: 300));
-    await tester.tap(find.text('edge-service').last);
+    await tester.tap(find.byKey(const ValueKey('entity-card-svc_1')));
     await _settle(tester, const Duration(milliseconds: 300));
+    expect(find.text('Select the target entity'), findsNothing);
     await _capture(tester, '21-topology-compose');
 
     await tester.tap(find.text('Save'));

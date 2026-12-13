@@ -5,7 +5,7 @@ All notable changes to KONCET are documented here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html) with a single product
 version across the monorepo.
 
-## [Unreleased]
+## [0.4.0] — 2026-12-14
 
 ### Added
 
@@ -42,14 +42,49 @@ version across the monorepo.
 - Migration 4 adds the scenario snapshot and verdict columns to `topology_runs`; topology
   history shows the scenario name, verdict, and per-objective results.
 - Authoring and scenario end-to-end journeys run in CI alongside the deployment and M1 loops.
+- Release engineering: a golden harness repeats each curated scenario 100 times, a headless
+  performance budget covers a 20-second L1 run, a static and runtime offline guard checks for
+  network syscalls, `cargo-deny` audits licences/bans/sources, and the release workflow runs
+  these gates before packaging.
+- Distribution: the AppImage and tar.gz bundle the user-space GTK stack (libraries, GSettings
+  schemas, GIO modules, GdkPixbuf loaders, GTK modules). `verify-artifacts` checks the archive,
+  resolves every shared library, audits permissions and development leakage, and smoke-launches
+  the tar bundle.
 
 ### Changed
 
+- Product version advanced to `0.4.0`; the Cargo workspace, Flutter manifests, and `VERSION`
+  agree.
 - NixOS contributors can use `nix develop` for the verified toolchain; the NixOS distribution
-  flake (`packages.koncet`) remains deferred to `0.3.2`/`0.4.0`.
+  flake (`packages.koncet`) remains deferred while the bundled GTK AppImage is the supported
+  artifact.
 - v1 scenarios remain available to the deployment workbench and are read-only for new
   authoring. Curated scenario runs currently evaluate health, uptime, error rate, latency p95,
   and throughput; recovery time and cost are deferred.
+
+### Known limitations
+
+- Accessibility evidence is a manual review of the changed screens at 1440×900 with keyboard
+  focus and semantics checks; a full assistive-technology audit remains a follow-up.
+- The distribution matrix is verified on NixOS locally. Ubuntu 22.04/24.04, Fedora, Arch, and a
+  minimal container still need to be checked against the release candidate before a final tag.
+- The runtime offline guard observes a short packaged smoke window. Source-level guards cover
+  the application crates and Dart UI, but they are not a whole-program proof.
+- A live topology run is still persisted at completion or stop, not incrementally, so a crash
+  mid-run loses that active session. Completed runs reopen with full evidence.
+- Objective evaluation covers health, uptime, error rate, latency p95, and throughput.
+  Recovery-time and cost objectives, mid-run interventions, and campaign progression are
+  deferred.
+
+### Upgrade notes
+
+- Schema 4 adds scenario columns to `topology_runs`. Startup creates a verified pre-migration
+  backup and migrates automatically.
+- An older application refuses schema 4 instead of downgrading. To roll back, close KONCET,
+  restore the pre-migration backup from the XDG data directory, and run the older binary.
+- Existing v1 scenarios remain readable in the deployment workbench. New authoring uses v2.
+- Starting a curated scenario creates a new project and topology; it does not modify an
+  existing project.
 
 ## [0.3.0] — 2026-12-03
 

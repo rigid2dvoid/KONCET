@@ -60,6 +60,7 @@ jobs:
         run: |
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
           command -v just >/dev/null 2>&1 || cargo install just --version 1.59.0 --locked
+          command -v cargo-deny >/dev/null 2>&1 || cargo install cargo-deny --version 0.21.0 --locked
           command -v flutter_rust_bridge_codegen >/dev/null 2>&1 || \
             cargo install flutter_rust_bridge_codegen --version 2.13.0 --locked
 
@@ -68,6 +69,18 @@ jobs:
 
       - name: Check formatting, lint, and tests
         run: just check
+
+      - name: Run golden L1 scenarios
+        run: just golden
+
+      - name: Run the L1 performance budget
+        run: just performance
+
+      - name: Check the static offline guard
+        run: just offline-check
+
+      - name: Audit licences, bans, and sources
+        run: just audit
 
       - name: Check generated bridge drift
         run: just codegen-check

@@ -9,7 +9,7 @@
 A local-first systems simulator for Linux. Deployments, resources, and resilience decisions —
 offline, deterministic, and observable.
 
-[![Version](https://img.shields.io/badge/version-v0.3.0-00696E?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-v0.4.0-00696E?style=flat-square)](CHANGELOG.md)
 [![Platform](https://img.shields.io/badge/platform-Linux%20x86__64-00696E?style=flat-square)](docs/engineering/toolchain.md)
 [![Licence](https://img.shields.io/badge/licence-GPL--3.0--or--later-8A5A00?style=flat-square)](LICENSE)
 [![Runtime](https://img.shields.io/badge/runtime-offline-1B7F4B?style=flat-square)](docs/architecture/overview.md)
@@ -21,25 +21,24 @@ container → deployment → logs and monitoring — without operating Docker, K
 reverse proxy, a real firewall, or any external service. Everything runs inside one desktop
 application process, on a deterministic virtual clock.
 
-`v0.3.0` adds an experimental **turn-based composition layer (M1)**: place app pieces on
-infrastructure sockets, resolve four resource conflicts, then diagnose and repair a cascading
-failure. The deployment workbench remains available; the composition layer is a different lens
-on the same deterministic core.
+`v0.4.0` is the **L1 topology foundation**: compose a small infrastructure graph on a canvas,
+save it, run it live, and diagnose injected failures. Three curated scenarios add briefings,
+fault windows, and stored objective verdicts. The deployment workbench and the M1 composition
+turn remain available as earlier lenses on the same deterministic core.
 
-> **Project status: `v0.3.0` released — M1 composition layer.** The deterministic
-> core, SQLite storage, Flutter↔Rust bridge, and Linux desktop loop remain. M1 adds one curated
-> turn, `Shared Fate`, with a free-form canvas, socket snap, four conflicts, per-turn points,
-> three meters, and an evidence-based diagnosis loop.
+> **Project status: `v0.4.0` released — L1 topology foundation.** The deterministic core,
+> SQLite storage, Flutter↔Rust bridge, topology editor, curated scenarios, and Linux desktop
+> loop are in place. L1 covers 3–5 services, one or two logical nodes/zones, request flow,
+> firewall rules, cache, database latency, and five fault types.
 >
-> **This is a simulator, not a game.** Points are a per-turn allowance that resets each turn,
-> not a currency or permanent score. There is no unlock tree, meta-currency, or star rating.
-> M1 puzzle state is currently kept in memory; closing the app discards the turn. SQLite
-> persistence is deferred until the playtest gate passes.
+> **This is a simulator, not a game.** Scenario objectives report `met / total`, never stars or
+> currency. The M1 turn remains a tutorial and is still in memory; closing the app discards that
+> turn. Topology runs are persisted at completion or stop.
 >
-> **Direction after `v0.3.0`:** the product is moving to a topology-first infrastructure
-> simulator (L1–L3), documented in the [PRD](docs/product/prd.md) and
-> [ADR-0010](docs/architecture/adr/0010-infrastructure-simulation-scope.md). The new
-> capabilities are not shipped yet; `v0.3.0` remains the latest release.
+> **Direction after `v0.4.0`:** L2 adds DNS, queue/worker, object storage, database replicas,
+> observability, multi-zone scheduling, and cascade diagnosis. See the
+> [PRD](docs/product/prd.md) and
+> [ADR-0010](docs/architecture/adr/0010-infrastructure-simulation-scope.md).
 
 | See | Do |
 | --- | --- |
@@ -61,6 +60,19 @@ the full deployment loop observable, deterministic, and disposable.
 - **Linux first.** Distributed as a desktop application from GitHub Releases.
 
 ## See it in action
+
+### L1 topology authoring and scenarios
+
+<p align="center">
+  <img src="docs/assets/screenshots/21-topology-compose.png" alt="KONCET topology workspace in compose mode with a public zone, API replica, cache, database, and load balancer" width="100%" />
+</p>
+<p align="center"><em>Compose mode: add entities, connect dependencies, edit the inspector, then save before running.</em></p>
+
+| Curated scenarios | Stored verdict |
+| :---: | :---: |
+| ![Home scenario catalog with briefing cards](docs/assets/screenshots/23-home-scenarios.png) <br><sub>Each scenario carries a briefing, a fault window, and required objectives.</sub> | ![A completed scenario with a passed verdict and per-objective evidence](docs/assets/screenshots/26-scenario-verdict.png) <br><sub>The run stores its scenario snapshot, seed, evidence, and objective verdict.</sub> |
+
+### M1 composition
 
 <p align="center">
   <img src="docs/assets/screenshots/10-puzzle-compose.png" alt="KONCET M1 composition canvas with app pieces, runtime and port sockets, memory bank, and shared database" width="100%" />
@@ -156,7 +168,7 @@ small user-local installer: no `sudo`, package repository, account, or daemon is
 | `install.sh` | One-command user-local install, desktop entry, and uninstall |
 
 Download the latest assets from the project's GitHub Releases page. The examples below use
-`v0.3.0`; substitute the version you downloaded.
+`v0.4.0`; substitute the version you downloaded.
 
 ### Requirements
 
@@ -172,7 +184,7 @@ Download the artifact, `install.sh`, and `SHA256SUMS`, then install into `~/.loc
 
 ```bash
 chmod +x install.sh
-./install.sh KONCET-0.3.0-linux-x86_64.AppImage
+./install.sh KONCET-0.4.0-linux-x86_64.AppImage
 
 # Launch by name from now on:
 koncet
@@ -209,14 +221,14 @@ is still private or has no release yet, the installer stops with an actionable m
 sha256sum -c SHA256SUMS --ignore-missing
 
 # 2. Make it executable and launch it.
-chmod +x KONCET-0.3.0-linux-x86_64.AppImage
-./KONCET-0.3.0-linux-x86_64.AppImage
+chmod +x KONCET-0.4.0-linux-x86_64.AppImage
+./KONCET-0.4.0-linux-x86_64.AppImage
 ```
 
 If FUSE is unavailable on your system:
 
 ```bash
-./KONCET-0.3.0-linux-x86_64.AppImage --appimage-extract-and-run
+./KONCET-0.4.0-linux-x86_64.AppImage --appimage-extract-and-run
 ```
 
 ### Option C — `.tar.gz` fallback
@@ -226,14 +238,14 @@ If FUSE is unavailable on your system:
 sha256sum -c SHA256SUMS --ignore-missing
 
 # 2. Extract and run from the bundle directory.
-tar -xzf KONCET-0.3.0-linux-x86_64.tar.gz
-./KONCET-0.3.0-linux-x86_64/koncet
+tar -xzf KONCET-0.4.0-linux-x86_64.tar.gz
+./KONCET-0.4.0-linux-x86_64/koncet
 ```
 
 Or install the extracted bundle with the same user-local installer:
 
 ```bash
-./install.sh --bundle KONCET-0.3.0-linux-x86_64
+./install.sh --bundle KONCET-0.4.0-linux-x86_64
 koncet
 ```
 
@@ -267,7 +279,7 @@ published. Then either:
 ./install.sh --latest
 
 # Or download the new artifact and install it explicitly
-./install.sh KONCET-0.3.0-linux-x86_64.AppImage
+./install.sh KONCET-0.4.0-linux-x86_64.AppImage
 ```
 
 The installer replaces the installed application while keeping local data. SQLite migrations
@@ -347,6 +359,10 @@ Everything is simulated. The `.koncet.local` endpoint and every port are virtual
 | Points and targets | Per-turn allowance that resets; uptime, flow, and remaining-point targets |
 | Diagnosis | Event, log, metric, and observation evidence; hypotheses; repairs |
 | Shared database | Correlated failure across dependents; dedicated isolation at a point cost |
+| Topology authoring | Canvas compose, connections, inspector editing, validation, optimistic revisions |
+| Live topology run | Request flow, load balancer, firewall, cache, database latency, five fault types |
+| Scenarios | v2 briefings, fault windows, objective verdicts, stored run evidence |
+| Curated scenarios | Zone Loss, Cache Flush Storm, Locked Down |
 | Project management | Projects, virtual source trees, templates, snapshots |
 | Source code | Editing and validation only; nothing is compiled or executed |
 | Build process | Staged, deterministic builds with logs and injected failures |
@@ -358,9 +374,9 @@ Everything is simulated. The `.koncet.local` endpoint and every port are virtual
 | Deployment status | Pending, deploying, healthy, degraded, failed, stopped |
 | Logs and monitoring | Structured logs, event timeline, CPU/memory/network samples, health |
 
-> The table describes what `v0.3.0` ships. The post-`0.3.0` direction adds topology-wide DNS,
-> load balancing, cache, database replicas, queues/workers, object storage, observability,
-> firewall zones, and logical nodes; see the [PRD](docs/product/prd.md).
+> The table describes what `v0.4.0` ships. The next stage adds DNS, database replicas,
+> queues/workers, object storage, observability, firewall zones, and multi-zone scheduling; see
+> the [PRD](docs/product/prd.md).
 
 Hostnames use the reserved `.koncet.local` suffix and all ports are virtual.
 

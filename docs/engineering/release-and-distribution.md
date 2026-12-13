@@ -44,20 +44,21 @@ versions carry the suffix consistently in all manifests.
 Assets include a text/PDF-free licence file and a link to the source tag in release notes.
 Windows/macOS are not supported; no artifacts are published for them.
 
-## 3.1 Distribution hardening for `0.3.1`
+## 3.1 Distribution hardening for `0.4.0`
 
-Decision recorded 2026-12-09. Implementation is tracked separately from the simulator stages.
+Decision recorded 2026-12-09, updated 2026-12-14. Implementation is tracked separately from the simulator stages.
 
-- `0.3.1` ships a **full user-space bundle**: GTK3 stack, X11/Wayland client libraries, GTK modules, pixbuf loaders, GSettings schemas, and GIO modules.
+- `0.4.0` ships a **full user-space bundle**: GTK3 stack, X11/Wayland client libraries, GTK modules, pixbuf loaders, GSettings schemas, and GIO modules.
 - The host provides glibc/loader, GPU/GL/EGL/GLX/GBM/DRM drivers, the display server, and the D-Bus session.
-- No `LD_LIBRARY_PATH` workaround for NixOS. NixOS must work with `programs.appimage.enable` or `appimage-run`.
+- No manual `LD_LIBRARY_PATH` workaround for NixOS. `AppRun` sets the bundled paths internally; NixOS must work with `programs.appimage.enable` or `appimage-run`.
 - A minimal container without host GTK3 must run the artifact.
-- A size increase to roughly 35–60 MB compressed is accepted.
+- A size increase of roughly 30–60 MB compressed is accepted.
 - A **development** flake (`devShells.default`) is available now for reproducible Rust, Flutter,
   GTK, and maintainer tooling. It is not a distribution package.
-- The NixOS **distribution** flake (`packages.koncet`, AppImage wrapper) remains deferred to
-  `0.3.2`/`0.4.0`, not part of `0.3.1`.
+- The NixOS **distribution** flake (`packages.koncet`, AppImage wrapper) remains deferred to a
+  later release, not part of `0.4.0`.
 - Do not retag `v0.3.0`.
+- `0.4.0` is published as `v0.4.0-rc.1` until the distro matrix is recorded.
 
 Acceptance: `ldd` reports no `not found`; Ubuntu 22.04/24.04, Fedora, Arch, NixOS, and a minimal container pass; theme, input method, and basic accessibility remain usable; notices and SBOM list bundled libraries.
 
@@ -76,12 +77,27 @@ All must pass:
 9. Database backup/migration path tested; rollback notes written.
 10. Docs, changelog, screenshots, and known issues updated.
 11. AppImage and tar.gz launch on the test matrix: Ubuntu 22.04/24.04, Fedora, Arch,
-    NixOS without `LD_LIBRARY_PATH`, and a minimal container without host GTK3 (from `0.3.1`).
+    NixOS without `LD_LIBRARY_PATH`, and a minimal container without host GTK3 (from `0.4.0`).
 12. Artifact checksums and SBOM generated and verified.
 13. No P0/P1 defects open; security advisories triaged.
 14. Release notes describe user-visible changes, migration notes, and limitations.
 15. For composition releases, the M1 integration loop passes and the README, ADR, PRD,
     roadmap, architecture, glossary, screenshots, and in-memory limitation are current.
+
+### 4.1 Gate commands
+
+```text
+just release-gates                      # check, codegen, golden, performance, offline, audit
+xvfb-run -a just e2e                    # deployment journey
+xvfb-run -a just puzzle-e2e             # M1 loop
+xvfb-run -a just authoring-e2e          # compose, save, run
+xvfb-run -a just scenario-e2e           # curated scenario and verdict
+just package && just verify-artifacts   # bundle, checksums, ldd, smoke launch
+KONCET_RUNTIME_OFFLINE=1 just offline-check  # packaged runtime network-syscall window
+```
+
+`cargo-deny` covers licences, bans, and sources in every CI run and release build. Advisory
+checks are run manually when the advisory database is reachable.
 
 ## 5. Build procedure
 
