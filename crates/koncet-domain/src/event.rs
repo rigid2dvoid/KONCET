@@ -350,6 +350,14 @@ pub mod event_types {
 
     pub const ENGINE_LOGS_TRUNCATED: &str = "engine.logs_truncated";
     pub const ENGINE_METRICS_TRUNCATED: &str = "engine.metrics_truncated";
+
+    pub const TOPOLOGY_RUN_STARTED: &str = "topology.run_started";
+    pub const TOPOLOGY_RUN_COMPLETED: &str = "topology.run_completed";
+    pub const SERVICE_HEALTH_CHANGED: &str = "service.health_changed";
+    pub const REQUEST_FAILED: &str = "request.failed";
+    pub const FAULT_APPLIED: &str = "fault.applied";
+    pub const FAULT_CLEARED: &str = "fault.cleared";
+    pub const CACHE_FLUSHED: &str = "cache.flushed";
 }
 
 #[cfg(test)]

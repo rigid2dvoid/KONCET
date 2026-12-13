@@ -153,6 +153,12 @@ A request is created by a traffic generator or a health check. Its path is resol
 
 The historical engine models build → image → container → process → proxy → firewall for one service. The v2 engine keeps those models as **service-level detail** where useful, and adds the topology-wide request flow and shared resources above them.
 
+### 0.10 L1 implementation status
+
+The first `TopologyEngine` slice implements deterministic replica placement, request generation, load-balancer routing, firewall allow/deny, cache TTL/hit-miss, database latency, health changes, and the L1 faults: node down, service down, database latency, cache flush, and network deny. It emits requests, events, logs, metrics, and a snapshot, and is covered by headless determinism and failure tests.
+
+Not in this slice: DNS, queue/worker, object storage, pool-exhaustion queueing, multi-zone scheduling, scenario v2 wiring, and app/FFI integration. Those land in later L1/L2 slices.
+
 ## Historical engine (v0.1.0–v0.3.0)
 
 > The sections below describe the single-service engine and the M1 turn resolver. They are retained for migration and implementation detail. Where they conflict with §0, §0 wins.
