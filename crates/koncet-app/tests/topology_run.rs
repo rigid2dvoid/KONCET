@@ -121,6 +121,10 @@ fn start_advance_pause_resume_stop() {
     assert!(stopped.finalised);
     assert!(stopped.frame.stopped);
     assert!(app.active_topology_run_id().is_none());
+
+    let runs = app.list_topology_runs(None, 10).unwrap();
+    assert_eq!(runs.len(), 1);
+    assert_eq!(runs[0].status, "cancelled");
 }
 
 #[test]
@@ -150,7 +154,8 @@ fn run_completes_and_releases_the_session() {
     let temp = TempDir::new("complete");
     let mut app = open(&temp);
     let topology_id = setup(&mut app);
-    let _handle = app
+    let project_id = app.get_topology(&topology_id).unwrap().project_id;
+    let handle = app
         .start_topology_run(StartTopologyRunInput {
             topology_id,
             seed: Some("42".into()),
@@ -164,6 +169,17 @@ fn run_completes_and_releases_the_session() {
     let update = app.advance_topology_run(2_000).unwrap().unwrap();
     assert!(update.finalised);
     assert!(app.active_topology_run_id().is_none());
+
+    let runs = app.list_topology_runs(Some(project_id), 10).unwrap();
+    assert_eq!(runs.len(), 1);
+    assert_eq!(runs[0].status, "completed");
+    let detail = app.get_topology_run(handle.run_id).unwrap();
+    assert_eq!(detail.status, "completed");
+    assert_eq!(detail.result, "healthy");
+    let evidence = app
+        .load_topology_evidence(handle.run_id, Some("event"), 0, 100)
+        .unwrap();
+    assert!(!evidence.is_empty());
 }
 
 #[test]

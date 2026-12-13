@@ -23,3 +23,4 @@ pub use repo::run::{LogFilter, PersistedRun, RunHistoryFilter, RunHistoryItem, R
 pub use repo::scenario::ScenarioSummary;
 pub use repo::settings::{validate_key as validate_setting_key, MAX_SETTING_BYTES};
 pub use repo::topologies::TopologySummary;
+pub use repo::topology_runs::{TopologyEvidenceRecord, TopologyRunRecord, TopologyRunSummary};

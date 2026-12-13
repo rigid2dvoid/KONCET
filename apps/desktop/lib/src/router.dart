@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'screens/history_screen.dart';
+import 'screens/home_screen.dart';
 import 'screens/new_project_screen.dart';
 import 'screens/project_detail_screen.dart';
 import 'screens/projects_screen.dart';
@@ -11,6 +12,7 @@ import 'screens/run_workspace_screen.dart';
 import 'screens/scenario_editor_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/source_editor_screen.dart';
+import 'screens/topology_history_screen.dart';
 import 'screens/topology_workspace_screen.dart';
 import 'shell.dart';
 
@@ -22,7 +24,7 @@ final rootNavigatorKey = GlobalKey<NavigatorState>();
 /// `--dart-define=KONCET_INITIAL_ROUTE=/runs/<id>`.
 const initialRoute = String.fromEnvironment(
   'KONCET_INITIAL_ROUTE',
-  defaultValue: '/projects',
+  defaultValue: '/home',
 );
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -30,11 +32,16 @@ final routerProvider = Provider<GoRouter>((ref) {
     navigatorKey: rootNavigatorKey,
     initialLocation: initialRoute,
     routes: [
-      GoRoute(path: '/', redirect: (context, state) => '/projects'),
+      GoRoute(path: '/', redirect: (context, state) => '/home'),
       ShellRoute(
         builder: (context, state, child) =>
             AppShell(location: state.uri.path, child: child),
         routes: [
+          GoRoute(
+            path: '/home',
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: HomeScreen()),
+          ),
           GoRoute(
             path: '/projects',
             pageBuilder: (context, state) =>
@@ -79,6 +86,19 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/runs',
             pageBuilder: (context, state) =>
                 const NoTransitionPage(child: HistoryScreen()),
+          ),
+          GoRoute(
+            path: '/topology-runs',
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: TopologyHistoryScreen()),
+          ),
+          GoRoute(
+            path: '/topology-runs/:runId',
+            pageBuilder: (context, state) => NoTransitionPage(
+              child: TopologyRunDetailScreen(
+                runId: state.pathParameters['runId']!,
+              ),
+            ),
           ),
           GoRoute(
             path: '/runs/:runId',

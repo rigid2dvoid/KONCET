@@ -16,7 +16,7 @@ fn topology_bridge_flow() {
     fs::create_dir_all(&root).unwrap();
 
     let info = init_app_at(root.to_string_lossy().to_string(), false).unwrap();
-    assert_eq!(info.schema_version, 2);
+    assert_eq!(info.schema_version, 3);
 
     let project = create_project(
         "Bridge topology".into(),

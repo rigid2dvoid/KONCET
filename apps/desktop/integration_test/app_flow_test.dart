@@ -22,7 +22,8 @@ void main() {
     runApp(const ProviderScope(child: WindowLifecycle(child: KoncetApp())));
     await _settle(tester, const Duration(seconds: 5));
 
-    await _waitFor(tester, find.text('Projects'));
+    await _waitFor(tester, find.text('Start a simulation'));
+    await tester.tap(find.text('Open sandbox').first);
     await _waitFor(tester, find.text('Create your first project'));
 
     await tester.tap(find.text('Create project').first);
@@ -90,7 +91,7 @@ void main() {
     await _waitFor(tester, find.text('Run again'));
     expect(find.text('Completed'), findsWidgets);
 
-    await tester.tap(find.text('Run history').first);
+    await tester.tap(find.text('History').first);
     await _waitFor(tester, find.text('Payments API'));
     await _capture(tester, '07-run-history');
 
@@ -104,14 +105,14 @@ void main() {
       const Offset(0, -300),
     );
     expect(find.text('Recorded commands'), findsOneWidget);
-    expect(find.text('Run history'), findsWidgets);
+    expect(find.text('History'), findsWidgets);
     await _capture(tester, '08-run-details');
 
-    await tester.tap(find.text('Settings').first);
+    await tester.tap(find.byTooltip('Settings'));
     await _waitFor(tester, find.text('Appearance'));
     expect(find.text('Local storage'), findsOneWidget);
     await _capture(tester, '09-settings');
-    await tester.tap(find.text('Projects').first);
+    await tester.tap(find.text('Library').first);
     await _waitFor(tester, find.text('Create project'));
     await _capture(tester, '01-projects');
   });

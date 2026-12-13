@@ -2188,6 +2188,41 @@ class TopologyRunConfigDto {
           faults == other.faults;
 }
 
+class TopologyRunDetailDto {
+  final TopologyRunHistoryItemDto item;
+  final String topologyHash;
+  final String seed;
+  final String configJson;
+  final TopologySnapshotDto snapshot;
+
+  const TopologyRunDetailDto({
+    required this.item,
+    required this.topologyHash,
+    required this.seed,
+    required this.configJson,
+    required this.snapshot,
+  });
+
+  @override
+  int get hashCode =>
+      item.hashCode ^
+      topologyHash.hashCode ^
+      seed.hashCode ^
+      configJson.hashCode ^
+      snapshot.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TopologyRunDetailDto &&
+          runtimeType == other.runtimeType &&
+          item == other.item &&
+          topologyHash == other.topologyHash &&
+          seed == other.seed &&
+          configJson == other.configJson &&
+          snapshot == other.snapshot;
+}
+
 class TopologyRunFrameDto {
   final TopologySnapshotDto snapshot;
   final String topologyName;
@@ -2256,6 +2291,61 @@ class TopologyRunHandleDto {
           topologyName == other.topologyName &&
           seed == other.seed &&
           startedAtMs == other.startedAtMs;
+}
+
+class TopologyRunHistoryItemDto {
+  final String runId;
+  final String projectId;
+  final String topologyId;
+  final String topologyName;
+  final String status;
+  final String result;
+  final int startedAtMs;
+  final int endedAtMs;
+  final int clockMs;
+  final TopologyCountersDto counters;
+
+  const TopologyRunHistoryItemDto({
+    required this.runId,
+    required this.projectId,
+    required this.topologyId,
+    required this.topologyName,
+    required this.status,
+    required this.result,
+    required this.startedAtMs,
+    required this.endedAtMs,
+    required this.clockMs,
+    required this.counters,
+  });
+
+  @override
+  int get hashCode =>
+      runId.hashCode ^
+      projectId.hashCode ^
+      topologyId.hashCode ^
+      topologyName.hashCode ^
+      status.hashCode ^
+      result.hashCode ^
+      startedAtMs.hashCode ^
+      endedAtMs.hashCode ^
+      clockMs.hashCode ^
+      counters.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TopologyRunHistoryItemDto &&
+          runtimeType == other.runtimeType &&
+          runId == other.runId &&
+          projectId == other.projectId &&
+          topologyId == other.topologyId &&
+          topologyName == other.topologyName &&
+          status == other.status &&
+          result == other.result &&
+          startedAtMs == other.startedAtMs &&
+          endedAtMs == other.endedAtMs &&
+          clockMs == other.clockMs &&
+          counters == other.counters;
 }
 
 enum TopologyRunStatusDto { running, completed, failed }

@@ -434,6 +434,123 @@ pub fn get_active_topology_frame() -> BridgeResult<Option<TopologyRunFrameDto>> 
     with_app(|app| Ok(app.active_topology_frame())).map(|frame| frame.as_ref().map(Into::into))
 }
 
+pub fn list_topology_runs(
+    project_id: Option<String>,
+    limit: u32,
+) -> BridgeResult<Vec<TopologyRunHistoryItemDto>> {
+    let project_id = match project_id {
+        Some(value) => Some(parse_project_id(&value)?),
+        None => None,
+    };
+    with_app(|app| app.list_topology_runs(project_id, limit))
+        .map(|items| items.iter().map(TopologyRunHistoryItemDto::from).collect())
+}
+
+pub fn get_topology_run(run_id: String) -> BridgeResult<TopologyRunDetailDto> {
+    let run_id = parse_run_id(&run_id)?;
+    with_app(|app| app.get_topology_run(run_id)).and_then(|record| {
+        TopologyRunDetailDto::try_from(&record)
+            .map_err(|error| corrupt_evidence("topology run snapshot", error))
+    })
+}
+
+pub fn get_topology_run_events(
+    run_id: String,
+    after_seq: u64,
+    limit: u32,
+) -> BridgeResult<Vec<EventDto>> {
+    let run_id = parse_run_id(&run_id)?;
+    with_app(|app| app.load_topology_evidence(run_id, Some("event"), after_seq, limit)).and_then(
+        |items| {
+            items
+                .iter()
+                .map(|item| {
+                    let event: koncet_domain::DomainEvent =
+                        serde_json::from_str(&item.payload_json)
+                            .map_err(|error| corrupt_evidence("stored topology event", error))?;
+                    Ok(EventDto::from(&event))
+                })
+                .collect()
+        },
+    )
+}
+
+pub fn get_topology_run_logs(
+    run_id: String,
+    after_seq: u64,
+    limit: u32,
+) -> BridgeResult<Vec<LogDto>> {
+    let run_id = parse_run_id(&run_id)?;
+    with_app(|app| app.load_topology_evidence(run_id, Some("log"), after_seq, limit)).and_then(
+        |items| {
+            items
+                .iter()
+                .map(|item| {
+                    let log: koncet_domain::LogRecord = serde_json::from_str(&item.payload_json)
+                        .map_err(|error| corrupt_evidence("stored topology log", error))?;
+                    Ok(LogDto::from(&log))
+                })
+                .collect()
+        },
+    )
+}
+
+pub fn get_topology_run_metrics(
+    run_id: String,
+    after_seq: u64,
+    limit: u32,
+) -> BridgeResult<Vec<TopologyMetricDto>> {
+    let run_id = parse_run_id(&run_id)?;
+    with_app(|app| app.load_topology_evidence(run_id, Some("metric"), after_seq, limit)).and_then(
+        |items| {
+            items
+                .iter()
+                .map(|item| {
+                    let metric: koncet_app::TopologyMetricSample =
+                        serde_json::from_str(&item.payload_json)
+                            .map_err(|error| corrupt_evidence("stored topology metric", error))?;
+                    Ok(TopologyMetricDto::from(&metric))
+                })
+                .collect()
+        },
+    )
+}
+
+pub fn get_topology_run_requests(
+    run_id: String,
+    after_seq: u64,
+    limit: u32,
+) -> BridgeResult<Vec<TopologyRequestDto>> {
+    let run_id = parse_run_id(&run_id)?;
+    with_app(|app| app.load_topology_evidence(run_id, Some("request"), after_seq, limit)).and_then(
+        |items| {
+            items
+                .iter()
+                .map(|item| {
+                    let request: koncet_app::RequestTrace =
+                        serde_json::from_str(&item.payload_json)
+                            .map_err(|error| corrupt_evidence("stored topology request", error))?;
+                    Ok(TopologyRequestDto::from(&request))
+                })
+                .collect()
+        },
+    )
+}
+
+pub fn delete_topology_run(run_id: String) -> BridgeResult<()> {
+    let run_id = parse_run_id(&run_id)?;
+    with_app(|app| app.delete_topology_run(run_id))
+}
+
+fn corrupt_evidence(context: &str, error: impl std::fmt::Display) -> BridgeError {
+    BridgeError::new(
+        "corrupt_evidence",
+        format!("{context} is not valid: {error}"),
+        "",
+        false,
+    )
+}
+
 // ---------------------------------------------------------------------------
 // Runs
 // ---------------------------------------------------------------------------

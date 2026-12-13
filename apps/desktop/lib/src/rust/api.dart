@@ -9,7 +9,7 @@ import 'frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `existing_info`, `finish_init`, `history_filter`, `log_filter`, `parse_preset`, `parse_project_id`, `parse_run_id`, `parse_scenario_id`, `parse_topology_id`, `puzzle_json`, `system_clock`, `template_from_dto`
+// These functions are ignored because they are not marked as `pub`: `corrupt_evidence`, `existing_info`, `finish_init`, `history_filter`, `log_filter`, `parse_preset`, `parse_project_id`, `parse_run_id`, `parse_scenario_id`, `parse_topology_id`, `puzzle_json`, `system_clock`, `template_from_dto`
 
 /// Opens the default XDG database and reconciles interrupted runs.
 ///
@@ -254,6 +254,60 @@ Future<String?> getActiveTopologyRunId() =>
 
 Future<TopologyRunFrameDto?> getActiveTopologyFrame() =>
     RustLib.instance.api.crateApiGetActiveTopologyFrame();
+
+Future<List<TopologyRunHistoryItemDto>> listTopologyRuns({
+  String? projectId,
+  required int limit,
+}) => RustLib.instance.api.crateApiListTopologyRuns(
+  projectId: projectId,
+  limit: limit,
+);
+
+Future<TopologyRunDetailDto> getTopologyRun({required String runId}) =>
+    RustLib.instance.api.crateApiGetTopologyRun(runId: runId);
+
+Future<List<EventDto>> getTopologyRunEvents({
+  required String runId,
+  required int afterSeq,
+  required int limit,
+}) => RustLib.instance.api.crateApiGetTopologyRunEvents(
+  runId: runId,
+  afterSeq: afterSeq,
+  limit: limit,
+);
+
+Future<List<LogDto>> getTopologyRunLogs({
+  required String runId,
+  required int afterSeq,
+  required int limit,
+}) => RustLib.instance.api.crateApiGetTopologyRunLogs(
+  runId: runId,
+  afterSeq: afterSeq,
+  limit: limit,
+);
+
+Future<List<TopologyMetricDto>> getTopologyRunMetrics({
+  required String runId,
+  required int afterSeq,
+  required int limit,
+}) => RustLib.instance.api.crateApiGetTopologyRunMetrics(
+  runId: runId,
+  afterSeq: afterSeq,
+  limit: limit,
+);
+
+Future<List<TopologyRequestDto>> getTopologyRunRequests({
+  required String runId,
+  required int afterSeq,
+  required int limit,
+}) => RustLib.instance.api.crateApiGetTopologyRunRequests(
+  runId: runId,
+  afterSeq: afterSeq,
+  limit: limit,
+);
+
+Future<void> deleteTopologyRun({required String runId}) =>
+    RustLib.instance.api.crateApiDeleteTopologyRun(runId: runId);
 
 Future<RunHandleDto> startRun({
   required String projectId,

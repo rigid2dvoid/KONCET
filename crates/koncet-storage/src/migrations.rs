@@ -15,7 +15,7 @@ pub(crate) struct Migration {
     pub sql: &'static str,
 }
 
-pub(crate) const LATEST_SCHEMA_VERSION: i64 = 2;
+pub(crate) const LATEST_SCHEMA_VERSION: i64 = 3;
 
 const MIGRATION_1: &str = r#"
 CREATE TABLE schema_migrations (
@@ -263,6 +263,37 @@ CREATE TABLE topologies (
 CREATE INDEX idx_topologies_project ON topologies(project_id, updated_at DESC);
 "#;
 
+const MIGRATION_3: &str = r#"
+CREATE TABLE topology_runs (
+    id             TEXT PRIMARY KEY,
+    project_id     TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    topology_id    TEXT NOT NULL REFERENCES topologies(id),
+    topology_name  TEXT NOT NULL,
+    topology_hash  TEXT NOT NULL,
+    seed           TEXT NOT NULL,
+    config_json    TEXT NOT NULL,
+    status         TEXT NOT NULL CHECK (status IN ('completed','failed','cancelled')),
+    result         TEXT NOT NULL CHECK (result IN ('healthy','degraded','failed','unknown')),
+    started_at     INTEGER NOT NULL,
+    ended_at       INTEGER NOT NULL,
+    clock_ms       INTEGER NOT NULL CHECK (clock_ms >= 0),
+    counters_json  TEXT NOT NULL,
+    snapshot_json  TEXT NOT NULL
+) STRICT;
+CREATE INDEX idx_topology_runs_project ON topology_runs(project_id, started_at DESC);
+CREATE INDEX idx_topology_runs_history ON topology_runs(started_at DESC, id DESC);
+
+CREATE TABLE topology_evidence (
+    run_id       TEXT NOT NULL REFERENCES topology_runs(id) ON DELETE CASCADE,
+    kind         TEXT NOT NULL CHECK (kind IN ('event','log','metric','request')),
+    seq          INTEGER NOT NULL CHECK (seq > 0),
+    at_ms        INTEGER NOT NULL CHECK (at_ms >= 0),
+    payload_json TEXT NOT NULL,
+    PRIMARY KEY (run_id, kind, seq)
+) STRICT;
+CREATE INDEX idx_topology_evidence ON topology_evidence(run_id, kind, seq);
+"#;
+
 pub(crate) const MIGRATIONS: &[Migration] = &[
     Migration {
         version: 1,
@@ -273,6 +304,11 @@ pub(crate) const MIGRATIONS: &[Migration] = &[
         version: 2,
         name: "topologies",
         sql: MIGRATION_2,
+    },
+    Migration {
+        version: 3,
+        name: "topology_runs",
+        sql: MIGRATION_3,
     },
 ];
 

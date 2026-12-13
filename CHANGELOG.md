@@ -22,8 +22,14 @@ version across the monorepo.
   fault types. Emits requests, events, logs, metrics, and snapshots with eight headless tests.
 - Live topology run and workspace: in-memory start/advance/pause/resume/stop, a full-width
   topology canvas with dot grid and cursor glow, a collapsible inspector, live request/health
-  counters, and a starter-topology entry from project detail. Persistence, evidence drawer, and
-  diagnosis UI remain in the next slice.
+  counters, a run-with-failure menu, and a starter-topology entry from project detail.
+- Topology run history and evidence: migration 3 adds `topology_runs` and `topology_evidence`;
+  finalised runs persist their snapshot, counters, events, logs, metrics, and request traces.
+  Add topology history and detail screens, an evidence drawer, a diagnosis panel, and list/table
+  parity in the workspace.
+- New top-bar shell: Home with Sandbox/Scenarios/Campaign cards, Library, History, Help, and
+  Settings. The navigation rail and permanent left panel are removed; the topology workspace
+  stays full width.
 
 ### Changed
 

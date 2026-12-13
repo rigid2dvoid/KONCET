@@ -39,6 +39,12 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
           description: 'Every run stores an immutable source snapshot, scenario revision, recorded commands, and observed output.',
           actions: [
             KoncetButton(
+              label: 'Topology runs',
+              icon: Icons.account_tree_outlined,
+              variant: KoncetButtonVariant.secondary,
+              onPressed: () => context.go('/topology-runs'),
+            ),
+            KoncetButton(
               label: 'Refresh',
               icon: Icons.refresh,
               variant: KoncetButtonVariant.secondary,

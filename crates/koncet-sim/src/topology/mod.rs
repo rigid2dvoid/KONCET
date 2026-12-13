@@ -106,7 +106,7 @@ pub struct TopologyFault {
     pub value: Option<f64>,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TopologyRunConfig {
     pub max_sim_seconds: u32,
     pub requests_per_second: u32,

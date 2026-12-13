@@ -26,10 +26,16 @@ class _TopologyWorkspaceScreenState
   String? _runId;
   TopologyRunFrameDto? _frame;
   List<TopologyRequestDto> _requests = const [];
+  List<EventDto> _events = const [];
+  List<LogDto> _logs = const [];
+  List<TopologyMetricDto> _metrics = const [];
   Timer? _timer;
   bool _busy = false;
   bool _ticking = false;
   bool _inspectorOpen = true;
+  bool _drawerOpen = false;
+  bool _showList = false;
+  int _drawerTab = 3;
   Offset? _glow;
 
   @override
@@ -40,26 +46,31 @@ class _TopologyWorkspaceScreenState
 
   bool get _active => _runId != null;
 
-  Future<void> _startRun() async {
+  Future<void> _startRun({String? fault}) async {
     setState(() => _busy = true);
     try {
+      final detail = await ref.read(topologyProvider(widget.topologyId).future);
+      final document = TopologyDocument.parse(detail.topologyJson);
+      final config = _runConfigFor(document, fault);
+      if (fault != null && config.faults.isEmpty) {
+        setState(() => _busy = false);
+        _showError(
+          'This topology has no matching target for the selected failure.',
+        );
+        return;
+      }
       final handle = await ref
           .read(apiProvider)
-          .startTopologyRun(
-            topologyId: widget.topologyId,
-            config: const TopologyRunConfigDto(
-              maxSimSeconds: 300,
-              requestsPerSecond: 10,
-              warmupMs: 200,
-              faults: [],
-            ),
-          );
+          .startTopologyRun(topologyId: widget.topologyId, config: config);
       final frame = await ref.read(apiProvider).getActiveTopologyFrame();
       if (!mounted) return;
       setState(() {
         _runId = handle.runId;
         _frame = frame;
         _requests = const [];
+        _events = const [];
+        _logs = const [];
+        _metrics = const [];
         _busy = false;
       });
       _timer?.cancel();
@@ -72,6 +83,57 @@ class _TopologyWorkspaceScreenState
       setState(() => _busy = false);
       _showError(error);
     }
+  }
+
+  TopologyRunConfigDto _runConfigFor(TopologyDocument document, String? fault) {
+    final service = document.services.firstOrNull;
+    final node = document.nodes.firstOrNull;
+    final database = document.components
+        .where((component) => component.type == 'database')
+        .firstOrNull;
+    final cache = document.components
+        .where((component) => component.type == 'cache')
+        .firstOrNull;
+    final entry = switch (fault) {
+      'service' when service != null => TopologyFaultDto(
+        atMs: 3_000,
+        durationMs: 4_000,
+        kind: TopologyFaultKindDto.serviceDown,
+        target: service.id,
+      ),
+      'node' when node != null => TopologyFaultDto(
+        atMs: 3_000,
+        durationMs: 4_000,
+        kind: TopologyFaultKindDto.nodeDown,
+        target: node.id,
+      ),
+      'database' when database != null => TopologyFaultDto(
+        atMs: 3_000,
+        durationMs: 4_000,
+        kind: TopologyFaultKindDto.databaseLatency,
+        target: database.id,
+        value: 300,
+      ),
+      'cache' when cache != null => TopologyFaultDto(
+        atMs: 3_000,
+        durationMs: 4_000,
+        kind: TopologyFaultKindDto.cacheFlush,
+        target: cache.id,
+      ),
+      'network' when service != null => TopologyFaultDto(
+        atMs: 3_000,
+        durationMs: 4_000,
+        kind: TopologyFaultKindDto.networkDeny,
+        target: service.id,
+      ),
+      _ => null,
+    };
+    return TopologyRunConfigDto(
+      maxSimSeconds: 300,
+      requestsPerSecond: 10,
+      warmupMs: 200,
+      faults: entry == null ? const [] : [entry],
+    );
   }
 
   Future<void> _tick() async {
@@ -87,6 +149,18 @@ class _TopologyWorkspaceScreenState
             ...update.requests.reversed,
             ..._requests,
           ].take(200).toList();
+        }
+        if (update.events.isNotEmpty) {
+          _events = [...update.events.reversed, ..._events].take(500).toList();
+        }
+        if (update.logs.isNotEmpty) {
+          _logs = [...update.logs.reversed, ..._logs].take(1000).toList();
+        }
+        if (update.metrics.isNotEmpty) {
+          _metrics = [
+            ...update.metrics.reversed,
+            ..._metrics,
+          ].take(1000).toList();
         }
         if (update.finalised) {
           _runId = null;
@@ -179,33 +253,62 @@ class _TopologyWorkspaceScreenState
               final inspectorWidth = constraints.maxWidth >= 1440
                   ? 380.0
                   : 340.0;
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+              final diagnosis = _diagnose(_frame, _requests);
+              return Column(
                 children: [
                   Expanded(
-                    child: _CanvasView(
-                      document: document,
-                      frame: _frame,
-                      selectedId: _selectedId,
-                      glow: _glow,
-                      onSelect: (id) => setState(() => _selectedId = id),
-                      onGlow: (position) => setState(() => _glow = position),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(
+                          child: _showList
+                              ? _TopologyList(
+                                  document: document,
+                                  frame: _frame,
+                                  selectedId: _selectedId,
+                                  onSelect: (id) =>
+                                      setState(() => _selectedId = id),
+                                )
+                              : _CanvasView(
+                                  document: document,
+                                  frame: _frame,
+                                  selectedId: _selectedId,
+                                  glow: _glow,
+                                  onSelect: (id) =>
+                                      setState(() => _selectedId = id),
+                                  onGlow: (position) =>
+                                      setState(() => _glow = position),
+                                ),
+                        ),
+                        if (_inspectorOpen)
+                          SizedBox(
+                            width: inspectorWidth,
+                            child: _Inspector(
+                              document: document,
+                              selectedId: _selectedId,
+                              frame: _frame,
+                              requests: _requests,
+                              diagnosis: diagnosis,
+                              onClose: () =>
+                                  setState(() => _inspectorOpen = false),
+                            ),
+                          )
+                        else
+                          _InspectorStrip(
+                            onOpen: () => setState(() => _inspectorOpen = true),
+                          ),
+                      ],
                     ),
                   ),
-                  if (_inspectorOpen)
-                    SizedBox(
-                      width: inspectorWidth,
-                      child: _Inspector(
-                        document: document,
-                        selectedId: _selectedId,
-                        frame: _frame,
-                        requests: _requests,
-                        onClose: () => setState(() => _inspectorOpen = false),
-                      ),
-                    )
-                  else
-                    _InspectorStrip(
-                      onOpen: () => setState(() => _inspectorOpen = true),
+                  if (_drawerOpen)
+                    _EvidenceDrawer(
+                      tab: _drawerTab,
+                      onTab: (tab) => setState(() => _drawerTab = tab),
+                      onClose: () => setState(() => _drawerOpen = false),
+                      events: _events,
+                      logs: _logs,
+                      metrics: _metrics,
+                      requests: _requests,
                     ),
                 ],
               );
@@ -267,6 +370,21 @@ class _TopologyWorkspaceScreenState
         ],
       ),
       actions: [
+        IconButton(
+          tooltip: _showList ? 'Show canvas' : 'Show list',
+          onPressed: () => setState(() => _showList = !_showList),
+          icon: Icon(
+            _showList ? Icons.account_tree_outlined : Icons.table_rows_outlined,
+          ),
+        ),
+        IconButton(
+          tooltip: _drawerOpen ? 'Hide evidence' : 'Show evidence',
+          onPressed: () => setState(() => _drawerOpen = !_drawerOpen),
+          icon: Icon(
+            _drawerOpen ? Icons.expand_more : Icons.receipt_long_outlined,
+          ),
+        ),
+        const SizedBox(width: 4),
         KoncetStatusBadge(
           label: status,
           tone: tone,
@@ -307,16 +425,28 @@ class _TopologyWorkspaceScreenState
             onPressed: _stop,
             icon: const Icon(Icons.stop),
           ),
-        ] else
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: KoncetButton(
-              label: 'Run',
-              icon: Icons.play_arrow,
-              busy: _busy,
-              onPressed: _busy ? null : _startRun,
-            ),
+        ] else ...[
+          KoncetButton(
+            label: 'Run',
+            icon: Icons.play_arrow,
+            busy: _busy,
+            onPressed: _busy ? null : () => _startRun(),
           ),
+          PopupMenuButton<String>(
+            tooltip: 'Run with failure',
+            enabled: !_busy,
+            onSelected: (fault) => _startRun(fault: fault),
+            icon: const Icon(Icons.bug_report_outlined),
+            itemBuilder: (context) => const [
+              PopupMenuItem(value: 'service', child: Text('Service down')),
+              PopupMenuItem(value: 'node', child: Text('Node down')),
+              PopupMenuItem(value: 'database', child: Text('Database latency')),
+              PopupMenuItem(value: 'cache', child: Text('Cache flush')),
+              PopupMenuItem(value: 'network', child: Text('Network deny')),
+            ],
+          ),
+          const SizedBox(width: 8),
+        ],
         const SizedBox(width: 8),
         const KoncetSimulatedTag(compact: true),
         const SizedBox(width: 12),
@@ -727,6 +857,7 @@ class _Inspector extends StatelessWidget {
     required this.selectedId,
     required this.frame,
     required this.requests,
+    required this.diagnosis,
     required this.onClose,
   });
 
@@ -734,6 +865,7 @@ class _Inspector extends StatelessWidget {
   final String? selectedId;
   final TopologyRunFrameDto? frame;
   final List<TopologyRequestDto> requests;
+  final _Diagnosis? diagnosis;
   final VoidCallback onClose;
 
   @override
@@ -775,6 +907,14 @@ class _Inspector extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (diagnosis != null) ...[
+                    KoncetReasonCallout(
+                      title: diagnosis!.title,
+                      message: diagnosis!.message,
+                      tone: diagnosis!.tone,
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   if (service != null)
                     _ServiceDetails(
                       service: service,
@@ -1098,6 +1238,382 @@ class _InspectorStrip extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _Diagnosis {
+  const _Diagnosis(this.title, this.message, this.tone);
+
+  final String title;
+  final String message;
+  final KoncetStatusTone tone;
+}
+
+_Diagnosis? _diagnose(
+  TopologyRunFrameDto? frame,
+  List<TopologyRequestDto> requests,
+) {
+  if (frame == null) return null;
+  final failed = requests.where((request) => request.status != 200).toList();
+  if (failed.isEmpty) {
+    if (frame.snapshot.counters.failed > 0) {
+      return const _Diagnosis(
+        'Failures observed',
+        'Some requests failed earlier in the run. Open the evidence drawer for the request traces.',
+        KoncetStatusTone.warning,
+      );
+    }
+    return const _Diagnosis(
+      'Healthy',
+      'No failing requests in the current window.',
+      KoncetStatusTone.healthy,
+    );
+  }
+  final statuses = failed.map((request) => request.status).toSet();
+  if (statuses.contains(403)) {
+    return const _Diagnosis(
+      'Traffic blocked',
+      '403 responses indicate a firewall or network policy denial. Check zone rules and dependency edges.',
+      KoncetStatusTone.danger,
+    );
+  }
+  if (statuses.contains(503)) {
+    final unhealthy = frame.snapshot.services
+        .where((service) => service.healthyInstances == 0)
+        .map((service) => service.serviceId)
+        .toList();
+    return _Diagnosis(
+      'No healthy instance',
+      unhealthy.isEmpty
+          ? 'Requests returned 503. Check node and service faults.'
+          : 'Service ${unhealthy.join(', ')} has no healthy replica. Check node/zone faults and service placement.',
+      KoncetStatusTone.danger,
+    );
+  }
+  if (statuses.contains(504)) {
+    return const _Diagnosis(
+      'Requests timed out',
+      'Latency exceeded the route timeout. Check database latency, cache misses, and service saturation.',
+      KoncetStatusTone.warning,
+    );
+  }
+  return _Diagnosis(
+    'Requests failing',
+    '${failed.length} recent requests returned non-200 statuses.',
+    KoncetStatusTone.warning,
+  );
+}
+
+class _TopologyList extends StatelessWidget {
+  const _TopologyList({
+    required this.document,
+    required this.frame,
+    required this.selectedId,
+    required this.onSelect,
+  });
+
+  final TopologyDocument document;
+  final TopologyRunFrameDto? frame;
+  final String? selectedId;
+  final ValueChanged<String> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('List view', style: theme.textTheme.titleMedium),
+          const SizedBox(height: 4),
+          Text(
+            'Table parity for the canvas. Select a row to inspect it.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 16),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: DataTable(
+              showCheckboxColumn: false,
+              columns: const [
+                DataColumn(label: Text('Name')),
+                DataColumn(label: Text('Kind')),
+                DataColumn(label: Text('Health')),
+                DataColumn(label: Text('Requests')),
+                DataColumn(label: Text('Errors')),
+                DataColumn(label: Text('Cache')),
+                DataColumn(label: Text('DB')),
+              ],
+              rows: [
+                for (final service in document.services)
+                  DataRow(
+                    selected: selectedId == service.id,
+                    onSelectChanged: (_) => onSelect(service.id),
+                    cells: [
+                      DataCell(Text(service.name)),
+                      const DataCell(Text('service')),
+                      DataCell(Text(_serviceHealth(frame, service.id))),
+                      DataCell(
+                        Text(
+                          '${_serviceStats(frame, service.id)?.requests ?? 0}',
+                        ),
+                      ),
+                      DataCell(
+                        Text(
+                          '${_serviceStats(frame, service.id)?.errors ?? 0}',
+                        ),
+                      ),
+                      DataCell(
+                        Text(
+                          '${_serviceStats(frame, service.id)?.cacheHits ?? 0}/${_serviceStats(frame, service.id)?.cacheMisses ?? 0}',
+                        ),
+                      ),
+                      DataCell(
+                        Text(
+                          '${_serviceStats(frame, service.id)?.dbQueries ?? 0}',
+                        ),
+                      ),
+                    ],
+                  ),
+                for (final component in document.components)
+                  DataRow(
+                    selected: selectedId == component.id,
+                    onSelectChanged: (_) => onSelect(component.id),
+                    cells: [
+                      DataCell(Text(component.name)),
+                      DataCell(Text(component.type.replaceAll('_', ' '))),
+                      const DataCell(Text('simulated')),
+                      const DataCell(Text('—')),
+                      const DataCell(Text('—')),
+                      const DataCell(Text('—')),
+                      const DataCell(Text('—')),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static TopologyServiceDto? _serviceStats(
+    TopologyRunFrameDto? frame,
+    String serviceId,
+  ) => frame?.snapshot.services
+      .where((service) => service.serviceId == serviceId)
+      .firstOrNull;
+
+  static String _serviceHealth(TopologyRunFrameDto? frame, String serviceId) {
+    final stats = _serviceStats(frame, serviceId);
+    if (stats == null) return '—';
+    if (stats.healthyInstances == 0) return 'down';
+    if (stats.errors > 0) return 'degraded';
+    return 'healthy';
+  }
+}
+
+class _EvidenceDrawer extends StatelessWidget {
+  const _EvidenceDrawer({
+    required this.tab,
+    required this.onTab,
+    required this.onClose,
+    required this.events,
+    required this.logs,
+    required this.metrics,
+    required this.requests,
+  });
+
+  final int tab;
+  final ValueChanged<int> onTab;
+  final VoidCallback onClose;
+  final List<EventDto> events;
+  final List<LogDto> logs;
+  final List<TopologyMetricDto> metrics;
+  final List<TopologyRequestDto> requests;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      height: 238,
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerLow,
+        border: Border(
+          top: BorderSide(color: theme.colorScheme.outlineVariant),
+        ),
+      ),
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+            child: Row(
+              children: [
+                _DrawerTab(
+                  label: 'Events ${events.length}',
+                  selected: tab == 0,
+                  onTap: () => onTab(0),
+                ),
+                _DrawerTab(
+                  label: 'Logs ${logs.length}',
+                  selected: tab == 1,
+                  onTap: () => onTab(1),
+                ),
+                _DrawerTab(
+                  label: 'Metrics ${metrics.length}',
+                  selected: tab == 2,
+                  onTap: () => onTab(2),
+                ),
+                _DrawerTab(
+                  label: 'Requests ${requests.length}',
+                  selected: tab == 3,
+                  onTap: () => onTab(3),
+                ),
+                const Spacer(),
+                IconButton(
+                  tooltip: 'Hide evidence',
+                  onPressed: onClose,
+                  icon: const Icon(Icons.expand_more),
+                ),
+              ],
+            ),
+          ),
+          Divider(height: 1, color: theme.colorScheme.outlineVariant),
+          Expanded(child: _buildBody(context)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBody(BuildContext context) {
+    final theme = Theme.of(context);
+    if (tab == 0) {
+      if (events.isEmpty) return const _DrawerEmpty(label: 'No events yet.');
+      return ListView.builder(
+        itemCount: events.length,
+        itemBuilder: (context, index) {
+          final event = events[index];
+          return ListTile(
+            dense: true,
+            leading: Text(
+              '${event.simTimeMs}',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            title: Text(event.eventType),
+            subtitle: Text(event.severity.name),
+          );
+        },
+      );
+    }
+    if (tab == 1) {
+      if (logs.isEmpty) return const _DrawerEmpty(label: 'No logs yet.');
+      return ListView.builder(
+        itemCount: logs.length,
+        itemBuilder: (context, index) {
+          final log = logs[index];
+          return ListTile(
+            dense: true,
+            leading: Text(
+              '${log.simTimeMs}',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            title: Text(log.message),
+            subtitle: Text(log.level.name),
+          );
+        },
+      );
+    }
+    if (tab == 2) {
+      if (metrics.isEmpty) return const _DrawerEmpty(label: 'No metrics yet.');
+      return ListView.builder(
+        itemCount: metrics.length,
+        itemBuilder: (context, index) {
+          final metric = metrics[index];
+          return ListTile(
+            dense: true,
+            leading: Text(
+              '${metric.simTimeMs}',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            title: Text('${metric.entityId} · ${metric.metric}'),
+            trailing: Text('${metric.value} ${metric.unit}'),
+          );
+        },
+      );
+    }
+    if (requests.isEmpty) return const _DrawerEmpty(label: 'No requests yet.');
+    return ListView.builder(
+      itemCount: requests.length,
+      itemBuilder: (context, index) {
+        final request = requests[index];
+        return ListTile(
+          dense: true,
+          leading: Icon(
+            request.status == 200
+                ? Icons.check_circle_outline
+                : Icons.error_outline,
+            size: 16,
+            color: request.status == 200
+                ? context.statusColors.foreground(KoncetStatusTone.healthy)
+                : context.statusColors.foreground(KoncetStatusTone.danger),
+          ),
+          title: Text('${request.status} ${request.host}${request.path}'),
+          subtitle: Text('${request.outcome} · ${request.latencyMs} ms'),
+        );
+      },
+    );
+  }
+}
+
+class _DrawerTab extends StatelessWidget {
+  const _DrawerTab({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton(
+      onPressed: onTap,
+      style: TextButton.styleFrom(
+        foregroundColor: selected
+            ? Theme.of(context).colorScheme.primary
+            : Theme.of(context).colorScheme.onSurfaceVariant,
+        textStyle: Theme.of(context).textTheme.labelMedium,
+      ),
+      child: Text(label),
+    );
+  }
+}
+
+class _DrawerEmpty extends StatelessWidget {
+  const _DrawerEmpty({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.bodySmall
+            ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
       ),
     );
   }

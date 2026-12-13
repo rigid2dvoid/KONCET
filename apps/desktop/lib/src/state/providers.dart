@@ -57,6 +57,34 @@ final topologyProvider = FutureProvider.family<TopologyDetailDto, String>(
   (ref, topologyId) => ref.read(apiProvider).getTopology(topologyId),
 );
 
+final topologyRunHistoryProvider =
+    FutureProvider<List<TopologyRunHistoryItemDto>>(
+      (ref) => ref.read(apiProvider).listTopologyRuns(limit: 500),
+    );
+
+final topologyRunDetailProvider =
+    FutureProvider.family<TopologyRunDetailDto, String>(
+      (ref, runId) => ref.read(apiProvider).getTopologyRun(runId),
+    );
+
+final topologyRunEventsProvider = FutureProvider.family<List<EventDto>, String>(
+  (ref, runId) => ref.read(apiProvider).getTopologyRunEvents(runId),
+);
+
+final topologyRunLogsProvider = FutureProvider.family<List<LogDto>, String>(
+  (ref, runId) => ref.read(apiProvider).getTopologyRunLogs(runId),
+);
+
+final topologyRunMetricsProvider =
+    FutureProvider.family<List<TopologyMetricDto>, String>(
+      (ref, runId) => ref.read(apiProvider).getTopologyRunMetrics(runId),
+    );
+
+final topologyRunRequestsProvider =
+    FutureProvider.family<List<TopologyRequestDto>, String>(
+      (ref, runId) => ref.read(apiProvider).getTopologyRunRequests(runId),
+    );
+
 final projectRecentRunsProvider =
     FutureProvider.family<List<RunHistoryItemDto>, String>(
       (ref, projectId) =>

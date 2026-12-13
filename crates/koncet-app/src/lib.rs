@@ -36,7 +36,7 @@ pub use topology_run::{
 pub use koncet_storage::{
     BackupInfo, BackupKind, LogFilter, OpenOptions, PersistedRun, ProjectSummary, ProjectWithFiles,
     RunHistoryFilter, RunHistoryItem, ScenarioSummary, SnapshotSummary, StorageUsage,
-    TopologySummary,
+    TopologyEvidenceRecord, TopologyRunRecord, TopologyRunSummary, TopologySummary,
 };
 
 pub use koncet_sim::{

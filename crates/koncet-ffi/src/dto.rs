@@ -9,7 +9,7 @@ use koncet_app::{
     RequestHop, RequestTrace, RunFrame, RunHandle, RunHistoryItem, RunUpdate, ScenarioSummary,
     ServiceSnapshot, StorageUsage, TopologyCounters, TopologyFault, TopologyFaultKind,
     TopologyMetricSample, TopologyRunConfig, TopologyRunFrame, TopologyRunHandle,
-    TopologyRunStatus, TopologyRunUpdate, TopologySnapshot,
+    TopologyRunRecord, TopologyRunStatus, TopologyRunSummary, TopologyRunUpdate, TopologySnapshot,
 };
 use koncet_domain::{
     Build, BuildFailure, BuildProfile, BuildStageName, BuildStageStatus, Container, ContainerState,
@@ -1074,6 +1074,83 @@ impl From<TopologyRunUpdate> for TopologyRunUpdateDto {
             finalised: value.finalised,
         }
     }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TopologyRunHistoryItemDto {
+    pub run_id: String,
+    pub project_id: String,
+    pub topology_id: String,
+    pub topology_name: String,
+    pub status: String,
+    pub result: String,
+    pub started_at_ms: i64,
+    pub ended_at_ms: i64,
+    pub clock_ms: i64,
+    pub counters: TopologyCountersDto,
+}
+
+impl From<&TopologyRunSummary> for TopologyRunHistoryItemDto {
+    fn from(value: &TopologyRunSummary) -> Self {
+        Self {
+            run_id: value.id.to_string(),
+            project_id: value.project_id.to_string(),
+            topology_id: value.topology_id.clone(),
+            topology_name: value.topology_name.clone(),
+            status: value.status.clone(),
+            result: value.result.clone(),
+            started_at_ms: value.started_at.as_millis(),
+            ended_at_ms: value.ended_at.as_millis(),
+            clock_ms: value.clock_ms,
+            counters: parse_topology_counters(&value.counters_json),
+        }
+    }
+}
+
+impl From<&TopologyRunRecord> for TopologyRunHistoryItemDto {
+    fn from(value: &TopologyRunRecord) -> Self {
+        Self {
+            run_id: value.id.to_string(),
+            project_id: value.project_id.to_string(),
+            topology_id: value.topology_id.clone(),
+            topology_name: value.topology_name.clone(),
+            status: value.status.clone(),
+            result: value.result.clone(),
+            started_at_ms: value.started_at.as_millis(),
+            ended_at_ms: value.ended_at.as_millis(),
+            clock_ms: value.clock_ms,
+            counters: parse_topology_counters(&value.counters_json),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TopologyRunDetailDto {
+    pub item: TopologyRunHistoryItemDto,
+    pub topology_hash: String,
+    pub seed: String,
+    pub config_json: String,
+    pub snapshot: TopologySnapshotDto,
+}
+
+impl TryFrom<&TopologyRunRecord> for TopologyRunDetailDto {
+    type Error = serde_json::Error;
+
+    fn try_from(value: &TopologyRunRecord) -> Result<Self, Self::Error> {
+        let snapshot: TopologySnapshot = serde_json::from_str(&value.snapshot_json)?;
+        Ok(Self {
+            item: value.into(),
+            topology_hash: value.topology_hash.clone(),
+            seed: value.seed.clone(),
+            config_json: value.config_json.clone(),
+            snapshot: (&snapshot).into(),
+        })
+    }
+}
+
+fn parse_topology_counters(json: &str) -> TopologyCountersDto {
+    let counters: TopologyCounters = serde_json::from_str(json).unwrap_or_default();
+    (&counters).into()
 }
 
 fn enum_label(value: &impl serde::Serialize) -> String {

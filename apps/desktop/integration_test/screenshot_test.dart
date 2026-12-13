@@ -62,7 +62,7 @@ void main() {
     await tester.tap(find.text('Stop'));
     await _waitFor(tester, find.text('Run again'));
 
-    await tester.tap(find.text('Run history').first);
+    await tester.tap(find.text('History').first);
     await _waitFor(tester, find.text('Payments API'));
     await _capture(tester, '07-run-history');
   });

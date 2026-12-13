@@ -22,9 +22,9 @@ void main() {
 
     await RustLib.init();
     runApp(const ProviderScope(child: WindowLifecycle(child: KoncetApp())));
-    await _waitFor(tester, find.text('Projects'));
+    await _waitFor(tester, find.text('Start a simulation'));
 
-    await tester.tap(find.text('Puzzle'));
+    await tester.tap(find.text('Open tutorial').first);
     await _waitFor(tester, find.text('Turn 1 · Shared Fate'));
     await _settle(tester, const Duration(milliseconds: 500));
     await _capture(tester, '10-puzzle-compose');
