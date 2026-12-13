@@ -119,36 +119,39 @@ fn save_topology_bumps_revision() {
 }
 
 #[test]
-fn migration_two_applies_to_existing_database() {
+fn migration_two_and_three_apply_to_existing_database() {
     let temp = TempDir::new("migrate");
     let paths = temp.paths();
     {
         let database = Database::open(paths.clone()).unwrap();
-        assert_eq!(database.schema_version().unwrap(), 2);
+        assert_eq!(database.schema_version().unwrap(), 3);
         database.shutdown().unwrap();
     }
 
     let conn = rusqlite::Connection::open(paths.database()).unwrap();
     conn.execute_batch(
-        "DROP TABLE topologies;
-         DELETE FROM schema_migrations WHERE version = 2;
+        "DROP TABLE topology_evidence;
+         DROP TABLE topology_runs;
+         DROP TABLE topologies;
+         DELETE FROM schema_migrations WHERE version IN (2, 3);
          PRAGMA user_version = 1;",
     )
     .unwrap();
     drop(conn);
 
     let database = Database::open(paths).unwrap();
-    assert_eq!(database.schema_version().unwrap(), 2);
+    assert_eq!(database.schema_version().unwrap(), 3);
     let reader = database.reader().unwrap();
     let present: i64 = reader
         .conn()
         .query_row(
-            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'topologies'",
+            "SELECT COUNT(*) FROM sqlite_master
+             WHERE type = 'table' AND name IN ('topologies', 'topology_runs', 'topology_evidence')",
             [],
             |row| row.get(0),
         )
         .unwrap();
-    assert_eq!(present, 1);
+    assert_eq!(present, 3);
 }
 
 #[test]

@@ -183,6 +183,50 @@ class KoncetApi {
   Future<TopologyRunFrameDto?> getActiveTopologyFrame() =>
       rust.getActiveTopologyFrame();
 
+  Future<List<TopologyRunHistoryItemDto>> listTopologyRuns({
+    String? projectId,
+    int limit = 200,
+  }) => rust.listTopologyRuns(projectId: projectId, limit: limit);
+
+  Future<TopologyRunDetailDto> getTopologyRun(String runId) =>
+      rust.getTopologyRun(runId: runId);
+
+  Future<List<EventDto>> getTopologyRunEvents(
+    String runId, {
+    int afterSeq = 0,
+    int limit = 10000,
+  }) =>
+      rust.getTopologyRunEvents(runId: runId, afterSeq: afterSeq, limit: limit);
+
+  Future<List<LogDto>> getTopologyRunLogs(
+    String runId, {
+    int afterSeq = 0,
+    int limit = 10000,
+  }) => rust.getTopologyRunLogs(runId: runId, afterSeq: afterSeq, limit: limit);
+
+  Future<List<TopologyMetricDto>> getTopologyRunMetrics(
+    String runId, {
+    int afterSeq = 0,
+    int limit = 20000,
+  }) => rust.getTopologyRunMetrics(
+    runId: runId,
+    afterSeq: afterSeq,
+    limit: limit,
+  );
+
+  Future<List<TopologyRequestDto>> getTopologyRunRequests(
+    String runId, {
+    int afterSeq = 0,
+    int limit = 10000,
+  }) => rust.getTopologyRunRequests(
+    runId: runId,
+    afterSeq: afterSeq,
+    limit: limit,
+  );
+
+  Future<void> deleteTopologyRun(String runId) =>
+      rust.deleteTopologyRun(runId: runId);
+
   Future<RunHandleDto> startRun({
     required String projectId,
     required String scenarioId,

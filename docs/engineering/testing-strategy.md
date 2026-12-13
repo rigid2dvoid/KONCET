@@ -4,7 +4,7 @@
 > **Last updated:** 2026-12-12
 > **Related:** [Development workflow](development-workflow.md) · [Simulation engine](../architecture/simulation-engine.md) · [Topology schema](../reference/topology-schema.md) · [Scenario schema v2](../reference/scenario-schema.md)
 
-> **v2 note:** the `v0.1.0`–`v0.3.0` tests below remain valid for the workbench and the M1 tutorial. L1 now includes topology/scenario validation, canonical hashing, topology-engine determinism and fault tests, storage/FFI round trips, live topology-session tests, and the bridge flow for starting and controlling a topology run. Canvas interaction, list/table parity, and 50-service performance tests land with the UI/gate slice.
+> **v2 note:** the `v0.1.0`–`v0.3.0` tests below remain valid for the workbench and the M1 tutorial. L1 now includes topology/scenario validation, canonical hashing, topology-engine determinism and fault tests, storage/FFI round trips, live topology-session tests, topology run/evidence persistence tests, and the bridge flow for starting, controlling, and reading a topology run. Canvas interaction and 50-service performance tests remain with the L3/gate work.
 
 ## 1. Principles
 

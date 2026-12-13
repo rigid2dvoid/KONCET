@@ -62,4 +62,24 @@ fn topology_run_bridge_flow() {
     assert!(stopped.finalised);
     assert!(stopped.frame.stopped);
     assert!(get_active_topology_run_id().unwrap().is_none());
+
+    let runs = list_topology_runs(Some(project.id.clone()), 10).unwrap();
+    assert_eq!(runs.len(), 1);
+    assert_eq!(runs[0].status, "cancelled");
+    assert_eq!(runs[0].topology_id, topology.id);
+
+    let detail = get_topology_run(handle.run_id.clone()).unwrap();
+    assert_eq!(detail.item.run_id, handle.run_id);
+    assert_eq!(detail.seed, "42");
+    assert!(detail.snapshot.clock_ms > 0);
+
+    let events = get_topology_run_events(handle.run_id.clone(), 0, 100).unwrap();
+    assert!(!events.is_empty());
+    let metrics = get_topology_run_metrics(handle.run_id.clone(), 0, 100).unwrap();
+    assert!(!metrics.is_empty());
+    let requests = get_topology_run_requests(handle.run_id.clone(), 0, 100).unwrap();
+    assert!(!requests.is_empty());
+
+    delete_topology_run(handle.run_id.clone()).unwrap();
+    assert!(get_topology_run(handle.run_id).is_err());
 }

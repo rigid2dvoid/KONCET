@@ -144,6 +144,14 @@ impl App {
         }
         if let Some(mut session) = self.active_topology.take() {
             session.stop();
+            let _ = session.update();
+            let (record, evidence) = session.storage_payload();
+            if let Err(error) = self.database.save_topology_run(&record, &evidence) {
+                tracing::error!(
+                    code = error.code(),
+                    "could not persist the active topology run during shutdown"
+                );
+            }
         }
         self.database.shutdown()?;
         Ok(())

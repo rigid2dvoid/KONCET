@@ -48,6 +48,8 @@
           git
           unzip
           xz
+          xvfb
+          xauth
         ];
 
         shellHook = ''

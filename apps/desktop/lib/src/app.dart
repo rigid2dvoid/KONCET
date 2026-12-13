@@ -92,6 +92,19 @@ class _WindowLifecycleState extends ConsumerState<WindowLifecycle> {
         if (!proceed) return;
       }
     }
+    final topologyActive = await ref.read(apiProvider).getActiveTopologyRunId();
+    if (topologyActive != null) {
+      final context = rootNavigatorKey.currentContext;
+      if (context != null && context.mounted) {
+        final proceed = await showKoncetConfirm(
+          context,
+          title: 'Stop the active topology run and quit?',
+          message: 'The run will be stopped and its snapshot and evidence persisted before KONCET exits.',
+          confirmLabel: 'Stop run and quit',
+        );
+        if (!proceed) return;
+      }
+    }
     _closing = true;
     try {
       await _saveGeometry();

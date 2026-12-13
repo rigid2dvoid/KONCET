@@ -34,8 +34,8 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         KoncetPageHeader(
-          title: 'Projects',
-          description: 'Author virtual source trees and scenarios, then observe a deterministic simulated deployment.',
+          title: 'Library',
+          description: 'Every project, topology, and scenario lives here. Open a project to compose or run it.',
           actions: [
             KoncetButton(
               label: 'Create project',

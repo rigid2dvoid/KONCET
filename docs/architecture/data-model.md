@@ -24,6 +24,8 @@ Sections 1–13 are the historical `v0.1.0`–`v0.3.0` schema. They remain usefu
 | `topologies` | Versioned topologies | `id`, `project_id`, `name`, `description`, `schema_version`, `revision`, `document_json`, `document_hash`, `service_count`, `created_at`, `updated_at` |
 | `scenarios` | Versioned scenarios | `id`, `project_id`, `schema_version`, `document_json`, `document_hash`, `difficulty`, `updated_at` |
 | `campaigns` | Campaigns | `id`, `schema_version`, `document_json`, `updated_at` |
+| `topology_runs` | Finalised topology runs | `id`, `project_id`, `topology_id`, `topology_name`, `topology_hash`, `seed`, `config_json`, `status`, `result`, `started_at`, `ended_at`, `clock_ms`, `counters_json`, `snapshot_json` |
+| `topology_evidence` | Append-only topology evidence | `run_id`, `kind`, `seq`, `at_ms`, `payload_json` |
 | `runs` | Run summaries | `id`, `project_id`, `scenario_id`, `status`, `result`, `seed`, `topology_hash`, `scenario_hash`, `engine_version`, `app_version`, `started_at`, `ended_at`, `final_state_json` |
 | `run_snapshots` | Immutable inputs | `run_id`, `topology_json`, `scenario_json`, `command_trace_json` |
 | `events` | Ordered events | `run_id`, `seq`, `at_ms`, `type`, `source_id`, `payload_json` |

@@ -1,13 +1,15 @@
-//! In-memory topology run session.
+//! In-memory topology run session with finalised persistence.
 //!
 //! The session owns the L1 topology engine and the wall-clock speed/pause
-//! controls. Persistence and historical evidence land in the next slice.
+//! controls. Evidence is accumulated while the run is live and written in one
+//! transaction when the run reaches a terminal state.
 
-use koncet_domain::{LogRecord, RunId, TimestampUtc, MAX_SEED};
+use koncet_domain::{DomainEvent, LogRecord, ProjectId, RunId, TimestampUtc, MAX_SEED};
 use koncet_sim::{
     RequestTrace, TopologyEngine, TopologyInputs, TopologyMetricSample, TopologyRunConfig,
-    TopologySnapshot,
+    TopologyRunStatus, TopologySnapshot,
 };
+use koncet_storage::{TopologyEvidenceRecord, TopologyRunRecord, TopologyRunSummary};
 
 use crate::app::App;
 use crate::error::{AppError, AppResult};
@@ -46,7 +48,7 @@ pub struct TopologyRunFrame {
 #[derive(Debug, Clone, PartialEq)]
 pub struct TopologyRunUpdate {
     pub frame: TopologyRunFrame,
-    pub events: Vec<koncet_domain::DomainEvent>,
+    pub events: Vec<DomainEvent>,
     pub logs: Vec<LogRecord>,
     pub metrics: Vec<TopologyMetricSample>,
     pub requests: Vec<RequestTrace>,
@@ -55,20 +57,50 @@ pub struct TopologyRunUpdate {
 
 pub struct TopologyRunSession {
     engine: TopologyEngine,
+    project_id: ProjectId,
+    topology_id: String,
     topology_name: String,
+    topology_hash: String,
+    seed: u64,
+    started_at: TimestampUtc,
+    config: TopologyRunConfig,
     paused: bool,
     speed: u8,
     stopped: bool,
+    history_events: Vec<DomainEvent>,
+    history_logs: Vec<LogRecord>,
+    history_metrics: Vec<TopologyMetricSample>,
+    history_requests: Vec<RequestTrace>,
 }
 
 impl TopologyRunSession {
-    pub fn new(engine: TopologyEngine, topology_name: String) -> Self {
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(
+        engine: TopologyEngine,
+        project_id: ProjectId,
+        topology_id: String,
+        topology_name: String,
+        topology_hash: String,
+        seed: u64,
+        started_at: TimestampUtc,
+        config: TopologyRunConfig,
+    ) -> Self {
         Self {
             engine,
+            project_id,
+            topology_id,
             topology_name,
+            topology_hash,
+            seed,
+            started_at,
+            config,
             paused: false,
             speed: 1,
             stopped: false,
+            history_events: Vec::new(),
+            history_logs: Vec::new(),
+            history_metrics: Vec::new(),
+            history_requests: Vec::new(),
         }
     }
 
@@ -127,14 +159,112 @@ impl TopologyRunSession {
 
     pub fn update(&mut self) -> TopologyRunUpdate {
         let frame = self.frame();
+        let events = self.engine.drain_events();
+        let logs = self.engine.drain_logs();
+        let metrics = self.engine.drain_metrics();
+        let requests = self.engine.drain_requests();
+        self.history_events.extend(events.iter().cloned());
+        self.history_logs.extend(logs.iter().cloned());
+        self.history_metrics.extend(metrics.iter().cloned());
+        self.history_requests.extend(requests.iter().cloned());
         TopologyRunUpdate {
             frame,
-            events: self.engine.drain_events(),
-            logs: self.engine.drain_logs(),
-            metrics: self.engine.drain_metrics(),
-            requests: self.engine.drain_requests(),
+            events,
+            logs,
+            metrics,
+            requests,
             finalised: self.is_terminal(),
         }
+    }
+
+    /// Builds the durable run row and all accumulated evidence.
+    pub(crate) fn storage_payload(&self) -> (TopologyRunRecord, Vec<TopologyEvidenceRecord>) {
+        let snapshot = self.engine.snapshot();
+        let status = if self.stopped {
+            "cancelled"
+        } else if snapshot.status == TopologyRunStatus::Failed {
+            "failed"
+        } else {
+            "completed"
+        };
+        let degraded = snapshot.counters.failed > 0
+            || snapshot
+                .services
+                .iter()
+                .any(|service| service.healthy_instances == 0);
+        let result = if snapshot.status == TopologyRunStatus::Failed {
+            "failed"
+        } else if degraded {
+            "degraded"
+        } else {
+            "healthy"
+        };
+        let ended_at = TimestampUtc::from_millis(
+            self.started_at
+                .as_millis()
+                .saturating_add(snapshot.clock_ms),
+        );
+        let record = TopologyRunRecord {
+            id: self.run_id(),
+            project_id: self.project_id,
+            topology_id: self.topology_id.clone(),
+            topology_name: self.topology_name.clone(),
+            topology_hash: self.topology_hash.clone(),
+            seed: self.seed.to_string(),
+            config_json: serde_json::to_string(&self.config).unwrap_or_else(|_| "{}".to_string()),
+            status: status.to_string(),
+            result: result.to_string(),
+            started_at: self.started_at,
+            ended_at,
+            clock_ms: snapshot.clock_ms,
+            counters_json: serde_json::to_string(&snapshot.counters)
+                .unwrap_or_else(|_| "{}".to_string()),
+            snapshot_json: serde_json::to_string(&snapshot).unwrap_or_else(|_| "{}".to_string()),
+        };
+
+        let mut evidence = Vec::new();
+        for event in &self.history_events {
+            push_evidence(&mut evidence, "event", event.seq, event.sim_time_ms, event);
+        }
+        for log in &self.history_logs {
+            push_evidence(&mut evidence, "log", log.seq, log.sim_time_ms, log);
+        }
+        for (index, metric) in self.history_metrics.iter().enumerate() {
+            push_evidence(
+                &mut evidence,
+                "metric",
+                index as u64 + 1,
+                metric.sim_time_ms,
+                metric,
+            );
+        }
+        for (index, request) in self.history_requests.iter().enumerate() {
+            push_evidence(
+                &mut evidence,
+                "request",
+                index as u64 + 1,
+                request.at_ms,
+                request,
+            );
+        }
+        (record, evidence)
+    }
+}
+
+fn push_evidence<T: serde::Serialize>(
+    evidence: &mut Vec<TopologyEvidenceRecord>,
+    kind: &str,
+    seq: u64,
+    at_ms: i64,
+    value: &T,
+) {
+    if let Ok(payload) = serde_json::to_string(value) {
+        evidence.push(TopologyEvidenceRecord {
+            kind: kind.to_string(),
+            seq,
+            at_ms,
+            payload_json: payload,
+        });
     }
 }
 
@@ -154,6 +284,7 @@ impl App {
         };
         let now = self.clock.now();
         let run_id = RunId::new();
+        let topology_hash = record.topology.semantic_hash();
         let engine = TopologyEngine::start(TopologyInputs {
             run_id,
             project_id: record.project_id,
@@ -162,7 +293,7 @@ impl App {
             started_at: now,
             app_version: self.app_version().to_string(),
             engine_version: self.engine_version().to_string(),
-            config: input.config,
+            config: input.config.clone(),
         })?;
 
         let handle = TopologyRunHandle {
@@ -172,10 +303,19 @@ impl App {
             seed: seed.to_string(),
             started_at: now,
         };
-        self.active_topology = Some(TopologyRunSession::new(engine, record.topology.name));
+        self.active_topology = Some(TopologyRunSession::new(
+            engine,
+            record.project_id,
+            record.id,
+            record.topology.name,
+            topology_hash,
+            seed,
+            now,
+            input.config,
+        ));
         tracing::info!(
             run = %run_id,
-            topology = %record.id,
+            topology = %handle.topology_id,
             seed,
             "started topology run"
         );
@@ -186,13 +326,19 @@ impl App {
         &mut self,
         elapsed_ms: u64,
     ) -> AppResult<Option<TopologyRunUpdate>> {
-        let Some(session) = self.active_topology.as_mut() else {
+        let Some(mut session) = self.active_topology.take() else {
             return Ok(None);
         };
         session.advance(elapsed_ms);
         let update = session.update();
         if update.finalised {
-            self.active_topology = None;
+            let (record, evidence) = session.storage_payload();
+            if let Err(error) = self.database.save_topology_run(&record, &evidence) {
+                self.active_topology = Some(session);
+                return Err(AppError::Storage(error));
+            }
+        } else {
+            self.active_topology = Some(session);
         }
         Ok(Some(update))
     }
@@ -226,12 +372,26 @@ impl App {
     }
 
     pub fn stop_topology_run(&mut self, run_id: RunId) -> AppResult<TopologyRunUpdate> {
-        let update = {
-            let session = self.topology_session_mut(run_id)?;
-            session.stop();
-            session.update()
+        let Some(mut session) = self.active_topology.take() else {
+            return Err(AppError::conflict(
+                "run_not_active",
+                "the topology run is not active",
+            ));
         };
-        self.active_topology = None;
+        if session.run_id() != run_id {
+            self.active_topology = Some(session);
+            return Err(AppError::conflict(
+                "run_not_active",
+                "another topology run is active",
+            ));
+        }
+        session.stop();
+        let update = session.update();
+        let (record, evidence) = session.storage_payload();
+        if let Err(error) = self.database.save_topology_run(&record, &evidence) {
+            self.active_topology = Some(session);
+            return Err(AppError::Storage(error));
+        }
         Ok(update)
     }
 
@@ -243,6 +403,37 @@ impl App {
 
     pub fn active_topology_frame(&self) -> Option<TopologyRunFrame> {
         self.active_topology.as_ref().map(TopologyRunSession::frame)
+    }
+
+    pub fn list_topology_runs(
+        &self,
+        project_id: Option<ProjectId>,
+        limit: u32,
+    ) -> AppResult<Vec<TopologyRunSummary>> {
+        Ok(self.database.list_topology_runs(project_id, limit)?)
+    }
+
+    pub fn get_topology_run(&self, run_id: RunId) -> AppResult<TopologyRunRecord> {
+        self.database
+            .load_topology_run(run_id)?
+            .ok_or_else(|| AppError::not_found("topology run"))
+    }
+
+    pub fn load_topology_evidence(
+        &self,
+        run_id: RunId,
+        kind: Option<&str>,
+        after_seq: u64,
+        limit: u32,
+    ) -> AppResult<Vec<TopologyEvidenceRecord>> {
+        Ok(self
+            .database
+            .load_topology_evidence(run_id, kind, after_seq, limit)?)
+    }
+
+    pub fn delete_topology_run(&mut self, run_id: RunId) -> AppResult<()> {
+        self.database.delete_topology_run(run_id)?;
+        Ok(())
     }
 
     fn topology_session_mut(&mut self, run_id: RunId) -> AppResult<&mut TopologyRunSession> {

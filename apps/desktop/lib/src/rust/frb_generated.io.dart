@@ -280,6 +280,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<TopologyRequestDto> dco_decode_list_topology_request_dto(dynamic raw);
 
   @protected
+  List<TopologyRunHistoryItemDto> dco_decode_list_topology_run_history_item_dto(
+    dynamic raw,
+  );
+
+  @protected
   List<TopologyServiceDto> dco_decode_list_topology_service_dto(dynamic raw);
 
   @protected
@@ -506,10 +511,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TopologyRunConfigDto dco_decode_topology_run_config_dto(dynamic raw);
 
   @protected
+  TopologyRunDetailDto dco_decode_topology_run_detail_dto(dynamic raw);
+
+  @protected
   TopologyRunFrameDto dco_decode_topology_run_frame_dto(dynamic raw);
 
   @protected
   TopologyRunHandleDto dco_decode_topology_run_handle_dto(dynamic raw);
+
+  @protected
+  TopologyRunHistoryItemDto dco_decode_topology_run_history_item_dto(
+    dynamic raw,
+  );
 
   @protected
   TopologyRunStatusDto dco_decode_topology_run_status_dto(dynamic raw);
@@ -868,6 +881,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<TopologyRunHistoryItemDto> sse_decode_list_topology_run_history_item_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<TopologyServiceDto> sse_decode_list_topology_service_dto(
     SseDeserializer deserializer,
   );
@@ -1152,12 +1170,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  TopologyRunDetailDto sse_decode_topology_run_detail_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   TopologyRunFrameDto sse_decode_topology_run_frame_dto(
     SseDeserializer deserializer,
   );
 
   @protected
   TopologyRunHandleDto sse_decode_topology_run_handle_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TopologyRunHistoryItemDto sse_decode_topology_run_history_item_dto(
     SseDeserializer deserializer,
   );
 
@@ -1620,6 +1648,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_topology_run_history_item_dto(
+    List<TopologyRunHistoryItemDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_topology_service_dto(
     List<TopologyServiceDto> self,
     SseSerializer serializer,
@@ -1977,6 +2011,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_topology_run_detail_dto(
+    TopologyRunDetailDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_topology_run_frame_dto(
     TopologyRunFrameDto self,
     SseSerializer serializer,
@@ -1985,6 +2025,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_topology_run_handle_dto(
     TopologyRunHandleDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_topology_run_history_item_dto(
+    TopologyRunHistoryItemDto self,
     SseSerializer serializer,
   );
 

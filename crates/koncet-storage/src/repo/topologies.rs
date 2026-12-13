@@ -155,6 +155,13 @@ impl Database {
         {
             Ok(0) => Err(StorageError::NotFound("topology")),
             Ok(_) => Ok(()),
+            Err(rusqlite::Error::SqliteFailure(failure, _))
+                if failure.code == rusqlite::ErrorCode::ConstraintViolation =>
+            {
+                Err(StorageError::Conflict(
+                    "the topology is referenced by run history and cannot be deleted".into(),
+                ))
+            }
             Err(error) => Err(StorageError::Sqlite(error)),
         }
     }

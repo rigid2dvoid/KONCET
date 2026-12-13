@@ -13,7 +13,7 @@ fn bridge_smoke_flow() {
     fs::create_dir_all(&root).unwrap();
 
     let info = init_app_at(root.to_string_lossy().to_string(), false).unwrap();
-    assert_eq!(info.schema_version, 2);
+    assert_eq!(info.schema_version, 3);
     assert_eq!(info.app_version, "0.3.0");
     assert!(info.reconciled_runs.is_empty());
 

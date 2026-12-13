@@ -157,9 +157,9 @@ The historical engine models build → image → container → process → proxy
 
 The first `TopologyEngine` slice implements deterministic replica placement, request generation, load-balancer routing, firewall allow/deny, cache TTL/hit-miss, database latency, health changes, and the L1 faults: node down, service down, database latency, cache flush, and network deny. It emits requests, events, logs, metrics, and a snapshot, and is covered by headless determinism and failure tests.
 
-The live slice adds an in-memory topology run session, FFI controls, and a topology workspace with a canvas, inspector, dot grid, glow, and live request/health counters. The run is not persisted yet.
+The live slice adds an in-memory topology run session, FFI controls, and a topology workspace with a canvas, inspector, dot grid, glow, live request/health counters, an evidence drawer, a diagnosis panel, and list/table parity. Finalised runs persist to `topology_runs` and `topology_evidence`, with history and detail screens. Runs are written at completion or stop; incremental crash recovery for a live topology run is deferred.
 
-Not in this slice: run persistence, evidence drawer, diagnosis/cascade UI, scenario v2 wiring, DNS, queue/worker, object storage, pool-exhaustion queueing, and multi-zone scheduling. Those land in the next L1/L2 slices.
+Not in this slice: incremental live-run persistence, scenario v2 wiring, DNS, queue/worker, object storage, pool-exhaustion queueing, and multi-zone scheduling. Those land in later L1/L2 slices.
 
 ## Historical engine (v0.1.0–v0.3.0)
 
