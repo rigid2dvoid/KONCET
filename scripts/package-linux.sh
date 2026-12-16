@@ -21,8 +21,7 @@ if [[ -d "$stage/$release_name" ]]; then chmod -R u+w "$stage/$release_name" 2>/
 if [[ -d "$dist" ]]; then chmod -R u+w "$dist" 2>/dev/null || true; fi
 rm -rf "$dist" "$appdir" "$stage/$release_name"
 mkdir -p "$dist" "$stage" "$appdir/usr/bin" \
-  "$appdir/usr/share/applications" \
-  "$appdir/usr/share/icons/hicolor/256x256/apps"
+  "$appdir/usr/share/applications"
 
 # Portable tar.gz bundle.
 mkdir -p "$stage/$release_name"
@@ -44,8 +43,10 @@ cp apps/desktop/packaging/AppRun "$appdir/AppRun"
 chmod +x "$appdir/AppRun"
 cp apps/desktop/packaging/koncet.png "$appdir/koncet.png"
 cp apps/desktop/packaging/koncet.png "$appdir/.DirIcon"
-cp apps/desktop/packaging/koncet.png \
-  "$appdir/usr/share/icons/hicolor/256x256/apps/koncet.png"
+while IFS= read -r icon; do
+  rel="${icon#apps/desktop/packaging/icons/}"
+  install -Dm644 "$icon" "$appdir/usr/share/icons/$rel"
+done < <(find apps/desktop/packaging/icons -type f -name 'koncet.png' | sort)
 cp apps/desktop/packaging/dev.koncet.koncet.desktop \
   "$appdir/usr/share/applications/dev.koncet.koncet.desktop"
 cp apps/desktop/packaging/dev.koncet.koncet.desktop \

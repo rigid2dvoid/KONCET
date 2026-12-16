@@ -63,7 +63,6 @@
             pkg-config
             wrapGAppsHook3
             autoPatchelfHook
-            copyDesktopItems
             makeWrapper
           ];
 
@@ -113,23 +112,14 @@
             export PATH="$pkgconfig_dir:$PATH"
           '';
 
-          desktopItems = [
-            (pkgs.makeDesktopItem {
-              name = "koncet";
-              desktopName = "KONCET";
-              comment = "Offline infrastructure simulator";
-              exec = "koncet %U";
-              icon = "koncet";
-              terminal = false;
-              type = "Application";
-              categories = [ "Development" "Education" ];
-              startupWMClass = "dev.koncet.koncet";
-            })
-          ];
-
           postInstall = ''
-            install -Dm644 ${./apps/desktop/packaging/koncet.png} \
-              $out/share/icons/hicolor/256x256/apps/koncet.png
+            install -Dm644 ${./apps/desktop/packaging/dev.koncet.koncet.desktop} \
+              $out/share/applications/koncet.desktop
+            for size in 16 32 48 64 128 256 512; do
+              install -Dm644 \
+                ${./apps/desktop/packaging/icons/hicolor}/''${size}x''${size}/apps/koncet.png \
+                $out/share/icons/hicolor/''${size}x''${size}/apps/koncet.png
+            done
           '';
 
           meta = with lib; {

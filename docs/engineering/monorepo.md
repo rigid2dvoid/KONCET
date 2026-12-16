@@ -87,6 +87,9 @@ Rules:
 - Nix: `apps/desktop/pubspec.lock.json` is the JSON conversion of `apps/desktop/pubspec.lock`
   consumed by the Dart builder in `flake.nix` (`yq apps/desktop/pubspec.lock --output-format=json`).
   Regenerate it in the same change as the lock file.
+- Icons: `apps/desktop/packaging/koncet.svg` is the master; the PNGs under
+  `apps/desktop/packaging/icons/hicolor/` and `apps/desktop/packaging/koncet.png` are generated
+  by `scripts/render-icons.sh` (`nix shell nixpkgs#resvg -c ./scripts/render-icons.sh`).
 - Generated bridge sources are committed; `just codegen-check` regenerates and fails on
   drift. CI runs this check; contributors run `just codegen` after changing the FFI surface.
 - Local commands are exposed through `just` recipes, which call `cargo`, `flutter`, and

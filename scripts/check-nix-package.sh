@@ -26,9 +26,12 @@ echo "checking installed tree"
 if find "$out/app/koncet/lib" \( -name 'libgtk-3*' -o -name 'libglib-2.0*' \) | grep -q .; then
   fail "native package bundled GTK or GLib libraries"
 fi
-for unit in \
-  "$out/share/applications/koncet.desktop" \
-  "$out/share/icons/hicolor/256x256/apps/koncet.png"; do
+[[ -f "$out/share/applications/koncet.desktop" ]] ||
+  fail "missing $out/share/applications/koncet.desktop"
+grep -qx 'Icon=koncet' "$out/share/applications/koncet.desktop" ||
+  fail "desktop entry does not reference the koncet icon"
+for size in 16 32 48 64 128 256 512; do
+  unit="$out/share/icons/hicolor/${size}x${size}/apps/koncet.png"
   [[ -f "$unit" ]] || fail "missing $unit"
 done
 
