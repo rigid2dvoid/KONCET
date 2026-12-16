@@ -71,6 +71,10 @@ else
     "$dist/$name.AppImage" --appimage-extract >/dev/null
   )
   audit_tree "$work/appimage/squashfs-root/usr/bin"
+  for size in 16 32 48 64 128 256 512; do
+    icon="$work/appimage/squashfs-root/usr/share/icons/hicolor/${size}x${size}/apps/koncet.png"
+    [[ -f "$icon" ]] || fail "missing ${size}x${size} icon in AppImage"
+  done
 fi
 
 smoke() {

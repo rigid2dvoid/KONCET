@@ -5,6 +5,16 @@ All notable changes to KONCET are documented here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html) with a single product
 version across the monorepo.
 
+## [Unreleased]
+
+### Changed
+
+- Application icon redrawn as a K-shaped topology with node endpoints. PNG exports now cover
+  16, 32, 48, 64, 128, 256, and 512 px; `scripts/render-icons.sh` regenerates them from
+  `apps/desktop/packaging/koncet.svg` (requires `resvg`).
+- The GTK runner sets the window icon name, and the Nix package installs the full icon set
+  plus the same desktop entry used by the AppImage instead of a separate generated entry.
+
 ## [0.4.0-rc.1] — 2026-12-14
 
 ### Added
