@@ -84,6 +84,9 @@ Rules:
   dependency versions. Commit `Cargo.lock`.
 - Dart: `apps/desktop` depends on `packages/koncet_ui` by path. Commit both
   `pubspec.lock` files. There is no root Dart package.
+- Nix: `apps/desktop/pubspec.lock.json` is the JSON conversion of `apps/desktop/pubspec.lock`
+  consumed by the Dart builder in `flake.nix` (`yq apps/desktop/pubspec.lock --output-format=json`).
+  Regenerate it in the same change as the lock file.
 - Generated bridge sources are committed; `just codegen-check` regenerates and fails on
   drift. CI runs this check; contributors run `just codegen` after changing the FFI surface.
 - Local commands are exposed through `just` recipes, which call `cargo`, `flutter`, and
@@ -118,6 +121,7 @@ Version semantics follow SemVer for the product:
 | --- | --- | --- |
 | `Cargo.lock` | Yes | Reproducible application builds |
 | `pubspec.lock` (workspace root) | Yes | Reproducible desktop builds |
+| `apps/desktop/pubspec.lock.json` | Yes | Nix package inputs; derived from `pubspec.lock` |
 | FRB generated Rust/Dart bindings | Yes | Reviewable API changes; drift checked |
 | Flutter platform runner (`linux/`) | Yes | Part of the product build |
 | `.dart_tool/`, `target/`, build outputs | No | Disposable |

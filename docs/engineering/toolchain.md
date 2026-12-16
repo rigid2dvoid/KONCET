@@ -40,8 +40,24 @@ It includes Rust 1.99.1 / Cargo 1.99.0, Flutter 3.50.1 with Dart, GTK 3.24.52 wi
 `libepoxy`, clang, cmake, ninja, pkg-config, `just`, and `flutter_rust_bridge_codegen` 2.13.0.
 Nix caches the closure in `/nix/store`, so later runs do not download it again.
 
-This is a **development** shell. The NixOS distribution package (`packages.koncet`) remains
-deferred to `0.3.2`/`0.4.0`; see [Release and distribution](release-and-distribution.md).
+`packages.koncet` is the NixOS distribution package: it builds the Flutter app and Rust core
+from source against the same pinned nixpkgs and links GTK from the store.
+
+```bash
+nix build .#koncet
+nix run .#koncet
+just nix-check        # build, audit the installed tree, smoke launch, offline window
+```
+
+`apps/desktop/pubspec.lock.json` is the JSON form of `apps/desktop/pubspec.lock` that the Dart
+builder reads. Regenerate it whenever the lock file changes:
+
+```bash
+yq apps/desktop/pubspec.lock --output-format=json > apps/desktop/pubspec.lock.json
+```
+
+The contributor shell remains `devShells.default`; see
+[Release and distribution](release-and-distribution.md).
 
 ## 2. Required system packages (Linux)
 

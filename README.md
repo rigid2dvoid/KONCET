@@ -163,7 +163,8 @@ small user-local installer: no `sudo`, package repository, account, or daemon is
 
 | Artifact | Best for |
 | --- | --- |
-| `KONCET-<version>-linux-x86_64.AppImage` | Recommended application bundle |
+| `nix run github:rigid2dvoid/KONCET/<tag>` | NixOS, built from source against nixpkgs GTK |
+| `KONCET-<version>-linux-x86_64.AppImage` | Recommended bundle for other distributions |
 | `KONCET-<version>-linux-x86_64.tar.gz` | Systems where FUSE is unavailable or restricted |
 | `install.sh` | One-command user-local install, desktop entry, and uninstall |
 
@@ -173,9 +174,10 @@ Download the latest assets from the project's GitHub Releases page. The examples
 ### Requirements
 
 - Linux **x86_64**, glibc **2.35 or newer**
-- GTK 3 runtime libraries
 - An X11 or Wayland session
 - FUSE 2 for direct AppImage execution (otherwise use `--appimage-extract-and-run`)
+- No GTK runtime packages: the AppImage and tar.gz bundle the GTK 3 stack; the Nix package
+  takes GTK from nixpkgs
 - No Docker, Kubernetes, cloud account, or network connection is required
 
 ### Option A — Installer (recommended)
@@ -248,6 +250,24 @@ Or install the extracted bundle with the same user-local installer:
 ./install.sh --bundle KONCET-0.4.0-rc.1-linux-x86_64
 koncet
 ```
+
+### Option D — NixOS (native)
+
+The repository is a flake. `packages.koncet` builds the application from source with the
+pinned Flutter SDK and links GTK from the Nix store. It needs no FUSE, no AppImage, and no
+`LD_LIBRARY_PATH`:
+
+```bash
+# Run directly from the tagged release.
+nix run github:rigid2dvoid/KONCET/v0.4.0-rc.1
+
+# Or install into your profile, with desktop entry and icon.
+nix profile install github:rigid2dvoid/KONCET/v0.4.0-rc.1
+```
+
+On NixOS, `programs.appimage.enable = true` also lets the AppImage run through `appimage-run`
+if you prefer the release bundle. The flake's `devShells.default` is the contributor shell and
+is separate from `packages.koncet`.
 
 ### First launch and local data
 
@@ -528,7 +548,9 @@ just puzzle-e2e       # Linux M1 composition loop; writes screenshots to /tmp
 just authoring-e2e    # Edit, save, and run a topology
 just scenario-e2e     # Start a curated scenario and read its verdict
 just codegen-check    # fail if generated bridge output is stale
-just package          # release artifacts
+just nix-check        # build packages.koncet and verify the native Nix package
+just package          # portable release artifacts
+just verify-artifacts # checksums, RUNPATH, ldd, permissions, smoke launch
 ```
 
 After any `flutter test integration_test/...`, the debug bundle in
@@ -556,6 +578,12 @@ flutter build linux --debug --dart-define=KONCET_INITIAL_ROUTE=/puzzle
 | `just authoring-e2e` | Edit, save, and run a topology |
 | `just scenario-e2e` | Start a curated scenario and read its objective verdict |
 | `just screenshots` | Seed demo runs and regenerate the README showcase at 1440×900 |
+| `just golden` | Repeat each curated scenario 100 times and require identical results |
+| `just performance` | Run the L1 performance budget test |
+| `just offline-check` | Static network-API scan, plus a runtime window when a bundle is set |
+| `just audit` | Audit Rust dependency licences, bans, and sources |
+| `just nix-package` | Build the native Nix package (`packages.koncet`) |
+| `just nix-check` | Build and verify the native Nix package |
 | `just run` | Launch the app in development mode |
 | `just version-check` | Verify all manifests agree on `VERSION` |
 

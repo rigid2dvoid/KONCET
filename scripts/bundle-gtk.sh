@@ -39,6 +39,26 @@ collect() {
   '
 }
 
+copied=0
+bundle_library() {
+  local library="$1" base soname name
+  [[ -f "$library" ]] || return 0
+  # Flutter's own libs already live in the bundle.
+  [[ "$library" == "$libdir/"* ]] && return 0
+  base="$(basename "$library")"
+  keep_host "$base" && return 0
+  [[ -e "$libdir/$base" ]] && return 0
+  soname="$(readelf -d "$library" 2>/dev/null |
+    sed -n 's/.*SONAME.*\[\(.*\)\].*/\1/p' | head -n1)"
+  name="${soname:-$base}"
+  cp -Lf "$library" "$libdir/$name"
+  chmod u+w "$libdir/$name"
+  if [[ "$name" != "$base" ]]; then
+    ln -sf "$name" "$libdir/$base"
+  fi
+  copied=$((copied + 1))
+}
+
 mapfile -t libraries < <(
   {
     collect "$target/koncet"
@@ -47,28 +67,9 @@ mapfile -t libraries < <(
     done
   } | sort -u
 )
-
-copied=0
 for library in "${libraries[@]}"; do
-  [[ -f "$library" ]] || continue
-  # Flutter's own libs already live in the bundle.
-  [[ "$library" == "$libdir/"* ]] && continue
-  base="$(basename "$library")"
-  keep_host "$base" && continue
-  soname="$(readelf -d "$library" 2>/dev/null |
-    sed -n 's/.*SONAME.*\[\(.*\)\].*/\1/p' | head -n1)"
-  name="${soname:-$base}"
-  cp -Lf "$library" "$libdir/$name"
-  chmod u+w "$libdir/$name"
-  patchelf --set-rpath '$ORIGIN' "$libdir/$name"
-  if [[ "$name" != "$base" ]]; then
-    ln -sf "$name" "$libdir/$base"
-  fi
-  copied=$((copied + 1))
+  bundle_library "$library"
 done
-
-chmod u+w "$target/koncet"
-patchelf --set-rpath '$ORIGIN/lib' "$target/koncet"
 # GSettings schemas, if the build host exposes them.
 schema_source="${GSETTINGS_SCHEMA_SOURCE:-}"
 if [[ -z "$schema_source" ]]; then
@@ -134,5 +135,48 @@ if command -v pkg-config >/dev/null 2>&1; then
     fi
   done
 fi
+
+# Transitive dependencies of the modules above. The first pass walks the
+# executable and Flutter plugins; GIO, GdkPixbuf, and GTK modules can pull in
+# libraries that do not appear there.
+for _pass in 1 2; do
+  added=0
+  while IFS= read -r library; do
+    [[ -n "$library" ]] || continue
+    before=$copied
+    bundle_library "$library"
+    [[ "$copied" -gt "$before" ]] && added=$((added + 1))
+  done < <(
+    find "$libdir" -type f \( -name '*.so' -o -name '*.so.*' \) -print0 |
+      xargs -0 -r ldd 2>/dev/null |
+      awk '/=> \// { print $3 } /^[[:space:]]*\/.*\(0x/ { print $1 }' |
+      sort -u
+  )
+  [[ "$added" -eq 0 ]] && break
+done
+
+# Rewrite every RUNPATH to a path relative to the bundle. Build hosts leak
+# store or home directories into RUNPATH, which breaks relocation and makes
+# machines with those paths load different libraries.
+rewrite_rpath() {
+  local file="$1" current rel newrp
+  current="$(patchelf --print-rpath "$file" 2>/dev/null || true)"
+  [[ -n "$current" ]] || return 0
+  rel="$(realpath --relative-to="$(dirname "$file")" "$libdir")"
+  if [[ "$rel" == "." ]]; then
+    newrp='$ORIGIN'
+  else
+    newrp="\$ORIGIN/$rel"
+  fi
+  if [[ "$current" != "$newrp" ]]; then
+    chmod u+w "$file" 2>/dev/null || true
+    patchelf --set-rpath "$newrp" "$file"
+  fi
+}
+
+rewrite_rpath "$target/koncet"
+while IFS= read -r file; do
+  rewrite_rpath "$file"
+done < <(find "$libdir" -type f \( -name '*.so' -o -name '*.so.*' \))
 
 echo "bundle-gtk: bundled $copied libraries into $libdir"

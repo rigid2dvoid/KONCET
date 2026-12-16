@@ -134,13 +134,15 @@ These run alongside the stages; they are not stage gates unless stated.
 
 | Track | Scope |
 | --- | --- |
-| **Distribution 0.4.0** | Full user-space GTK bundle, `ldd` audit, distro matrix, NixOS without `LD_LIBRARY_PATH` |
-| **Distribution later** | Nix flake, native package, reproducible build notes |
+| **Distribution 0.4.0** | Full user-space GTK bundle, `ldd` audit, distro matrix, native Nix package (`packages.koncet`), NixOS without `LD_LIBRARY_PATH` |
+| **Distribution later** | `.deb`/`.rpm`/AUR packages, reproducible build notes |
 | **Documentation** | PRD, UI/IA, schema, architecture, ADRs, glossary, release notes |
 | **Testing** | Golden runs, determinism harness, accessibility, performance, offline audit |
 | **Accessibility** | Keyboard paths, list/table parity, reduced motion, screen-reader announcements |
 
-Distribution work is tracked separately in `distribution-hardening.md`. It must not delay the L1 product gate unless a release blocker is found.
+Distribution work is tracked separately in
+[release-and-distribution.md](../engineering/release-and-distribution.md). It must not delay the
+L1 product gate unless a release blocker is found.
 
 ## Deliberately not planned
 
