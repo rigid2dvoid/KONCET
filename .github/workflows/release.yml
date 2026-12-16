@@ -24,7 +24,7 @@ jobs:
       - name: Install check tooling
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb strace patchelf
+          sudo apt-get install -y xvfb strace patchelf libegl1 libgl1 libgl1-mesa-dri
 
       - name: Build the native package
         run: nix build .#koncet -L

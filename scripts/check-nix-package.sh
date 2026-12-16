@@ -32,10 +32,20 @@ for unit in \
   [[ -f "$unit" ]] || fail "missing $unit"
 done
 
-for binary in "$out/bin/koncet" "$out/app/koncet/koncet" \
+# Resolve libraries with the package's own dynamic loader. The host ldd (for
+# example Ubuntu's glibc) cannot load libraries built against the newer Nix
+# glibc in the closure.
+main="$out/app/koncet/koncet"
+interp="$(patchelf --print-interpreter "$main" 2>/dev/null || true)"
+[[ -n "$interp" ]] || fail "missing dynamic loader in $main"
+[[ "$interp" == /nix/store/* ]] || fail "dynamic loader is not from the Nix store: $interp"
+[[ -x "$interp" ]] || fail "dynamic loader is not executable: $interp"
+for binary in "$main" \
   "$out/app/koncet/lib/libkoncet_ffi.so" "$out/app/koncet/lib/libflutter_linux_gtk.so"; do
-  if ldd "$binary" 2>&1 | grep -q 'not found'; then
-    ldd "$binary" >&2 || true
+  listing="$("$interp" --list "$binary" 2>&1 || true)"
+  if grep -qE 'not found|cannot open shared object file|error while loading shared libraries' \
+    <<<"$listing"; then
+    echo "$listing" >&2
     fail "unresolved shared libraries for $binary"
   fi
 done
