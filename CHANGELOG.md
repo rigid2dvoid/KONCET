@@ -50,14 +50,23 @@ version across the monorepo.
   schemas, GIO modules, GdkPixbuf loaders, GTK modules). `verify-artifacts` checks the archive,
   resolves every shared library, audits permissions and development leakage, and smoke-launches
   the tar bundle.
+- Native NixOS package: `packages.koncet` builds the Flutter app and Rust core from source
+  against the pinned nixpkgs Flutter SDK, links GTK from the store, and installs a desktop entry
+  and icon. `nix run .#koncet` and `nix profile install` work without FUSE, an AppImage, or
+  `LD_LIBRARY_PATH`. The release workflow builds and verifies this package before publishing
+  portable assets.
 
 ### Changed
 
 - Product version advanced to `0.4.0-rc.1`; the Cargo workspace, Flutter manifests, and `VERSION`
   agree.
-- NixOS contributors can use `nix develop` for the verified toolchain; the NixOS distribution
-  flake (`packages.koncet`) remains deferred while the bundled GTK AppImage is the supported
-  artifact.
+- Portable artifact RUNPATH is rewritten to `$ORIGIN`-relative paths for every library and
+  module in the bundle; `verify-artifacts` rejects build-host paths, and transitive module
+  dependencies are bundled too.
+- The AppImage builder runs with `APPIMAGE_EXTRACT_AND_RUN=1`, so hosts without FUSE can still
+  produce the artifact.
+- NixOS contributors can use `nix develop` for the verified toolchain; `packages.koncet` is now
+  the distribution package. Native packages for other distributions remain deferred.
 - v1 scenarios remain available to the deployment workbench and are read-only for new
   authoring. Curated scenario runs currently evaluate health, uptime, error rate, latency p95,
   and throughput; recovery time and cost are deferred.
@@ -66,8 +75,9 @@ version across the monorepo.
 
 - Accessibility evidence is a manual review of the changed screens at 1440×900 with keyboard
   focus and semantics checks; a full assistive-technology audit remains a follow-up.
-- The distribution matrix is verified on NixOS locally. Ubuntu 22.04/24.04, Fedora, Arch, and a
-  minimal container still need to be checked against the release candidate before a final tag.
+- The NixOS path is verified locally: the native package through `just nix-check` and the
+  AppImage through `appimage-run`. Ubuntu 22.04/24.04, Fedora, Arch, and a minimal container
+  still need to be checked against the release candidate before a final tag.
 - The runtime offline guard observes a short packaged smoke window. Source-level guards cover
   the application crates and Dart UI, but they are not a whole-program proof.
 - A live topology run is still persisted at completion or stop, not incrementally, so a crash

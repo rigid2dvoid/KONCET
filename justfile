@@ -63,6 +63,12 @@ offline-check:
 audit:
     cargo deny check licenses bans sources
 
+nix-package:
+    nix build .#koncet -L
+
+nix-check:
+    ./scripts/check-nix-package.sh
+
 release-gates: check codegen-check golden performance offline-check audit
 
 screenshots:

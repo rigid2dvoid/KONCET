@@ -61,7 +61,10 @@ if [[ ! -x "$appimagetool" ]]; then
   chmod +x "$appimagetool"
 fi
 
-ARCH=x86_64 "$appimagetool" --no-appstream \
+# The downloaded tool is an AppImage. Let its runtime extract itself so a
+# runner without host FUSE can still build the artifact.
+APPIMAGE_EXTRACT_AND_RUN="${APPIMAGE_EXTRACT_AND_RUN:-1}" \
+  ARCH=x86_64 "$appimagetool" --no-appstream \
   "$appdir" "$dist/$release_name.AppImage"
 
 cp apps/desktop/assets/licenses/THIRD_PARTY_NOTICES.md "$dist/THIRD_PARTY_NOTICES.md"

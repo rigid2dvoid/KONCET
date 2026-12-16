@@ -142,6 +142,10 @@ Micro-benchmarks do not gate merges unless they map to a user-visible budget.
 - Oversized source, scenario, env, log, and page-size inputs are rejected or capped.
 - SQL injection payloads are stored as literal data and displayed safely.
 - `strace -f -e trace=network` over a full smoke run: no application `connect`/`bind`/`listen`.
+  The window runs against both the portable bundle and the native Nix package.
+- `check-nix-package.sh` builds `packages.koncet`, checks that it links GTK from the store
+  rather than bundling it, rejects build-host RUNPATH entries, smoke-launches it under Xvfb,
+  and runs the same network-syscall window.
 - `cargo-deny` prohibits incompatible licences, advisories, and banned crates.
 - Dart dependency licence audit and native-plugin review.
 - File permissions test: data dir `0700`, db/backups `0600`.
@@ -196,8 +200,9 @@ Implemented and runnable:
   scenario editor, live run to healthy, stop, history, details, and settings.
 - A separate screenshot harness seeds representative healthy, failed, degraded, and crashed
   runs and captures the README showcase from the real Flutter render tree at 1440×900.
-- Release: local AppImage and `.tar.gz` built, checksum-verified, and launched; SBOM, notices,
-  GPL and font licences included.
+- Release: local AppImage and `.tar.gz` built, checksum-verified, RUNPATH-audited, and launched;
+  SBOM, notices, GPL and font licences included. The native Nix package builds from source,
+  audits its installed tree, launches under Xvfb, and passes the offline window.
 
 Not yet checked in for this release branch:
 
@@ -208,7 +213,8 @@ Not yet checked in for this release branch:
 - Pixel-compared golden screenshots at 1024×720 and 1440×900 in both themes. The screenshot
   harness captures the changed screens for manual review instead.
 - The full Linux distribution matrix and a full assistive-technology audit. The static offline
-  guard and a packaged runtime syscall window now run in CI and release builds.
+  guard, the packaged runtime syscall window, and the native Nix package check run in CI and
+  release builds; the NixOS path is verified locally on NixOS.
 
 These gaps are release gates, not optional polish, and are tracked in the phase-1 plan.
 

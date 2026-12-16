@@ -155,3 +155,6 @@ SBOM.cdx.json
 *.bak
 *.cache
 .cache/
+# Nix build result symlinks
+/result
+/result-*

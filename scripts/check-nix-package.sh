@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+# Gate for the native Nix package: build packages.koncet, audit the installed
+# tree, launch it under Xvfb, and confirm the runtime makes no INET/INET6
+# syscalls.
+set -euo pipefail
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$root"
+
+fail() {
+  echo "check-nix-package: $*" >&2
+  exit 1
+}
+
+for tool in nix Xvfb strace patchelf; do
+  command -v "$tool" >/dev/null 2>&1 || fail "$tool is required"
+done
+
+echo "building packages.koncet"
+out="$(nix build .#koncet --no-link --print-out-paths)"
+[[ -x "$out/bin/koncet" ]] || fail "missing $out/bin/koncet"
+
+echo "checking installed tree"
+# The native package links GTK from the Nix store; it must not bundle a second
+# copy of the toolkit.
+if find "$out/app/koncet/lib" \( -name 'libgtk-3*' -o -name 'libglib-2.0*' \) | grep -q .; then
+  fail "native package bundled GTK or GLib libraries"
+fi
+for unit in \
+  "$out/share/applications/koncet.desktop" \
+  "$out/share/icons/hicolor/256x256/apps/koncet.png"; do
+  [[ -f "$unit" ]] || fail "missing $unit"
+done
+
+for binary in "$out/bin/koncet" "$out/app/koncet/koncet" \
+  "$out/app/koncet/lib/libkoncet_ffi.so" "$out/app/koncet/lib/libflutter_linux_gtk.so"; do
+  if ldd "$binary" 2>&1 | grep -q 'not found'; then
+    ldd "$binary" >&2 || true
+    fail "unresolved shared libraries for $binary"
+  fi
+done
+
+bad_rpath="$(
+  find "$out" -type f \( -name 'koncet' -o -name '*.so' -o -name '*.so.*' \) \
+    -exec patchelf --print-rpath {} \; 2>/dev/null |
+    tr ':' '\n' |
+    grep -E '^/(build|home|tmp|workspace)/' || true
+)"
+if [[ -n "$bad_rpath" ]]; then
+  echo "$bad_rpath" >&2
+  fail "build-host paths leaked into RUNPATH"
+fi
+
+echo "smoke launching the native package"
+work="$(mktemp -d "${TMPDIR:-/tmp}/koncet-nix-check.XXXXXX")"
+display=":${KONCET_NIX_CHECK_DISPLAY:-95}"
+Xvfb "$display" -screen 0 1280x800x24 >"$work/xvfb.log" 2>&1 &
+xvfb_pid=$!
+trap 'kill "$xvfb_pid" 2>/dev/null || true; rm -rf "$work"' EXIT
+sleep 1
+
+set +e
+DISPLAY="$display" XDG_DATA_HOME="$work/data" \
+  timeout -s KILL 8 "$out/bin/koncet" >"$work/app.log" 2>&1
+status=$?
+set -e
+if [[ "$status" != "0" && "$status" != "124" && "$status" != "137" ]]; then
+  tail -40 "$work/app.log" >&2 || true
+  fail "native package exited with $status"
+fi
+if grep -qE 'Failed to load dynamic library|Unhandled Exception|\[ERROR:' "$work/app.log"; then
+  tail -40 "$work/app.log" >&2
+  fail "native package reported a runtime error"
+fi
+if [[ ! -f "$work/data/koncet/koncet.db" ]]; then
+  tail -40 "$work/app.log" >&2
+  fail "native package did not create its database"
+fi
+
+echo "checking the native package makes no network syscalls"
+KONCET_BUNDLE="$out/bin/koncet" KONCET_RUNTIME_OFFLINE=1 \
+  "$root/scripts/check-offline.sh"
+
+echo "native Nix package verified: $out"

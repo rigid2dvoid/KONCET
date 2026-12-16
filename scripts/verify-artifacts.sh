@@ -39,6 +39,21 @@ audit_tree() {
   if find "$tree" \( -name 'koncet.db' -o -name '*.sqlite' -o -name '*.dart_tool' \) | grep -q .; then
     fail "development data leaked into $tree"
   fi
+  local bad
+  bad="$(
+    cd "$tree" &&
+      find . -type f \( -name 'koncet' -o -name '*.so' -o -name '*.so.*' \) -print0 |
+      while IFS= read -r -d '' file; do
+        rpath="$(patchelf --print-rpath "$file" 2>/dev/null || true)"
+        if [[ -n "$rpath" && ! "$rpath" =~ ^\$ORIGIN(/|$) ]]; then
+          printf '%s :: %s\n' "${file#./}" "$rpath"
+        fi
+      done | head -n 5
+  )"
+  if [[ -n "$bad" ]]; then
+    echo "$bad" >&2
+    fail "non-relocatable RUNPATH in $tree (expected paths relative to \$ORIGIN)"
+  fi
 }
 
 echo "verifying tar.gz"

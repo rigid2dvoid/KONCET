@@ -2,7 +2,7 @@
 
 > **Status:** Baseline v2 — infrastructure simulation + distribution hardening
 > **Applies to:** `v0.3.0` and later
-> **Last updated:** 2026-12-12
+> **Last updated:** 2026-12-16
 > **Related:** [ADR-0007](../architecture/adr/0007-gpl-3.0-or-later.md) · [ADR-0008](../architecture/adr/0008-github-only-distribution.md) · [Monorepo](monorepo.md)
 
 ## 1. Release model
@@ -29,10 +29,15 @@ versions carry the suffix consistently in all manifests.
 
 ## 3. Supported platform and artifacts
 
-**Baseline:** Linux x86_64, glibc 2.35+, built on Ubuntu 22.04.
+**Baseline:** Linux x86_64. Two build channels ship from the same tag:
+
+- **Native Nix** — `packages.koncet` builds from source against the pinned nixpkgs Flutter SDK
+  and links GTK from `/nix/store`. No FUSE, AppImage, or `LD_LIBRARY_PATH` is involved.
+- **Portable** — built on Ubuntu 22.04 (glibc 2.35+) with the GTK stack bundled into `lib/`.
 
 | Asset | Purpose |
 | --- | --- |
+| `nix run github:rigid2dvoid/KONCET/<tag>` | Native NixOS build with desktop entry and icon |
 | `KONCET-<version>-linux-x86_64.AppImage` | Primary portable application |
 | `KONCET-<version>-linux-x86_64.tar.gz` | Fallback bundle for FUSE-restricted systems |
 | `install.sh` | User-local installer, desktop entry, uninstaller, and opt-in `--latest` updater |
@@ -46,21 +51,28 @@ Windows/macOS are not supported; no artifacts are published for them.
 
 ## 3.1 Distribution hardening for `0.4.0`
 
-Decision recorded 2026-12-09, updated 2026-12-14. Implementation is tracked separately from the simulator stages.
+Decision recorded 2026-12-09, updated 2026-12-16.
 
-- `0.4.0` ships a **full user-space bundle**: GTK3 stack, X11/Wayland client libraries, GTK modules, pixbuf loaders, GSettings schemas, and GIO modules.
-- The host provides glibc/loader, GPU/GL/EGL/GLX/GBM/DRM drivers, the display server, and the D-Bus session.
-- No manual `LD_LIBRARY_PATH` workaround for NixOS. `AppRun` sets the bundled paths internally; NixOS must work with `programs.appimage.enable` or `appimage-run`.
-- A minimal container without host GTK3 must run the artifact.
-- A size increase of roughly 30–60 MB compressed is accepted.
-- A **development** flake (`devShells.default`) is available now for reproducible Rust, Flutter,
-  GTK, and maintainer tooling. It is not a distribution package.
-- The NixOS **distribution** flake (`packages.koncet`, AppImage wrapper) remains deferred to a
-  later release, not part of `0.4.0`.
+- `0.4.0` ships two channels from one tag: the portable bundle and the native Nix package.
+- Portable artifacts carry a **full user-space bundle**: GTK3 stack, X11/Wayland client
+  libraries, GTK modules, pixbuf loaders, GSettings schemas, and GIO modules. Their RUNPATH is
+  rewritten to `$ORIGIN`-relative paths; build-host paths must not appear in the artifact.
+- The host provides glibc/loader, GPU/GL/EGL/GLX/GBM/DRM drivers, the display server, and the
+  D-Bus session.
+- NixOS users get a source-built package (`packages.koncet`) from the flake, with a desktop
+  entry and icon, built and checked by the release workflow. `programs.appimage.enable = true`
+  also lets the portable AppImage run through `appimage-run`; no manual `LD_LIBRARY_PATH`
+  workaround is needed in either path.
+- A minimal container without host GTK3 must run the portable artifact.
+- A size increase of roughly 30–60 MB compressed is accepted for the portable artifact.
+- The **development** flake (`devShells.default`) remains the contributor shell and is separate
+  from `packages.koncet`.
+- Native distribution packages beyond Nix (`.deb`, `.rpm`, AUR) remain deferred, not part of
+  `0.4.0`.
 - Do not retag `v0.3.0`.
 - `0.4.0` is published as `v0.4.0-rc.1` until the distro matrix is recorded.
 
-Acceptance: `ldd` reports no `not found`; Ubuntu 22.04/24.04, Fedora, Arch, NixOS, and a minimal container pass; theme, input method, and basic accessibility remain usable; notices and SBOM list bundled libraries.
+Acceptance: `ldd` reports no `not found`; `verify-artifacts` rejects absolute RUNPATH, world-writable files, and development data; `check-nix-package.sh` passes; Ubuntu 22.04/24.04, Fedora, Arch, NixOS, and a minimal container pass; theme, input method, and basic accessibility remain usable; notices and SBOM list bundled libraries.
 
 ## 4. Release gates
 
@@ -77,8 +89,10 @@ All must pass:
 9. Database backup/migration path tested; rollback notes written.
 10. Docs, changelog, screenshots, and known issues updated.
 11. AppImage and tar.gz launch on the test matrix: Ubuntu 22.04/24.04, Fedora, Arch,
-    NixOS without `LD_LIBRARY_PATH`, and a minimal container without host GTK3 (from `0.4.0`).
-12. Artifact checksums and SBOM generated and verified.
+    NixOS without `LD_LIBRARY_PATH`, and a minimal container without host GTK3 (from `0.4.0`);
+    the native Nix package builds and launches on NixOS (`just nix-check`).
+12. Artifact checksums and SBOM generated and verified; no absolute RUNPATH in portable
+    artifacts.
 13. No P0/P1 defects open; security advisories triaged.
 14. Release notes describe user-visible changes, migration notes, and limitations.
 15. For composition releases, the M1 integration loop passes and the README, ADR, PRD,
@@ -92,9 +106,13 @@ xvfb-run -a just e2e                    # deployment journey
 xvfb-run -a just puzzle-e2e             # M1 loop
 xvfb-run -a just authoring-e2e          # compose, save, run
 xvfb-run -a just scenario-e2e           # curated scenario and verdict
-just package && just verify-artifacts   # bundle, checksums, ldd, smoke launch
+just nix-check                          # build packages.koncet, audit tree, launch, offline window
+just package && just verify-artifacts   # bundle, checksums, RUNPATH, ldd, smoke launch
 KONCET_RUNTIME_OFFLINE=1 just offline-check  # packaged runtime network-syscall window
 ```
+
+`.github/workflows/release.yml` runs the `nix` job (build and verify `packages.koncet`) before
+the `release` job builds and publishes the portable assets.
 
 `cargo-deny` covers licences, bans, and sources in every CI run and release build. Advisory
 checks are run manually when the advisory database is reachable.
