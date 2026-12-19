@@ -131,6 +131,10 @@
           };
         });
 
+        # Mesa closure used by scripts/check-nix-package.sh on hosts without
+        # /run/opengl-driver (such as the Ubuntu release runner).
+        koncet-check-mesa = pkgs.mesa;
+
         default = self.packages.${system}.koncet;
       };
 

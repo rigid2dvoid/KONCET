@@ -65,6 +65,14 @@ if [[ -n "$bad_rpath" ]]; then
 fi
 
 echo "smoke launching the native package"
+# Non-NixOS hosts have no /run/opengl-driver. Point the Nix glvnd/EGL stack at
+# Mesa from nixpkgs so GTK can create a GL context under Xvfb.
+if [[ ! -e /run/opengl-driver/lib/libEGL_mesa.so.0 ]]; then
+  mesa="$(nix build .#koncet-check-mesa --no-link --print-out-paths)"
+  export LD_LIBRARY_PATH="$mesa/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+  export __EGL_VENDOR_LIBRARY_DIRS="$mesa/share/glvnd/egl_vendor.d"
+fi
+
 work="$(mktemp -d "${TMPDIR:-/tmp}/koncet-nix-check.XXXXXX")"
 display=":${KONCET_NIX_CHECK_DISPLAY:-95}"
 Xvfb "$display" -screen 0 1280x800x24 >"$work/xvfb.log" 2>&1 &
