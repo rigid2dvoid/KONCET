@@ -31,6 +31,10 @@ keep_host() {
     # GLVND user API libraries belong to the host graphics stack.
     libGLESv1_CM.so*|libGLESv2.so*)
       return 0 ;;
+    # Mesa on newer distros links the host Wayland client library and fails
+    # when an older bundled copy (missing newer protocol symbols) shadows it.
+    libwayland-client.so*|libwayland-cursor.so*|libwayland-egl.so*|libwayland-server.so*)
+      return 0 ;;
     # The host GPU drivers (Mesa/LLVM) are newer than our build host and need
     # the host C++/GCC runtime. Bundling the old ones breaks them on newer
     # distros with GLIBCXX version mismatches.

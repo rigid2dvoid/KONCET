@@ -55,12 +55,13 @@ check_log() {
   local fatal
   fatal="$(grep -E 'error while loading shared libraries|Failed to load dynamic library|Unhandled Exception|\[ERROR:|No provider of eglGetPlatformDisplayEXT|cannot open display|Couldn.t open lib(EGL|GLES)' "$log" |
     grep -v 'Impeller validation: Could not determine GL version' |
+    grep -v 'Failed to create platform view rendering surface' |
     head -n1 || true)"
   if [[ -n "$fatal" ]]; then
     tail -40 "$log" >&2 || true
     fail "$label: $fatal"
   fi
-  if grep -q 'Impeller validation: Could not determine GL version\|Failed to create EGL context' "$log"; then
+  if grep -q 'Impeller validation: Could not determine GL version\|Failed to create platform view rendering surface\|Failed to create EGL context' "$log"; then
     echo "portable-check[$name]: $label started without a headless GL context (Xvfb/Mesa limitation)"
   fi
 }
@@ -79,7 +80,9 @@ run_app() {
     0|124|137) ;;
     *)
       tail -40 "$log" >&2 || true
-      fail "$label exited with $status: $(tail -n1 "$log" 2>/dev/null || true)"
+      local diag
+      diag="$(grep -E 'No provider|Couldn.t open|error while loading|undefined symbol|Failed to create|\[ERROR:|Unhandled|Aborted' "$log" | head -n3 | paste -sd '|' - || true)"
+      fail "$label exited with $status: ${diag:-$(tail -n1 "$log" 2>/dev/null || true)}"
       ;;
   esac
   check_log "$label" "$log" "$data"
