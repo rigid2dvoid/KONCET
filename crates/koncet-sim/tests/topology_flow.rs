@@ -26,8 +26,8 @@ fn inputs(topology: Topology, config: TopologyRunConfig) -> TopologyInputs {
         topology,
         seed: 42,
         started_at: TimestampUtc::from_millis(1_700_000_000_000),
-        app_version: "0.4.0-rc.1".to_string(),
-        engine_version: "0.4.0-rc.1".to_string(),
+        app_version: "0.4.0".to_string(),
+        engine_version: "0.4.0".to_string(),
         config,
     }
 }

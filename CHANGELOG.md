@@ -5,17 +5,7 @@ All notable changes to KONCET are documented here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html) with a single product
 version across the monorepo.
 
-## [Unreleased]
-
-### Changed
-
-- Application icon redrawn as a K-shaped topology with node endpoints. PNG exports now cover
-  16, 32, 48, 64, 128, 256, and 512 px; `scripts/render-icons.sh` regenerates them from
-  `apps/desktop/packaging/koncet.svg` (requires `resvg`).
-- The GTK runner sets the window icon name, and the Nix package installs the full icon set
-  plus the same desktop entry used by the AppImage instead of a separate generated entry.
-
-## [0.4.0-rc.1] — 2026-12-14
+## [0.4.0] — 2026-12-24
 
 ### Added
 
@@ -65,14 +55,21 @@ version across the monorepo.
   and icon. `nix run .#koncet` and `nix profile install` work without FUSE, an AppImage, or
   `LD_LIBRARY_PATH`. The release workflow builds and verifies this package before publishing
   portable assets.
+- Application icon redrawn as a K-shaped topology with node endpoints. PNG exports cover 16,
+  32, 48, 64, 128, 256, and 512 px; `scripts/render-icons.sh` regenerates them from
+  `apps/desktop/packaging/koncet.svg` (requires `resvg`). The GTK runner sets the window icon
+  name, and the Nix package installs the full icon set plus the same desktop entry used by the
+  AppImage instead of a separate generated entry.
 
 ### Changed
 
-- Product version advanced to `0.4.0-rc.1`; the Cargo workspace, Flutter manifests, and `VERSION`
+- Product version advanced to `0.4.0`; the Cargo workspace, Flutter manifests, and `VERSION`
   agree.
 - Portable artifact RUNPATH is rewritten to `$ORIGIN`-relative paths for every library and
-  module in the bundle; `verify-artifacts` rejects build-host paths, and transitive module
-  dependencies are bundled too.
+  module, including libraries that had no RUNPATH; `verify-artifacts` rejects missing or
+  build-host paths, and transitive module dependencies are bundled too. Host Wayland client
+  libraries, `libstdc++`/`libgcc_s`, and the GLVND user API libraries are no longer bundled,
+  so newer host Mesa/LLVM drivers and Wayland libraries load correctly.
 - The AppImage builder runs with `APPIMAGE_EXTRACT_AND_RUN=1`, so hosts without FUSE can still
   produce the artifact.
 - NixOS contributors can use `nix develop` for the verified toolchain; `packages.koncet` is now
@@ -81,13 +78,27 @@ version across the monorepo.
   authoring. Curated scenario runs currently evaluate health, uptime, error rate, latency p95,
   and throughput; recovery time and cost are deferred.
 
+### Fixed
+
+- The portable tar.gz now starts directly without `LD_LIBRARY_PATH`; `verify-artifacts` no
+  longer masks missing RUNPATH entries.
+- Portable artifacts no longer abort during EGL/GL startup on newer Fedora, Arch, and Ubuntu
+  hosts caused by bundled `libstdc++`/`libgcc_s` or Wayland libraries shadowing host drivers.
+- The Nix smoke check resolves the package closure with the package's own dynamic loader and
+  uses pinned nixpkgs Mesa on hosts without `/run/opengl-driver`, so it passes on the Ubuntu
+  release runner.
+- The release workflow now builds, runs the five-distro container matrix in parallel, and only
+  publishes the GitHub Release after the matrix passes. A pull-request `Portable distro matrix`
+  workflow builds and exercises the same artifacts on every packaging change.
+
 ### Known limitations
 
 - Accessibility evidence is a manual review of the changed screens at 1440×900 with keyboard
   focus and semantics checks; a full assistive-technology audit remains a follow-up.
-- The NixOS path is verified locally: the native package through `just nix-check` and the
-  AppImage through `appimage-run`. Ubuntu 22.04/24.04, Fedora, Arch, and a minimal container
-  still need to be checked against the release candidate before a final tag.
+- The portable matrix passed on Ubuntu 22.04/24.04, Fedora, Arch, and Debian minimal (run
+  `51590039618`). On Ubuntu 24.04 the Xvfb/Mesa headless environment cannot create an EGL
+  context, so the matrix verifies launch and database creation there while UI rendering was
+  reviewed on NixOS; real desktop sessions with DRI3 are expected to render normally.
 - The runtime offline guard observes a short packaged smoke window. Source-level guards cover
   the application crates and Dart UI, but they are not a whole-program proof.
 - A live topology run is still persisted at completion or stop, not incrementally, so a crash

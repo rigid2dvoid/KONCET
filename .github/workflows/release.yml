@@ -35,7 +35,7 @@ jobs:
         run: ./scripts/check-nix-package.sh
 
   release:
-    name: Build and publish release assets
+    name: Build release assets
     needs: nix
     runs-on: ubuntu-22.04
     timeout-minutes: 60
@@ -100,6 +100,76 @@ jobs:
 
       - name: Verify the packaged runtime makes no network calls
         run: KONCET_RUNTIME_OFFLINE=1 ./scripts/check-offline.sh
+
+      - name: Upload release assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-dist
+          path: dist/
+          retention-days: 7
+
+  distro-matrix:
+    name: ${{ matrix.name }}
+    needs: release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: ubuntu-22.04
+            image: ubuntu:22.04
+            install: "apt-get update -qq >/dev/null && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq xvfb tar libegl1 libegl-mesa0 libgles2 libgl1 libgl1-mesa-dri libglx-mesa0 libwayland-client0 libwayland-cursor0 libwayland-egl1 >/dev/null"
+          - name: ubuntu-24.04
+            image: ubuntu:24.04
+            install: "apt-get update -qq >/dev/null && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq xvfb tar libegl1 libegl-mesa0 libgles2 libgl1 libgl1-mesa-dri libglx-mesa0 libwayland-client0 libwayland-cursor0 libwayland-egl1 >/dev/null"
+          - name: fedora
+            image: fedora:latest
+            install: "dnf install -y -q xorg-x11-server-Xvfb xorg-x11-xkb-utils xkeyboard-config tar mesa-libEGL mesa-libGLES mesa-libGL mesa-dri-drivers libglvnd-egl libglvnd-glx libwayland-client libwayland-cursor libwayland-egl >/dev/null"
+          - name: arch
+            image: archlinux:latest
+            install: "pacman -Sy --noconfirm --needed xorg-server-xvfb xorg-xkbcomp xkeyboard-config mesa wayland tar >/dev/null"
+          - name: debian-minimal
+            image: debian:stable-slim
+            install: "apt-get update -qq >/dev/null && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq xvfb tar libegl1 libegl-mesa0 libgles2 libgl1 libgl1-mesa-dri libglx-mesa0 libwayland-client0 libwayland-cursor0 libwayland-egl1 >/dev/null"
+
+    steps:
+      - name: Check out test script
+        uses: actions/checkout@v4
+
+      - name: Download release assets
+        uses: actions/download-artifact@v4
+        with:
+          name: release-dist
+          path: dist
+
+      - name: Run smoke tests in ${{ matrix.name }}
+        env:
+          INSTALL_CMD: ${{ matrix.install }}
+          DISTRO_NAME: ${{ matrix.name }}
+        run: |
+          docker run --rm \
+            -v "$PWD/dist:/assets:ro" \
+            -v "$PWD/scripts/check-portable-distro.sh:/check-portable-distro.sh:ro" \
+            -e INSTALL_CMD -e DISTRO_NAME \
+            "${{ matrix.image }}" \
+            bash /check-portable-distro.sh /assets
+
+  publish:
+    name: Publish GitHub Release
+    needs: [release, distro-matrix]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out tagged commit
+        uses: actions/checkout@v4
+
+      - name: Download release assets
+        uses: actions/download-artifact@v4
+        with:
+          name: release-dist
+          path: dist
 
       - name: Publish GitHub Release
         env:
