@@ -26,9 +26,6 @@ audit_tree() {
   local tree="$1"
   local binary="$tree/koncet"
   [[ -x "$binary" ]] || fail "missing executable in $tree"
-  if [[ -d "$tree/lib" ]]; then
-    export LD_LIBRARY_PATH="$tree/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-  fi
   if ldd "$binary" 2>&1 | grep -q 'not found'; then
     ldd "$binary" >&2 || true
     fail "unresolved shared libraries in $tree"
@@ -45,14 +42,14 @@ audit_tree() {
       find . -type f \( -name 'koncet' -o -name '*.so' -o -name '*.so.*' \) -print0 |
       while IFS= read -r -d '' file; do
         rpath="$(patchelf --print-rpath "$file" 2>/dev/null || true)"
-        if [[ -n "$rpath" && ! "$rpath" =~ ^\$ORIGIN(/|$) ]]; then
-          printf '%s :: %s\n' "${file#./}" "$rpath"
+        if [[ -z "$rpath" || ! "$rpath" =~ ^\$ORIGIN(/|$) ]]; then
+          printf '%s :: %s\n' "${file#./}" "${rpath:-<empty>}"
         fi
       done | head -n 5
   )"
   if [[ -n "$bad" ]]; then
     echo "$bad" >&2
-    fail "non-relocatable RUNPATH in $tree (expected paths relative to \$ORIGIN)"
+    fail "missing or non-relocatable RUNPATH in $tree (expected paths relative to \$ORIGIN)"
   fi
 }
 

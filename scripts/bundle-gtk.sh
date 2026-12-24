@@ -28,6 +28,18 @@ keep_host() {
       return 0 ;;
     libGL.so*|libOpenGL.so*|libEGL.so*|libGLX.so*|libGLdispatch.so*|libgbm.so*|libdrm.so*|libvulkan.so*|libnvidia*|libcuda*)
       return 0 ;;
+    # GLVND user API libraries belong to the host graphics stack.
+    libGLESv1_CM.so*|libGLESv2.so*)
+      return 0 ;;
+    # Mesa on newer distros links the host Wayland client library and fails
+    # when an older bundled copy (missing newer protocol symbols) shadows it.
+    libwayland-client.so*|libwayland-cursor.so*|libwayland-egl.so*|libwayland-server.so*)
+      return 0 ;;
+    # The host GPU drivers (Mesa/LLVM) are newer than our build host and need
+    # the host C++/GCC runtime. Bundling the old ones breaks them on newer
+    # distros with GLIBCXX version mismatches.
+    libstdc++.so*|libgcc_s.so*)
+      return 0 ;;
     *) return 1 ;;
   esac
 }
@@ -155,13 +167,13 @@ for _pass in 1 2; do
   [[ "$added" -eq 0 ]] && break
 done
 
-# Rewrite every RUNPATH to a path relative to the bundle. Build hosts leak
-# store or home directories into RUNPATH, which breaks relocation and makes
-# machines with those paths load different libraries.
+# Rewrite every RUNPATH to a path relative to the bundle. Libraries without a
+# RUNPATH must get one too: transitive dependencies of a bundled library are
+# not resolved through the executable's RUNPATH. Build hosts also leak store
+# or home directories into RUNPATH, so normalize every file unconditionally.
 rewrite_rpath() {
   local file="$1" current rel newrp
   current="$(patchelf --print-rpath "$file" 2>/dev/null || true)"
-  [[ -n "$current" ]] || return 0
   rel="$(realpath --relative-to="$(dirname "$file")" "$libdir")"
   if [[ "$rel" == "." ]]; then
     newrp='$ORIGIN'
