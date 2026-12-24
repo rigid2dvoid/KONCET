@@ -2,7 +2,7 @@
 
 > **Status:** Baseline v2 — infrastructure simulation + distribution hardening
 > **Applies to:** `v0.3.0` and later
-> **Last updated:** 2026-12-16
+> **Last updated:** 2026-12-24
 > **Related:** [ADR-0007](../architecture/adr/0007-gpl-3.0-or-later.md) · [ADR-0008](../architecture/adr/0008-github-only-distribution.md) · [Monorepo](monorepo.md)
 
 ## 1. Release model
@@ -51,14 +51,16 @@ Windows/macOS are not supported; no artifacts are published for them.
 
 ## 3.1 Distribution hardening for `0.4.0`
 
-Decision recorded 2026-12-09, updated 2026-12-16.
+Decision recorded 2026-12-09, updated 2026-12-24.
 
 - `0.4.0` ships two channels from one tag: the portable bundle and the native Nix package.
-- Portable artifacts carry a **full user-space bundle**: GTK3 stack, X11/Wayland client
-  libraries, GTK modules, pixbuf loaders, GSettings schemas, and GIO modules. Their RUNPATH is
-  rewritten to `$ORIGIN`-relative paths; build-host paths must not appear in the artifact.
-- The host provides glibc/loader, GPU/GL/EGL/GLX/GBM/DRM drivers, the display server, and the
-  D-Bus session.
+- Portable artifacts carry a **user-space toolkit bundle**: GTK3 stack, X11 client libraries,
+  GTK modules, pixbuf loaders, GSettings schemas, and GIO modules. Every bundled library gets
+  an `$ORIGIN`-relative RUNPATH, including libraries that had none; missing or build-host
+  RUNPATH entries are rejected by `verify-artifacts`.
+- The host provides glibc/loader, GPU/GL/EGL/GLX/GBM/DRM drivers, Wayland client libraries,
+  GCC/C++ runtimes, the GLVND user API libraries, the display server, and the D-Bus session.
+  Bundling the old build-host copies of those shadows newer drivers and aborts EGL startup.
 - NixOS users get a source-built package (`packages.koncet`) from the flake, with a desktop
   entry and icon, built and checked by the release workflow. `programs.appimage.enable = true`
   also lets the portable AppImage run through `appimage-run`; no manual `LD_LIBRARY_PATH`
@@ -70,9 +72,33 @@ Decision recorded 2026-12-09, updated 2026-12-16.
 - Native distribution packages beyond Nix (`.deb`, `.rpm`, AUR) remain deferred, not part of
   `0.4.0`.
 - Do not retag `v0.3.0`.
-- `0.4.0` is published as `v0.4.0-rc.1` until the distro matrix is recorded.
+- `v0.4.0-rc.1` was the validation candidate; the matrix below was recorded before the final
+  `v0.4.0` tag, and the same matrix gates the release publish job.
 
-Acceptance: `ldd` reports no `not found`; `verify-artifacts` rejects absolute RUNPATH, world-writable files, and development data; `check-nix-package.sh` passes; Ubuntu 22.04/24.04, Fedora, Arch, NixOS, and a minimal container pass; theme, input method, and basic accessibility remain usable; notices and SBOM list bundled libraries.
+### 3.2 Distro matrix
+
+Verified in GitHub Actions (`Portable distro matrix` run `51590039618`, commit `87cbe3e`,
+included in `v0.4.0`). Each container installs host X11/Mesa/Wayland runtime packages but no
+GTK3, then runs both the tar.gz directly (`./koncet` without `LD_LIBRARY_PATH`) and the
+AppImage with `APPIMAGE_EXTRACT_AND_RUN=1`, checking that the process stays alive and creates
+`koncet.db`.
+
+| Target | tar.gz | AppImage | Notes |
+| --- | --- | --- | --- |
+| Ubuntu 22.04 | pass | pass | baseline glibc 2.35 build host |
+| Ubuntu 24.04 | pass | pass | Xvfb/Mesa 24 has no EGL context headless; launch + DB checked |
+| Fedora latest | pass | pass | host libwayland + Mesa 26 loaded, EGL renders |
+| Arch latest | pass | pass | host libwayland + Mesa loaded, EGL renders |
+| Debian minimal | pass | pass | no host GTK3; toolkit comes from the bundle |
+
+The native Nix package is built and verified by the release workflow `nix` job (including a
+headless smoke launch on Ubuntu 24 using pinned nixpkgs Mesa) and by `just nix-check` on
+NixOS. UI rendering and accessibility checks stay manual on a real NixOS/desktop session.
+
+Acceptance: `ldd` reports no `not found`; `verify-artifacts` rejects absolute or missing
+RUNPATH, world-writable files, and development data; `check-nix-package.sh` passes; Ubuntu
+22.04/24.04, Fedora, Arch, NixOS, and a minimal container pass; theme, input method, and basic
+accessibility remain usable; notices and SBOM list bundled libraries.
 
 ## 4. Release gates
 
@@ -111,8 +137,11 @@ just package && just verify-artifacts   # bundle, checksums, RUNPATH, ldd, smoke
 KONCET_RUNTIME_OFFLINE=1 just offline-check  # packaged runtime network-syscall window
 ```
 
-`.github/workflows/release.yml` runs the `nix` job (build and verify `packages.koncet`) before
-the `release` job builds and publishes the portable assets.
+`.github/workflows/release.yml` runs the `nix` job (build and verify `packages.koncet`), then
+`release` builds the portable artifacts and uploads them, then `distro-matrix` runs the five
+container checks in parallel, and only then does `publish` create the GitHub Release.
+`.github/workflows/portable-matrix.yml` builds and runs the same matrix on pull requests so
+packaging changes are validated before tagging.
 
 `cargo-deny` covers licences, bans, and sources in every CI run and release build. Advisory
 checks are run manually when the advisory database is reachable.

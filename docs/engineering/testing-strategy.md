@@ -200,9 +200,16 @@ Implemented and runnable:
   scenario editor, live run to healthy, stop, history, details, and settings.
 - A separate screenshot harness seeds representative healthy, failed, degraded, and crashed
   runs and captures the README showcase from the real Flutter render tree at 1440×900.
-- Release: local AppImage and `.tar.gz` built, checksum-verified, RUNPATH-audited, and launched;
-  SBOM, notices, GPL and font licences included. The native Nix package builds from source,
-  audits its installed tree, launches under Xvfb, and passes the offline window.
+- Release: the `release.yml` build job produces the AppImage and `.tar.gz`, verifies
+  checksums, RUNPATH, permissions, SBOM, notices, and launches the tar bundle without
+  `LD_LIBRARY_PATH`. The native Nix package builds from source, audits its installed tree,
+  launches under Xvfb, and passes the offline window. `distro-matrix` then runs both portable
+  artifacts in parallel on Ubuntu 22.04/24.04, Fedora, Arch, and Debian minimal (no host GTK3)
+  before `publish` creates the GitHub Release. The same matrix runs on pull requests via
+  `portable-matrix.yml`; the recorded `v0.4.0` run is `51590039618`.
+- On Ubuntu 24.04 the Xvfb/Mesa 24 headless environment cannot create an EGL context; the
+  matrix allows those two known headless-render log lines while still requiring a live
+  process and `koncet.db`. Real UI rendering is reviewed manually on NixOS/desktop.
 
 Not yet checked in for this release branch:
 
@@ -212,9 +219,9 @@ Not yet checked in for this release branch:
 - `proptest` suites. A loose L1 performance budget now runs in CI.
 - Pixel-compared golden screenshots at 1024×720 and 1440×900 in both themes. The screenshot
   harness captures the changed screens for manual review instead.
-- The full Linux distribution matrix and a full assistive-technology audit. The static offline
-  guard, the packaged runtime syscall window, and the native Nix package check run in CI and
-  release builds; the NixOS path is verified locally on NixOS.
+- A full assistive-technology audit. The static offline guard, packaged runtime syscall window,
+  distro matrix, and native Nix package check run in CI and release builds; UI and a11y review
+  stay on NixOS/desktop.
 
 These gaps are release gates, not optional polish, and are tracked in the phase-1 plan.
 

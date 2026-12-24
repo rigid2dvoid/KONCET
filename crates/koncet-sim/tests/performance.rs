@@ -25,8 +25,8 @@ fn a_twenty_second_l1_run_finishes_within_the_budget() {
         topology: topology(),
         seed: 42,
         started_at: TimestampUtc::from_millis(1_700_000_000_000),
-        app_version: "0.4.0-rc.1".into(),
-        engine_version: "0.4.0-rc.1".into(),
+        app_version: "0.4.0".into(),
+        engine_version: "0.4.0".into(),
         config: TopologyRunConfig {
             max_sim_seconds: 20,
             requests_per_second: 20,
