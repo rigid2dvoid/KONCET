@@ -36,21 +36,32 @@ cleanup() {
 trap cleanup EXIT
 
 display=":91"
+mkdir -p /tmp/.X11-unix
+chmod 1777 /tmp/.X11-unix
 Xvfb "$display" -screen 0 1280x800x24 -ac >"$work/xvfb.log" 2>&1 &
 xvfb_pid=$!
 sleep 1
+if ! kill -0 "$xvfb_pid" 2>/dev/null; then
+  cat "$work/xvfb.log" >&2 || true
+  fail "Xvfb failed to start: $(tail -n1 "$work/xvfb.log" 2>/dev/null || true)"
+fi
 
 check_log() {
   local label="$1" log="$2" data="$3"
   if [[ ! -f "$data/koncet/koncet.db" ]]; then
     tail -30 "$log" >&2 || true
-    fail "$label did not create koncet.db"
+    fail "$label did not create koncet.db: $(tail -n1 "$log" 2>/dev/null || true)"
   fi
   local fatal
-  fatal="$(grep -m1 -E 'error while loading shared libraries|Failed to load dynamic library|Unhandled Exception|\[ERROR:|No provider of eglGetPlatformDisplayEXT|cannot open display|Couldn.t open lib(EGL|GLES)' "$log" || true)"
+  fatal="$(grep -E 'error while loading shared libraries|Failed to load dynamic library|Unhandled Exception|\[ERROR:|No provider of eglGetPlatformDisplayEXT|cannot open display|Couldn.t open lib(EGL|GLES)' "$log" |
+    grep -v 'Impeller validation: Could not determine GL version' |
+    head -n1 || true)"
   if [[ -n "$fatal" ]]; then
     tail -40 "$log" >&2 || true
     fail "$label: $fatal"
+  fi
+  if grep -q 'Impeller validation: Could not determine GL version\|Failed to create EGL context' "$log"; then
+    echo "portable-check[$name]: $label started without a headless GL context (Xvfb/Mesa limitation)"
   fi
 }
 
@@ -68,7 +79,7 @@ run_app() {
     0|124|137) ;;
     *)
       tail -40 "$log" >&2 || true
-      fail "$label exited with $status"
+      fail "$label exited with $status: $(tail -n1 "$log" 2>/dev/null || true)"
       ;;
   esac
   check_log "$label" "$log" "$data"

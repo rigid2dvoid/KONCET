@@ -75,10 +75,10 @@ jobs:
             install: "apt-get update -qq >/dev/null && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq xvfb tar libegl1 libegl-mesa0 libgles2 libgl1 libgl1-mesa-dri libglx-mesa0 >/dev/null"
           - name: fedora
             image: fedora:latest
-            install: "dnf install -y -q xorg-x11-server-Xvfb tar mesa-libEGL mesa-libGLES mesa-libGL mesa-dri-drivers libglvnd-egl libglvnd-glx >/dev/null"
+            install: "dnf install -y -q xorg-x11-server-Xvfb xorg-x11-xkb-utils xkeyboard-config tar mesa-libEGL mesa-libGLES mesa-libGL mesa-dri-drivers libglvnd-egl libglvnd-glx >/dev/null"
           - name: arch
             image: archlinux:latest
-            install: "pacman -Sy --noconfirm --needed xorg-server-xvfb mesa tar >/dev/null"
+            install: "pacman -Sy --noconfirm --needed xorg-server-xvfb xorg-xkbcomp xkeyboard-config mesa tar >/dev/null"
           - name: debian-minimal
             image: debian:stable-slim
             install: "apt-get update -qq >/dev/null && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq xvfb tar libegl1 libegl-mesa0 libgles2 libgl1 libgl1-mesa-dri libglx-mesa0 >/dev/null"
