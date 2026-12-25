@@ -9,7 +9,7 @@
 A local-first systems simulator for Linux. Deployments, resources, and resilience decisions —
 offline, deterministic, and observable.
 
-[![Version](https://img.shields.io/badge/version-v0.4.0--rc.1-00696E?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-v0.4.0-00696E?style=flat-square)](CHANGELOG.md)
 [![Platform](https://img.shields.io/badge/platform-Linux%20x86__64-00696E?style=flat-square)](docs/engineering/toolchain.md)
 [![Licence](https://img.shields.io/badge/licence-GPL--3.0--or--later-8A5A00?style=flat-square)](LICENSE)
 [![Runtime](https://img.shields.io/badge/runtime-offline-1B7F4B?style=flat-square)](docs/architecture/overview.md)
@@ -100,12 +100,15 @@ The v0.2.0 deployment loop remains available alongside the composition layer:
 
 | Question | What KONCET gives you |
 | --- | --- |
+| **How do my services talk?** | Compose zones, nodes, services, and components, connect request and dependency edges, then run routing, firewall, cache TTL, and database latency on a virtual clock. |
+| **What happens when a zone fails?** | Inject one of five fault types, watch health and traffic change, and read the primary reason and evidence from the run. |
+| **Can I practise an incident?** | Start one of three curated scenarios (Zone Loss, Cache Flush Storm, Locked Down), follow the briefing, and review the stored per-objective verdict. |
 | **Which app can I afford to lose?** | A weighted composition puzzle: every app has an importance weight, and an offline app still counts against weighted uptime. |
 | **Why did uptime drop?** | Evidence-first diagnosis: event, log, metric, and observation clues, then a hypothesis and a repair. |
 | **Is a shared database worth the risk?** | A shared database is cheap but creates correlated failure. A dedicated database isolates one app at a point cost. |
-| **Can I reproduce it?** | A seed, an authored turn, a loadout, and a deterministic resolver. The same inputs produce the same meters. |
+| **Can I reproduce it?** | A seed, an authored scenario or topology, and a deterministic engine. The same inputs produce the same event history and metrics. |
 | **Can I practise safely?** | Everything is simulated; no Docker, network, or host state is touched. |
-| **Where does my data live?** | Deployment data is local SQLite; M1 puzzle state is in memory for now. No accounts, telemetry, or network calls. |
+| **Where does my data live?** | Projects, topologies, scenarios, and completed runs are local SQLite; M1 puzzle state is in memory for now. No accounts, telemetry, or network calls. |
 | **Can I still run a deployment?** | Yes. The v0.2.0 deployment workbench remains: source tree, scenario, build, container, proxy, firewall, logs, metrics. |
 
 ## Composition layer (M1)
@@ -142,7 +145,16 @@ A run follows one deterministic loop:
 4. **Observe** the live board, timeline, logs, metrics, and details panels, then stop and reopen the
    run from history without re-running it.
 
-The composition layer uses the same deterministic core with a different loop:
+The L1 topology loop uses the same deterministic core:
+
+1. **Compose** zones, nodes, services, components, and request or dependency edges on the canvas.
+2. **Save** with optimistic revision checks; validation and canonical hashing run before the run.
+3. **Run** live with pause/resume/stop, inject one of five faults, and switch between canvas and
+   list/table views.
+4. **Diagnose** from events, logs, metrics, request traces, and the stored snapshot; curated
+   scenarios add an objective verdict.
+
+The composition layer (M1) uses the same deterministic core with a different loop:
 
 1. **Brief** the turn: pieces, sockets, events, targets, and the point allowance are known.
 2. **Compose** a loadout on the canvas or in the list view; validate runtime, port, memory, and
@@ -177,7 +189,8 @@ Download the latest assets from the project's GitHub Releases page. The examples
 - An X11 or Wayland session
 - FUSE 2 for direct AppImage execution (otherwise use `--appimage-extract-and-run`)
 - No GTK runtime packages: the AppImage and tar.gz bundle the GTK 3 stack; the Nix package
-  takes GTK from nixpkgs
+  takes GTK from nixpkgs. Host GL/EGL drivers, Wayland libraries, and the C++ runtime are
+  provided by the distribution.
 - No Docker, Kubernetes, cloud account, or network connection is required
 
 ### Option A — Installer (recommended)
@@ -271,10 +284,11 @@ is separate from `packages.koncet`.
 
 ### First launch and local data
 
-The first launch creates the local database and opens **Home**. **Library** holds projects;
-**History** lists runs; the **Shared Fate** card opens the M1 composition turn. Deployment data
-is written to the XDG data directory; the M1 puzzle session is kept in memory for now and is not
-part of SQLite:
+The first launch creates the local database and opens **Home** with **Sandbox**, **Scenarios**,
+and **Campaign** cards. **Library** holds projects and topologies; **History** lists topology and
+deployment runs; curated scenarios start from a briefing and store their verdict with the run.
+The **Shared Fate** card opens the M1 composition turn. Persistent data is written to the XDG
+data directory; the M1 puzzle session is kept in memory for now and is not part of SQLite:
 
 ```text
 ${XDG_DATA_HOME:-$HOME/.local/share}/koncet
@@ -536,8 +550,12 @@ ls -lh dist/
 ```
 
 `package-linux.sh` downloads `appimagetool` on first use unless `APPIMAGETOOL` points to a
-local binary. Release artifacts must be rebuilt from a clean tagged commit on the documented
-Ubuntu 22.04 baseline before publishing.
+local binary. Release artifacts are built from a clean tagged commit on the documented Ubuntu
+22.04 baseline. Pushing a `v*` tag runs `.github/workflows/release.yml`: `nix` builds and
+verifies the native package, `release` runs the gates and builds the portable artifacts,
+`distro-matrix` runs both artifacts in Ubuntu 22.04/24.04, Fedora, Arch, and Debian minimal
+containers in parallel, and `publish` creates the GitHub Release only after the matrix passes.
+`.github/workflows/portable-matrix.yml` runs the same matrix on pull requests.
 
 ## Development
 
@@ -603,7 +621,7 @@ KONCET/
 │   ├── koncet-app/        Use cases, orchestration, puzzle session, fan-out
 │   └── koncet-ffi/        flutter_rust_bridge API surface
 ├── packages/koncet_ui/    Shared Material 3 design system
-├── .github/workflows/     Linux CI and tagged release automation
+├── .github/workflows/     Linux CI, pull-request portable matrix, tagged release automation
 ├── docs/                  Product, architecture, design, engineering, project
 ├── scripts/               Version, codegen, packaging, and SBOM tooling
 ├── run.sh                One-command source launcher

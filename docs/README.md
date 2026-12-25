@@ -1,7 +1,8 @@
 # KONCET Documentation
 
 > **Status:** Baseline v2 — infrastructure simulation · **Applies to:** L1–L3  
-> **Date:** 2026-12-12
+> **Date:** 2026-12-25  
+> **Current release:** `0.4.0` — L1 topology foundation
 
 This directory is the source of truth for KONCET's product intent, architecture,
 interaction design, engineering process, and release plan. KONCET is an offline,
@@ -23,7 +24,9 @@ direction is a topology-first simulator delivered in stages L1 → L2 → L3.
 | Contributing | [Development workflow](engineering/development-workflow.md) → [Roadmap](product/roadmap.md) |
 
 The repository ships a pinned Nix dev shell; run `nix develop` to enter the same toolchain family
-used by CI.
+used by CI. The flake also exposes the native NixOS package `packages.koncet`; portable
+AppImage/tar.gz releases are built and checked on the five-distro container matrix in GitHub
+Actions. See [Release and distribution](engineering/release-and-distribution.md).
 
 ## Structure
 

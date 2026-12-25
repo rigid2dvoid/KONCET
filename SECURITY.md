@@ -5,10 +5,11 @@
 | Version | Supported |
 | --- | --- |
 | `main` | Development only |
-| `0.1.x` | Not yet released |
+| `0.4.x` | Supported |
 
-KONCET has no production release yet. This table will be updated at the first
-public release. Security fixes will target the latest released minor version.
+KONCET `0.4.0` is the current public release (L1 topology foundation). Security
+fixes target the latest released minor version (`0.4.x`); older releases may not
+receive fixes.
 
 ## Reporting a vulnerability
 

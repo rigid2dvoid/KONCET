@@ -1,8 +1,10 @@
 # Contributing to KONCET
 
 KONCET is designed as a long-lived, documentation-first project. Contributions are
-welcome once the implementation phase begins. During the current blueprint phase,
-the most useful contributions are review comments on the documents in `docs/`.
+welcome. The current public release is `0.4.0` (the L1 topology foundation); the
+v2 direction and L2/L3 scope are documented in `docs/`. Useful contributions include
+bug reports, tests, docs corrections, accessibility review, and focused improvements
+that stay inside the simulation boundary.
 
 ## Before you start
 
@@ -17,6 +19,11 @@ the most useful contributions are review comments on the documents in `docs/`.
 The expected workflow is trunk-based development with short-lived branches and
 pull requests. The full toolchain, quality gates, and commit conventions are in
 [docs/engineering/development-workflow.md](docs/engineering/development-workflow.md).
+
+Use `nix develop` (or the documented toolchain prerequisites), make your change,
+and run `just check` before opening a PR. Packaging changes are also exercised by
+the pull-request `Portable distro matrix` workflow; tagged releases only publish
+after the native Nix package and the five-distro portable matrix pass.
 
 ## Documentation changes
 
