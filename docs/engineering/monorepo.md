@@ -1,7 +1,7 @@
 # Monorepo Structure and Versioning
 
 > **Status:** Baseline · **Applies to:** all releases  
-> **Last updated:** 2026-12-03  
+> **Last updated:** 2026-12-25  
 > **Related:** [ADR-0001](../architecture/adr/0001-monorepo-single-version.md) · [Development workflow](development-workflow.md) · [Release](release-and-distribution.md)
 
 ## 1. Repository layout
@@ -23,7 +23,7 @@ KONCET/
 │   ├── koncet-storage/          SQLite migrations and repositories
 │   ├── koncet-app/              use cases, run/puzzle sessions, event fan-out
 │   └── koncet-ffi/              flutter_rust_bridge facade and cdylib
-├── .github/workflows/           Linux CI and tagged release automation
+├── .github/workflows/           Manual/PR CI, portable matrix, tagged release automation
 ├── docs/                        source of truth for product and engineering
 ├── scripts/                     version sync, codegen, packaging, SBOM
 ├── Cargo.toml                   Rust workspace root
@@ -39,10 +39,10 @@ KONCET/
 └── SECURITY.md
 ```
 
-All workspaces above are implemented for `v0.3.0`. `apps/desktop` and `packages/koncet_ui` are
-independent Dart packages linked by a path dependency; each keeps its own `pubspec.lock`. The
-Flutter release build compiles the `koncet-ffi` cdylib through CMake and bundles it under
-`lib/`.
+All workspaces above are implemented as of `0.4.0` (the L1 topology foundation).
+`apps/desktop` and `packages/koncet_ui` are independent Dart packages linked by a path
+dependency; each keeps its own `pubspec.lock`. The Flutter release build compiles the
+`koncet-ffi` cdylib through CMake and bundles it under `lib/`.
 
 ## 2. Dependency rules
 
@@ -106,7 +106,7 @@ Rules:
   - displayed build metadata if generated.
 - `scripts/check-version.sh` asserts every manifest equals `VERSION` and that a release tag
   matches exactly.
-- Publication is a **tag**, not a manifest change: `v0.3.0`, `v0.2.0`, `v0.3.0-rc.1`.
+- Publication is a **tag**, not a manifest change: `v0.4.0`, `v0.3.0`, `v0.4.0-rc.1`.
 - Internal crates and the UI package are never published independently.
 - Run metadata records app version, engine version (currently equal to product version),
   source commit, and schema versions.
@@ -133,7 +133,9 @@ Version semantics follow SemVer for the product:
 
 ## 6. Documentation in the monorepo
 
-- `docs/` is versioned with the code and reviewed like code.
+- `docs/` is versioned with the code. Contract/reference changes keep the matching documents in
+  sync; routine solo UI experiments may defer docs, screenshots, and golden updates until a
+  release or requested quality run.
 - ADRs are immutable once accepted; new decisions supersede old ones.
 - Product copy and screenshots must match the tagged release.
 - Reference schemas (`reference/`) are normative and require tests when changed.
@@ -145,5 +147,6 @@ Version semantics follow SemVer for the product:
   important than artificial per-crate isolation.
 - Schema changes require a migration, data-model update, backup path, and migration test.
 - Engine behaviour changes require golden updates and version notes.
-- UI system changes require design-system documentation and golden updates.
+- UI system changes require design-system documentation and golden updates before release or
+  when requested.
 - New directories require a documented purpose; do not add speculative structure.

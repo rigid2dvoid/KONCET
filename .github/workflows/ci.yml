@@ -1,11 +1,8 @@
 name: CI
 
+# Manual or pull-request only during solo development. Direct commits to main
+# do not trigger automatic CI; run the full release workflow on tags instead.
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - "**.md"
-      - "docs/**"
   pull_request:
     paths-ignore:
       - "**.md"

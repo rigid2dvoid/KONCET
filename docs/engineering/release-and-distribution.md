@@ -1,8 +1,8 @@
 # Release and Distribution
 
 > **Status:** Baseline v2 — infrastructure simulation + distribution hardening
-> **Applies to:** `v0.3.0` and later
-> **Last updated:** 2026-12-24
+> **Applies to:** `0.4.0` and later
+> **Last updated:** 2026-12-25
 > **Related:** [ADR-0007](../architecture/adr/0007-gpl-3.0-or-later.md) · [ADR-0008](../architecture/adr/0008-github-only-distribution.md) · [Monorepo](monorepo.md)
 
 ## 1. Release model
@@ -11,8 +11,11 @@
 - Releases are GitHub Releases only. No app stores, package repositories, or independent
   package publication.
 - Pre-1.0 releases are development releases; data compatibility is still protected by migrations.
-- A release is generated from an annotated/signed tag on `main` after all gates pass.
+- A release is generated from an annotated/signed tag on `main` after all release gates pass.
 - No automatic updater exists. Users download and replace the application manually.
+- Daily solo iteration does not require PRs, automatic CI, docs sync, bundling, or release
+  gates. Those gates apply when a stable release is tagged or whenever requested; see
+  [Development workflow](development-workflow.md) §0.
 
 ## 2. Versioning
 
@@ -102,7 +105,8 @@ accessibility remain usable; notices and SBOM list bundled libraries.
 
 ## 4. Release gates
 
-All must pass:
+Run before a stable release tag or when explicitly requested; they are not mandatory for
+everyday local commits. All must pass:
 
 1. `VERSION` equals tag and all manifests.
 2. Working tree clean; build from the tagged commit only.
@@ -137,11 +141,12 @@ just package && just verify-artifacts   # bundle, checksums, RUNPATH, ldd, smoke
 KONCET_RUNTIME_OFFLINE=1 just offline-check  # packaged runtime network-syscall window
 ```
 
-`.github/workflows/release.yml` runs the `nix` job (build and verify `packages.koncet`), then
-`release` builds the portable artifacts and uploads them, then `distro-matrix` runs the five
-container checks in parallel, and only then does `publish` create the GitHub Release.
-`.github/workflows/portable-matrix.yml` builds and runs the same matrix on pull requests so
-packaging changes are validated before tagging.
+`.github/workflows/release.yml` runs on release tags: the `nix` job builds and verifies
+`packages.koncet`, then `release` builds the portable artifacts and uploads them, then
+`distro-matrix` runs the five container checks in parallel, and only then does `publish` create
+the GitHub Release. `.github/workflows/portable-matrix.yml` runs on pull requests or manually to
+validate packaging changes before tagging. `.github/workflows/ci.yml` runs only on pull requests
+or manual dispatch; direct solo commits to `main` do not trigger automatic CI.
 
 `cargo-deny` covers licences, bans, and sources in every CI run and release build. Advisory
 checks are run manually when the advisory database is reachable.
@@ -176,27 +181,22 @@ Packaging rules:
 
 - Publish `SHA256SUMS` and include verification commands in the release notes.
 - Prefer GitHub artifact attestations/build provenance for CI-produced assets.
-- A detached GPG signature may be added when a stable maintainer key exists; it is not required
-  for `v0.3.0`. Checksums and GitHub HTTPS are the baseline, with artifact attestations preferred
-  once the release workflow is public.
+- A detached GPG signature may be added when a stable maintainer key exists; it is optional.
+  Checksums and GitHub HTTPS are the baseline, with artifact attestations preferred once the
+  release workflow is public.
 - Users are instructed to download only from the official GitHub Releases page.
 - Third-party notices and the GPL source link are mandatory on every release.
 
 ## 7. Changelog and release notes
 
-- `CHANGELOG.md` follows Keep a Changelog and is updated in the release PR.
+- `CHANGELOG.md` follows Keep a Changelog and is updated when preparing a release or requested
+  release notes.
 - Release notes start with a short user-facing summary, then sections:
   **Added**, **Changed**, **Fixed**, **Security**, **Known issues**, **Upgrade notes**,
   **Verification**.
 - Call out simulation-fidelity changes and deterministic golden updates.
 - Link to the diff and the exact source tag.
 - Do not promise dates or unsupported platforms.
-
-For `v0.3.0`, lead with the M1 composition layer: the turn loop, the four conflicts, per-turn
-points, the three targets, and evidence-based diagnosis. State explicitly that the deployment
-workbench remains, that M1 is a single curated turn, and that puzzle state is in-memory (it is
-discarded when the app closes). Do not describe `v0.3.0` as a complete game or a stable 1.0
-contract.
 
 ## 8. Upgrade, migration, and rollback
 

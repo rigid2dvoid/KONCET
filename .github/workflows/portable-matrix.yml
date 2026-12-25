@@ -1,5 +1,6 @@
 name: Portable distro matrix
 
+# Pull-request or manual only; daily local commits do not build packaging.
 on:
   pull_request:
     paths-ignore:

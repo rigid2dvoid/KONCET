@@ -16,21 +16,28 @@ that stay inside the simulation boundary.
 
 ## Development workflow
 
-The expected workflow is trunk-based development with short-lived branches and
-pull requests. The full toolchain, quality gates, and commit conventions are in
-[docs/engineering/development-workflow.md](docs/engineering/development-workflow.md).
+KONCET is currently maintained in a lightweight solo-development mode. Day-to-day
+app work is edited locally and may be committed directly to `main` or a local
+branch without a PR, automatic CI, or packaging/distribution builds until the
+result feels right. Full release gates, tests, the portable distro matrix, SBOM,
+checksums, and bundling run when requested or before a stable release tag. See
+[docs/engineering/development-workflow.md](docs/engineering/development-workflow.md)
+§0 for the tiered policy.
 
-Use `nix develop` (or the documented toolchain prerequisites), make your change,
-and run `just check` before opening a PR. Packaging changes are also exercised by
-the pull-request `Portable distro matrix` workflow; tagged releases only publish
-after the native Nix package and the five-distro portable matrix pass.
+External contributions are welcome via pull requests: keep them focused, run
+lightweight checks as relevant, and include tests or contract notes where they
+apply. Use `nix develop` (or the documented toolchain prerequisites); run
+`just check` when you want a full local quality pass. Tagged releases publish
+only after the native Nix package and the five-distro portable matrix pass.
 
 ## Documentation changes
 
 - Keep documents in English so the project remains accessible to contributors.
 - Use relative links, Mermaid for diagrams, and the metadata block at the top of
   each document.
-- Update the relevant document when behaviour, UI, commands, or data formats change.
+- Refresh the relevant documents, README, release notes, and screenshots when
+  preparing a release, or when schemas, FFI, or core engine contracts change.
+  Routine solo UI experiments may defer doc updates.
 - Do not document features that are not in scope without linking to the roadmap.
 
 ## Licensing

@@ -1,10 +1,29 @@
 # Testing Strategy
 
 > **Status:** Baseline v2 — infrastructure simulation · **Applies to:** L1–L3
-> **Last updated:** 2026-12-12
+> **Last updated:** 2026-12-25
 > **Related:** [Development workflow](development-workflow.md) · [Simulation engine](../architecture/simulation-engine.md) · [Topology schema](../reference/topology-schema.md) · [Scenario schema v2](../reference/scenario-schema.md)
 
 > **v2 note:** the `v0.1.0`–`v0.3.0` tests below remain valid for the workbench and the M1 tutorial. L1 now includes topology/scenario validation, canonical hashing, topology-engine determinism and fault tests, storage/FFI round trips, live topology-session tests, topology run/evidence persistence tests, and the bridge flow for starting, controlling, and reading a topology run. Canvas interaction and 50-service performance tests remain with the L3/gate work.
+
+## 0. Execution tiers
+
+- **Daily/experimental tier (default):** the solo maintainer edits locally and commits directly
+  to `main` or a local branch without PR, automatic CI, docs/golden sync, bundling, or
+  distribution builds. Run fast checks relevant to the files touched as needed; full golden
+  100×, coverage thresholds, the five-distro matrix, SBOM, and performance runs are not required
+  for everyday iteration.
+- **Release/requested tier:** before a stable release tag or whenever requested, run the full
+  suite below plus the release gates in [Release and distribution](release-and-distribution.md).
+  This includes golden 100×, performance budgets, coverage targets, offline/security checks,
+  the five-distro portable matrix, `nix-check`, artifacts, SBOM, checksums, and the manual QA
+  matrix.
+- **Always-on invariants:** deterministic engine rules without network/process APIs in
+  shipping crates, local data protections, no secrets/user data in commits, and tests for any
+  schema/FFI/engine contract you change before release.
+- **CI triggers:** `ci.yml` runs only on `workflow_dispatch` or external pull requests;
+  `portable-matrix.yml` runs on pull requests or manually; `release.yml` runs on release tags.
+  Direct solo commits do not trigger automatic CI.
 
 ## 1. Principles
 
@@ -12,10 +31,10 @@
   UI behaviour.
 - The engine must be testable without the UI, display server, wall-clock waiting, or network.
 - Prefer deterministic fixtures and golden runs over brittle timing-based tests.
-- Every bug fix earns a regression test.
+- Bug fixes should add a regression test; shipped regressions must have one before release.
 - Coverage is a diagnostic, not a vanity target. Critical state machines and persistence paths
-  are held to a higher bar.
-- Tests must be runnable locally with the same commands used in CI.
+  are held to a higher bar at release/requested runs.
+- Tests must be runnable locally with the same commands used in CI/release runs.
 
 ## 2. Test pyramid
 
@@ -133,8 +152,8 @@ shortcuts that alter determinism.
 | Run history with 1,000 runs | first page < 200 ms p95 |
 | Backup of 500 MB database | bounded and progress-visible |
 
-Benchmarks run on documented reference hardware; results are stored in PR notes for regressions.
-Micro-benchmarks do not gate merges unless they map to a user-visible budget.
+Benchmarks run on documented reference hardware; results are recorded for release or requested
+quality runs. Micro-benchmarks do not gate daily commits; performance budgets are release gates.
 
 ## 8. Security and offline verification
 
@@ -152,7 +171,12 @@ Micro-benchmarks do not gate merges unless they map to a user-visible budget.
 - Fuzz scenario deserialisation and FFI DTO boundaries (bounded time in CI).
 - Release asset checksums verify against the built files.
 
-## 9. CI stages (implemented after scaffolding)
+## 9. CI triggers and stages
+
+CI runs only when explicitly requested or on external pull requests; release tags run the full
+release workflow. Direct solo commits to `main` do not trigger CI automatically.
+
+When CI or a requested quality run is used:
 
 1. Docs: Markdown links, Mermaid syntax where feasible, version references.
 2. Format/lint: `cargo fmt --check`, `cargo clippy -D warnings`, `dart format --output=none`,
@@ -164,9 +188,13 @@ Micro-benchmarks do not gate merges unless they map to a user-visible budget.
 7. Supply chain: `cargo-deny`, Dart licence audit.
 8. Release job on tag: full gate + packaging + checksums + SBOM + notices.
 
-Until CI exists, the same `just` recipes are the local gate; no release is made without them.
+The same `just` recipes are the local release/requested gate; no stable release is made without
+them.
 
 ## 10. Coverage and quality targets
+
+Coverage and quality targets are checked at release/requested quality runs; they are not
+blocking gates for daily iteration.
 
 - `koncet-domain` and `koncet-sim`: **≥ 90% branch coverage**, including all state transitions
   and preset paths.
@@ -174,7 +202,7 @@ Until CI exists, the same `just` recipes are the local gate; no release is made 
   fully covered.
 - UI: critical screens and components have golden/state coverage; percentage is not the gate.
 - Zero unwaived lints; zero high/critical security advisories; zero denied licences.
-- Known skipped tests require an issue, reason, and owner in the PR.
+- Known skipped tests require a reason and owner recorded with the release/quality run.
 
 ## 11. Manual QA matrix before release
 
