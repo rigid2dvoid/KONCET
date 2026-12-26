@@ -49,7 +49,11 @@ class AppShell extends ConsumerWidget {
           ),
           const SizedBox(width: 22),
           _NavLink(label: 'Library', path: '/projects', location: location),
-          _NavLink(label: 'History', path: '/runs', location: location),
+          _NavLink(
+            label: 'History',
+            path: '/topology-runs',
+            location: location,
+          ),
         ],
       ),
       actions: [
@@ -63,7 +67,7 @@ class AppShell extends ConsumerWidget {
             builder: (context) => AlertDialog(
               title: const Text('KONCET'),
               content: const Text(
-                'An offline infrastructure simulator. Everything is simulated: no real containers, network, cloud, or telemetry. Open Library to start, or History to review runs.',
+                'An offline infrastructure simulator. Everything is simulated—no real containers, network, cloud, or telemetry. Open Sandbox for Starter L1, or History for topology runs.',
               ),
               actions: [
                 TextButton(

@@ -12,7 +12,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use koncet_domain::event_types;
 use koncet_domain::topology::{
-    Component, EdgeKind, NetworkAction, NetworkProtocol, Topology, Zone, ZoneKind,
+    Component, EdgeKind, ListenerProtocol, NetworkAction, NetworkProtocol, Topology, Zone, ZoneKind,
 };
 use koncet_domain::{
     DomainError, DomainEvent, EventSource, LogRecord, LogSource, ProjectId, RunId, Severity,
@@ -38,6 +38,8 @@ pub enum RequestOutcome {
     CacheHit,
     Blocked,
     NoHealthyInstance,
+    RateLimited,
+    TlsFailure,
     Timeout,
 }
 
@@ -95,6 +97,7 @@ pub enum TopologyFaultKind {
     DatabaseLatency,
     CacheFlush,
     NetworkDeny,
+    CertificateExpiry,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -247,6 +250,9 @@ struct ServiceRuntime {
     db_component: Option<String>,
     cache: BTreeMap<String, i64>,
     stats: ServiceStats,
+    rate_limit_rps: Option<u32>,
+    rate_window_s: i64,
+    rate_window_count: u32,
 }
 
 #[derive(Debug, Clone)]
@@ -273,6 +279,8 @@ struct LoadBalancerRuntime {
     upstream_service: String,
     upstream_port: u16,
     timeout_ms: u32,
+    retries: u32,
+    tls_certificate_id: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -392,6 +400,9 @@ impl TopologyEngine {
                     db_component,
                     cache: BTreeMap::new(),
                     stats: ServiceStats::default(),
+                    rate_limit_rps: service.rate_limit_rps,
+                    rate_window_s: -1,
+                    rate_window_count: 0,
                 },
             );
         }
@@ -633,6 +644,42 @@ impl TopologyEngine {
             latency_ms: 1,
         });
 
+        if let Some(certificate_id) = &lb.tls_certificate_id {
+            let certificate = self
+                .topology
+                .certificates
+                .iter()
+                .find(|certificate| certificate.id == *certificate_id);
+            let invalid = certificate.is_none_or(|certificate| {
+                !certificate.trusted
+                    || at / 1_000 >= certificate.expires_at_s
+                    || at / 1_000 < certificate.issued_at_s
+            }) || self
+                .active_fault(TopologyFaultKind::CertificateExpiry, certificate_id)
+                .is_some();
+            if invalid {
+                hops.push(RequestHop {
+                    component_id: lb.component_id.clone(),
+                    kind: RequestHopKind::LoadBalancer,
+                    outcome: "tls_failure".to_string(),
+                    latency_ms: 0,
+                });
+                self.finish_request(RequestTrace {
+                    id,
+                    at_ms: at,
+                    host: lb.host,
+                    path: lb.path,
+                    status: 495,
+                    latency_ms: 1,
+                    outcome: RequestOutcome::TlsFailure,
+                    service_id: Some(service_id),
+                    instance_id: None,
+                    hops,
+                });
+                return;
+            }
+        }
+
         let source_zone = self.lb.zone_id.clone();
         let target_zone = self
             .services
@@ -698,6 +745,47 @@ impl TopologyEngine {
                 hops,
             });
             return;
+        }
+
+        if let Some(limit) = self
+            .services
+            .get(&service_id)
+            .and_then(|service| service.rate_limit_rps)
+        {
+            let second = at / 1_000;
+            let limited = self.services.get_mut(&service_id).is_some_and(|service| {
+                if service.rate_window_s != second {
+                    service.rate_window_s = second;
+                    service.rate_window_count = 0;
+                }
+                if service.rate_window_count >= limit {
+                    true
+                } else {
+                    service.rate_window_count += 1;
+                    false
+                }
+            });
+            if limited {
+                hops.push(RequestHop {
+                    component_id: service_id.clone(),
+                    kind: RequestHopKind::Service,
+                    outcome: "rate_limited".to_string(),
+                    latency_ms: 0,
+                });
+                self.finish_request(RequestTrace {
+                    id,
+                    at_ms: at,
+                    host: lb.host,
+                    path: lb.path,
+                    status: 429,
+                    latency_ms: 1,
+                    outcome: RequestOutcome::RateLimited,
+                    service_id: Some(service_id),
+                    instance_id: None,
+                    hops,
+                });
+                return;
+            }
         }
 
         let Some(instance) = self.choose_instance(&service_id) else {
@@ -801,12 +889,17 @@ impl TopologyEngine {
             }
         }
 
-        let (status, outcome) = if latency > lb.timeout_ms {
-            (504, RequestOutcome::Timeout)
+        let (status, outcome, reported_latency) = if latency > lb.timeout_ms {
+            let attempts = lb.retries.saturating_add(1);
+            (
+                504,
+                RequestOutcome::Timeout,
+                lb.timeout_ms.saturating_mul(attempts).max(latency),
+            )
         } else if cache_hit {
-            (200, RequestOutcome::CacheHit)
+            (200, RequestOutcome::CacheHit, latency)
         } else {
-            (200, RequestOutcome::Served)
+            (200, RequestOutcome::Served, latency)
         };
 
         self.finish_request(RequestTrace {
@@ -815,7 +908,7 @@ impl TopologyEngine {
             host: lb.host,
             path: lb.path,
             status,
-            latency_ms: latency,
+            latency_ms: reported_latency,
             outcome,
             service_id: Some(service_id),
             instance_id: Some(instance.instance_id),
@@ -1282,6 +1375,14 @@ fn find_load_balancer(topology: &Topology) -> Result<LoadBalancerRuntime, Domain
                         format!("route upstream `{}` does not exist", route.upstream_ref),
                     ));
                 }
+                let tls_certificate_id = config
+                    .listeners
+                    .iter()
+                    .find(|listener| {
+                        matches!(listener.protocol, ListenerProtocol::Https)
+                            && listener.certificate_id.is_some()
+                    })
+                    .and_then(|listener| listener.certificate_id.clone());
                 return Ok(LoadBalancerRuntime {
                     component_id: id.clone(),
                     zone_id: placement.zone_id.clone(),
@@ -1290,6 +1391,8 @@ fn find_load_balancer(topology: &Topology) -> Result<LoadBalancerRuntime, Domain
                     upstream_service: route.upstream_ref.clone(),
                     upstream_port: route.upstream_port,
                     timeout_ms: route.timeout_ms,
+                    retries: route.retries,
+                    tls_certificate_id,
                 });
             }
         }
@@ -1397,6 +1500,19 @@ fn validate_faults(
                         "missing_reference",
                         format!("{path}/target"),
                         format!("cache component `{}` does not exist", fault.target),
+                    ));
+                }
+            }
+            TopologyFaultKind::CertificateExpiry => {
+                if !topology
+                    .certificates
+                    .iter()
+                    .any(|certificate| certificate.id == fault.target)
+                {
+                    return Err(DomainError::validation(
+                        "missing_reference",
+                        format!("{path}/target"),
+                        format!("certificate `{}` does not exist", fault.target),
                     ));
                 }
             }

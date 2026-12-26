@@ -138,6 +138,9 @@ pub struct Service {
     pub ports: Vec<ServicePort>,
     pub health: ServiceHealthCheck,
     pub restart_policy: RestartPolicy,
+    /// Optional request-per-second limit. Exceeding it returns HTTP 429.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rate_limit_rps: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source: Option<ServiceSource>,
 }

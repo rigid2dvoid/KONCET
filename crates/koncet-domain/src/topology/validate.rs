@@ -625,6 +625,13 @@ fn validate_service(
     validate_resources(&service.resources, &format!("{base}/resources"), report);
     validate_service_ports(&service.ports, &format!("{base}/ports"), report);
     validate_service_health(&service.health, &format!("{base}/health"), report);
+    if matches!(service.rate_limit_rps, Some(0)) {
+        report.error(
+            "out_of_range",
+            format!("{base}/rate_limit_rps"),
+            "rate_limit_rps must be greater than zero",
+        );
+    }
 
     if let Some(source) = &service.source {
         let source_base = format!("{base}/source");

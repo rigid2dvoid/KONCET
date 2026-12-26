@@ -18,8 +18,15 @@ class TopologyHistoryScreen extends ConsumerWidget {
       children: [
         KoncetPageHeader(
           title: 'Topology runs',
-          description: 'Finalised topology runs with their evidence. Runs are written when they complete or stop.',
+          description:
+              'Completed and stopped topology runs with their evidence.',
           actions: [
+            KoncetButton(
+              label: 'Deployment runs',
+              icon: Icons.history,
+              variant: KoncetButtonVariant.tertiary,
+              onPressed: () => context.go('/runs'),
+            ),
             KoncetButton(
               label: 'Refresh',
               icon: Icons.refresh,

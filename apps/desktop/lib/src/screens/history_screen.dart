@@ -35,8 +35,9 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         KoncetPageHeader(
-          title: 'Run history',
-          description: 'Every run stores an immutable source snapshot, scenario revision, recorded commands, and observed output.',
+          title: 'Deployment runs',
+          description:
+              'Legacy single-service runs with snapshots and evidence.',
           actions: [
             KoncetButton(
               label: 'Topology runs',
@@ -65,7 +66,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
               const Expanded(child: Center(child: CircularProgressIndicator())),
           error: (error, stack) => Expanded(
             child: KoncetErrorState(
-              title: 'Run history could not be loaded',
+              title: 'Deployment runs could not be loaded',
               message: error.toString(),
               onRetry: () => ref.invalidate(runHistoryProvider),
             ),

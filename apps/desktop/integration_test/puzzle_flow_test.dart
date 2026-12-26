@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -22,9 +23,14 @@ void main() {
 
     await RustLib.init();
     runApp(const ProviderScope(child: WindowLifecycle(child: KoncetApp())));
-    await _waitFor(tester, find.text('Start a simulation'));
+    await _waitFor(
+      tester,
+      find.text('Lab'),
+      timeout: const Duration(seconds: 20),
+    );
 
-    await tester.tap(find.text('Open tutorial').first);
+    final router = GoRouter.of(tester.element(find.byType(Scaffold).first));
+    router.go('/puzzle');
     await _waitFor(tester, find.text('Turn 1 · Shared Fate'));
     await _settle(tester, const Duration(milliseconds: 500));
     await _capture(tester, '10-puzzle-compose');
@@ -52,19 +58,19 @@ void main() {
     await _bind(tester, 'worker', 'memory', '1024 MB');
     await _bind(tester, 'worker', 'database', 'Shared DB · 3');
 
-    await _waitFor(tester, find.text('Poin 80 / 80'));
+    await _waitFor(tester, find.text('Points 80 / 80'));
     await _tapText(tester, 'Commit turn');
-    await _waitFor(tester, find.text('Hasil turn'));
-    await _waitFor(tester, find.text('0/3 target terpenuhi.'));
+    await _waitFor(tester, find.text('Turn result'));
+    await _waitFor(tester, find.text('0/3 targets met.'));
     await _capture(tester, '11-puzzle-result');
 
     await _tapText(tester, 'Shared database saturation');
-    await _waitFor(tester, find.text('Diagnosis benar'));
+    await _waitFor(tester, find.text('Correct diagnosis'));
     await _capture(tester, '12-puzzle-diagnosis');
 
     await _tapVisibleKey(tester, 'repair-fix-dedicated');
     await _waitFor(tester, find.text('Commit turn'));
-    await _waitFor(tester, find.text('Poin 105 / 80'));
+    await _waitFor(tester, find.text('Points 105 / 80'));
     await _capture(tester, '13-puzzle-repair');
 
     // Recompose B: drop the worker and the memory upgrade, keep auth isolated.
@@ -73,10 +79,10 @@ void main() {
     await _setOffline(tester, 'worker', 'database');
     await _tapKey(tester, 'uninstall-mem-main');
 
-    await _waitFor(tester, find.text('Poin 65 / 80'));
+    await _waitFor(tester, find.text('Points 65 / 80'));
     await _tapText(tester, 'Commit turn');
-    await _waitFor(tester, find.text('Hasil turn'));
-    await _waitFor(tester, find.text('2/3 target terpenuhi.'));
+    await _waitFor(tester, find.text('Turn result'));
+    await _waitFor(tester, find.text('2/3 targets met.'));
     await _capture(tester, '14-puzzle-retry');
   });
 }

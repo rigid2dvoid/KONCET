@@ -1,0 +1,174 @@
+{
+  "schema_version": 2,
+  "id": "scn_shared_db",
+  "name": "Shared Database Bottleneck",
+  "description": "Two services share one primary database; a latency spike hits both.",
+  "briefing": "The API and the reporting service both depend on the same primary database. When its query latency spikes, every request through the API gets slower—not just the reporting path. Read the shared dependency, watch latency rise, then try isolating the hot path from the shared database.",
+  "difficulty": "learner",
+  "tags": ["shared-fate", "database", "latency", "dependency"],
+  "topology": {
+    "schema_version": 1,
+    "id": "top_shared_db",
+    "name": "Shared database bottleneck",
+    "description": "An API and a reporting service both depend on one primary database.",
+    "zones": [
+      {
+        "id": "zone_public",
+        "name": "Public",
+        "kind": "public",
+        "parent_id": null,
+        "network": {
+          "default_ingress": "deny",
+          "rules": [
+            { "action": "allow", "protocol": "tcp", "port": 80, "source": "internet" },
+            { "action": "allow", "protocol": "tcp", "port": 8080, "source": "zone_public" },
+            { "action": "allow", "protocol": "tcp", "port": 8080, "source": "zone_private" }
+          ]
+        }
+      },
+      {
+        "id": "zone_private",
+        "name": "Private",
+        "kind": "private",
+        "parent_id": null,
+        "network": {
+          "default_ingress": "deny",
+          "rules": [
+            { "action": "allow", "protocol": "tcp", "port": 8080, "source": "zone_public" },
+            { "action": "allow", "protocol": "tcp", "port": 8080, "source": "zone_private" },
+            { "action": "allow", "protocol": "tcp", "port": 5432, "source": "any" }
+          ]
+        }
+      }
+    ],
+    "nodes": [
+      {
+        "id": "node_edge",
+        "name": "edge-1",
+        "zone_id": "zone_public",
+        "failure_domain": "fd_a",
+        "capacity": { "cpu": 8.0, "memory_mb": 16384 }
+      },
+      {
+        "id": "node_app",
+        "name": "app-1",
+        "zone_id": "zone_private",
+        "failure_domain": "fd_b",
+        "capacity": { "cpu": 8.0, "memory_mb": 16384 }
+      }
+    ],
+    "services": [
+      {
+        "id": "svc_api",
+        "name": "api",
+        "runtime": "node-22",
+        "replicas": 1,
+        "placement": {
+          "zone_ids": ["zone_private"],
+          "node_selector": { "failure_domain": "any" }
+        },
+        "resources": { "cpu": 0.5, "memory_mb": 512 },
+        "ports": [{ "name": "http", "port": 8080, "protocol": "http" }],
+        "health": { "path": "/health", "interval_ms": 5000, "timeout_ms": 1000 },
+        "restart_policy": "on-failure"
+      },
+      {
+        "id": "svc_reports",
+        "name": "reports",
+        "runtime": "node-22",
+        "replicas": 1,
+        "placement": {
+          "zone_ids": ["zone_private"],
+          "node_selector": { "failure_domain": "any" }
+        },
+        "resources": { "cpu": 0.5, "memory_mb": 512 },
+        "ports": [{ "name": "http", "port": 8081, "protocol": "http" }],
+        "health": { "path": "/health", "interval_ms": 5000, "timeout_ms": 1000 },
+        "restart_policy": "on-failure"
+      }
+    ],
+    "components": [
+      {
+        "type": "load_balancer",
+        "id": "cmp_lb",
+        "name": "lb",
+        "placement": { "zone_id": "zone_public" },
+        "config": {
+          "listeners": [{ "port": 80, "protocol": "http" }],
+          "routes": [
+            {
+              "host": "api.shared.koncet.local",
+              "path": "/",
+              "upstream_ref": "svc_api",
+              "upstream_port": 8080,
+              "timeout_ms": 2000,
+              "retries": 1
+            }
+          ],
+          "health_check": {
+            "path": "/health",
+            "interval_ms": 5000,
+            "timeout_ms": 1000
+          }
+        }
+      },
+      {
+        "type": "database",
+        "id": "cmp_db",
+        "name": "primary",
+        "placement": { "zone_id": "zone_private" },
+        "config": {
+          "engine": "postgres-like",
+          "storage_gb": 20,
+          "pool": { "max_connections": 10, "acquire_timeout_ms": 500 },
+          "read_write_split": false
+        }
+      }
+    ],
+    "edges": [
+      { "id": "e_lb_api", "kind": "request", "from": "cmp_lb", "to": "svc_api", "port": 8080 },
+      { "id": "e_api_db", "kind": "dependency", "from": "svc_api", "to": "cmp_db" },
+      { "id": "e_reports_db", "kind": "dependency", "from": "svc_reports", "to": "cmp_db" }
+    ]
+  },
+  "seed_policy": { "mode": "fixed", "seed": 23 },
+  "objectives": [
+    {
+      "id": "obj_health",
+      "kind": "health",
+      "operator": "==",
+      "target": "healthy",
+      "required": true,
+      "description": "The topology stays healthy."
+    },
+    {
+      "id": "obj_latency",
+      "kind": "latency_p95",
+      "operator": "<=",
+      "target": 250,
+      "required": true,
+      "description": "The 95th percentile stays under 250 ms."
+    }
+  ],
+  "constraints": {
+    "fixed_topology": false,
+    "required_components": ["load_balancer", "database"],
+    "forbidden_components": [],
+    "allowed_interventions": ["restart_service", "scale_service", "inject_fault"]
+  },
+  "faults": [
+    {
+      "id": "f_db_latency",
+      "type": "db_latency",
+      "at_s": 4,
+      "duration_s": 6,
+      "target_ref": "cmp_db",
+      "params": { "latency_ms": 350 }
+    }
+  ],
+  "limits": {
+    "max_simulated_seconds": 15,
+    "stop_on_terminal_failure": false,
+    "sample_interval_ms": 1000
+  }
+}

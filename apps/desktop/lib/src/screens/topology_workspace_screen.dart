@@ -11,6 +11,7 @@ import '../rust/error.dart';
 import '../state/providers.dart';
 import '../topology/editor.dart';
 import '../topology/models.dart';
+import '../widgets/lab_views.dart';
 
 class TopologyWorkspaceScreen extends ConsumerStatefulWidget {
   const TopologyWorkspaceScreen({
@@ -52,8 +53,14 @@ class _TopologyWorkspaceScreenState
   String _connectKind = 'dependency';
   ObjectiveReportDto? _objectives;
   String? _scenarioName;
+  String? _activeScenarioKey;
   bool _scenarioStartRequested = false;
-  Offset? _glow;
+  LabScopeZoom _zoom = LabScopeZoom.system;
+  String? _lockedSeed;
+  String? _lastFaultKey;
+  String? _lastAction;
+  RunBaseline? _baseline;
+  String? _firstErrorRequestId;
 
   @override
   void dispose() {
@@ -178,7 +185,10 @@ class _TopologyWorkspaceScreenState
 
   Future<void> _toggleCompose() async {
     if (!_compose) {
-      setState(() => _compose = true);
+      setState(() {
+        _compose = true;
+        _zoom = LabScopeZoom.system;
+      });
       return;
     }
     final editor = _editor;
@@ -203,6 +213,38 @@ class _TopologyWorkspaceScreenState
       _compose = false;
       _connecting = false;
       _connectFrom = null;
+    });
+  }
+
+  void _setZoom(LabScopeZoom zoom) {
+    if (_zoom == zoom) return;
+    setState(() {
+      _zoom = zoom;
+      if (zoom == LabScopeZoom.internals) {
+        final document = _editor?.document;
+        if (document != null &&
+            (_selectedId == null || document.service(_selectedId!) == null)) {
+          _selectedId = document.services.firstOrNull?.id;
+        }
+      }
+    });
+  }
+
+  void _openInternals(String serviceId) {
+    setState(() {
+      _selectedId = serviceId;
+      _zoom = LabScopeZoom.internals;
+    });
+  }
+
+  void _swapEntities(String first, String second) {
+    final editor = _editor;
+    if (editor == null || first == second) return;
+    final firstPos = editor.itemPosition(first);
+    final secondPos = editor.itemPosition(second);
+    setState(() {
+      editor.moveItem(first, secondPos);
+      editor.moveItem(second, firstPos);
     });
   }
 
@@ -303,11 +345,22 @@ class _TopologyWorkspaceScreenState
       }
       final handle = await ref
           .read(apiProvider)
-          .startTopologyRun(topologyId: widget.topologyId, config: config);
+          .startTopologyRun(
+            topologyId: widget.topologyId,
+            seed: _lockedSeed,
+            config: config,
+          );
       final frame = await ref.read(apiProvider).getActiveTopologyFrame();
       if (!mounted) return;
       setState(() {
         _runId = handle.runId;
+        _lockedSeed = handle.seed;
+        _lastFaultKey = fault;
+        _activeScenarioKey = null;
+        _lastAction = fault == null
+            ? 'Baseline'
+            : 'Fault · ${faultOptions[fault] ?? fault}';
+        _firstErrorRequestId = null;
         _frame = frame;
         _requests = const [];
         _events = const [];
@@ -338,11 +391,20 @@ class _TopologyWorkspaceScreenState
       final info = await ref.read(apiProvider).getCuratedScenario(key);
       final handle = await ref
           .read(apiProvider)
-          .startCuratedScenarioRun(topologyId: widget.topologyId, key: key);
+          .startCuratedScenarioRun(
+            topologyId: widget.topologyId,
+            key: key,
+            seed: _lockedSeed,
+          );
       final frame = await ref.read(apiProvider).getActiveTopologyFrame();
       if (!mounted) return;
       setState(() {
         _runId = handle.runId;
+        _lockedSeed = handle.seed;
+        _lastFaultKey = 'scenario';
+        _activeScenarioKey = key;
+        _lastAction = 'Scenario · ${info.name}';
+        _firstErrorRequestId = null;
         _frame = frame;
         _requests = const [];
         _events = const [];
@@ -388,6 +450,7 @@ class _TopologyWorkspaceScreenState
     final cache = document.components
         .where((component) => component.type == 'cache')
         .firstOrNull;
+    final certificate = document.certificates.firstOrNull;
     final entry = switch (fault) {
       'service' when service != null => TopologyFaultDto(
         atMs: 3_000,
@@ -420,10 +483,16 @@ class _TopologyWorkspaceScreenState
         kind: TopologyFaultKindDto.networkDeny,
         target: service.id,
       ),
+      'tls' when certificate != null => TopologyFaultDto(
+        atMs: 3_000,
+        durationMs: 4_000,
+        kind: TopologyFaultKindDto.certificateExpiry,
+        target: certificate.id,
+      ),
       _ => null,
     };
     return TopologyRunConfigDto(
-      maxSimSeconds: 300,
+      maxSimSeconds: 30,
       requestsPerSecond: 10,
       warmupMs: 200,
       faults: entry == null ? const [] : [entry],
@@ -523,6 +592,92 @@ class _TopologyWorkspaceScreenState
     }
   }
 
+  RunBaseline? get _currentBaseline {
+    final frame = _frame;
+    if (frame == null) return null;
+    return RunBaseline.capture(
+      seed: _lockedSeed ?? '—',
+      label: _lastAction ?? 'Run',
+      snapshot: frame.snapshot,
+      requests: _requests,
+    );
+  }
+
+  void _lockBaseline() {
+    final current = _currentBaseline;
+    if (current == null) return;
+    setState(() => _baseline = current);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            'Baseline locked · ${current.label} · seed ${current.seed}',
+          ),
+        ),
+      );
+  }
+
+  Future<void> _runBaseline() => _startRun();
+
+  Future<void> _rerunSameSeed() async {
+    final scenarioKey = _activeScenarioKey;
+    if (scenarioKey != null) {
+      await _startScenario(scenarioKey);
+    } else {
+      await _startRun(fault: _lastFaultKey);
+    }
+  }
+
+  void _jumpToFirstError() {
+    final failed = _requests.where((request) => request.status != 200).toList()
+      ..sort((a, b) => a.atMs.compareTo(b.atMs));
+    if (failed.isEmpty) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('No failing request in this run.')),
+        );
+      return;
+    }
+    final first = failed.first;
+    final targetId =
+        first.serviceId ?? first.hops.map((hop) => hop.componentId).firstOrNull;
+    setState(() {
+      _firstErrorRequestId = first.id;
+      _drawerOpen = true;
+      _drawerTab = 3;
+      _inspectorOpen = true;
+      if (targetId != null) _selectedId = targetId;
+    });
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            'First error: ${first.status} ${first.host}${first.path} · ${first.outcome}',
+          ),
+        ),
+      );
+  }
+
+  String? get _scenarioDurationLabel {
+    final meta = curatedScenarioMeta[_activeScenarioKey ?? widget.scenarioKey];
+    if (meta != null) return '${meta.durationSeconds}s';
+    if (_frame != null) return '30s';
+    return null;
+  }
+
+  String? get _scenarioFaultsLabel {
+    if (_activeScenarioKey != null || widget.scenarioKey != null) {
+      final meta =
+          curatedScenarioMeta[_activeScenarioKey ?? widget.scenarioKey];
+      return meta?.faultLabel;
+    }
+    if (_lastFaultKey != null) return faultOptions[_lastFaultKey];
+    return _frame != null ? 'None' : null;
+  }
+
   void _showError(Object error) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -555,99 +710,163 @@ class _TopologyWorkspaceScreenState
         }
         return Scaffold(
           appBar: _buildAppBar(context, detail, editor),
-          body: LayoutBuilder(
-            builder: (context, constraints) {
-              final inspectorWidth = constraints.maxWidth >= 1440
-                  ? 380.0
-                  : 340.0;
-              final diagnosis = _diagnose(_frame, _requests);
-              return Column(
-                children: [
-                  Expanded(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(
-                          child: _showList
-                              ? _TopologyList(
-                                  document: document,
-                                  frame: _frame,
-                                  selectedId: _selectedId,
-                                  onSelect: (id) =>
-                                      setState(() => _selectedId = id),
-                                )
-                              : _CanvasView(
-                                  document: document,
-                                  frame: _frame,
-                                  selectedId: _selectedId,
-                                  glow: _glow,
-                                  compose: _compose && !_active,
+          body: Column(
+            children: [
+              LabScopeBar(
+                zoom: _zoom,
+                onChanged: _setZoom,
+                seed:
+                    _lockedSeed ??
+                    curatedScenarioMeta[widget.scenarioKey]?.seed,
+                durationLabel: _scenarioDurationLabel,
+                faultsLabel: _scenarioFaultsLabel,
+                lastAction: _lastAction,
+              ),
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final inspectorWidth = constraints.maxWidth >= 1440
+                        ? 380.0
+                        : 340.0;
+                    final diagnosis = _diagnose(_frame, _requests);
+                    final composing = _compose && !_active;
+                    void selectEntity(String id) {
+                      if (composing && _connecting) {
+                        _connectTo(id);
+                      } else {
+                        setState(() => _selectedId = id);
+                      }
+                    }
+
+                    Widget center;
+                    if (_showList) {
+                      center = _TopologyList(
+                        document: document,
+                        frame: _frame,
+                        selectedId: _selectedId,
+                        onSelect: selectEntity,
+                      );
+                    } else {
+                      center = switch (_zoom) {
+                        LabScopeZoom.system => Stack(
+                          children: [
+                            Positioned.fill(
+                              child: SystemBoard(
+                                document: document,
+                                frame: _frame,
+                                selectedId: _selectedId,
+                                compose: composing,
+                                onSelect: selectEntity,
+                                onSwap: composing ? _swapEntities : null,
+                              ),
+                            ),
+                            if (composing)
+                              Positioned(
+                                left: 12,
+                                bottom: 12,
+                                child: _ComposeBar(
                                   connecting: _connecting,
                                   connectFrom: _connectFrom,
                                   connectKind: _connectKind,
-                                  onSelect: (id) {
-                                    if (_compose && _connecting) {
-                                      _connectTo(id);
-                                    } else {
-                                      setState(() => _selectedId = id);
-                                    }
-                                  },
-                                  onMoveItem: (id, delta) {
-                                    final editor = _editor;
-                                    if (editor == null) return;
-                                    final next =
-                                        editor.itemPosition(id) + delta;
-                                    setState(() => editor.moveItem(id, next));
-                                  },
-                                  onConnectKind: (kind) =>
-                                      setState(() => _connectKind = kind),
+                                  onAdd: _addEntity,
                                   onToggleConnect: () => setState(() {
                                     _connecting = !_connecting;
                                     _connectFrom = null;
                                   }),
-                                  onAdd: _addEntity,
-                                  onGlow: (position) =>
-                                      setState(() => _glow = position),
+                                  onConnectKind: (kind) =>
+                                      setState(() => _connectKind = kind),
                                 ),
+                              ),
+                          ],
                         ),
-                        if (_inspectorOpen)
-                          SizedBox(
-                            width: inspectorWidth,
-                            child: _Inspector(
-                              document: document,
-                              selectedId: _selectedId,
-                              frame: _frame,
-                              requests: _requests,
-                              diagnosis: diagnosis,
-                              objectives: _objectives,
-                              compose: _compose && !_active,
-                              editor: _compose && !_active ? editor : null,
-                              onEditorChanged: () => setState(() {}),
-                              onDelete: _deleteSelected,
-                              onClose: () =>
-                                  setState(() => _inspectorOpen = false),
-                            ),
-                          )
-                        else
-                          _InspectorStrip(
-                            onOpen: () => setState(() => _inspectorOpen = true),
+                        LabScopeZoom.dependency => DependencyBoard(
+                          document: document,
+                          frame: _frame,
+                          selectedId: _selectedId,
+                          onSelect: selectEntity,
+                          onOpenInternals: _openInternals,
+                        ),
+                        LabScopeZoom.internals => ServiceInternalsView(
+                          document: document,
+                          frame: _frame,
+                          selectedId: _selectedId,
+                          events: _events,
+                          logs: _logs,
+                          metrics: _metrics,
+                          requests: _requests,
+                          onSelectService: selectEntity,
+                          highlightRequestId: _firstErrorRequestId,
+                        ),
+                      };
+                    }
+
+                    return Column(
+                      children: [
+                        Expanded(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Expanded(child: center),
+                              if (_inspectorOpen)
+                                SizedBox(
+                                  width: inspectorWidth,
+                                  child: _Inspector(
+                                    document: document,
+                                    selectedId: _selectedId,
+                                    frame: _frame,
+                                    requests: _requests,
+                                    diagnosis: diagnosis,
+                                    objectives: _objectives,
+                                    compose: composing,
+                                    editor: composing ? editor : null,
+                                    seed: _lockedSeed,
+                                    lastAction: _lastAction,
+                                    baseline: _baseline,
+                                    currentBaseline: _currentBaseline,
+                                    running: _active,
+                                    busy: _busy,
+                                    hasFirstError: _requests.any(
+                                      (request) => request.status != 200,
+                                    ),
+                                    onRunBaseline: _runBaseline,
+                                    onLockBaseline: _frame == null
+                                        ? null
+                                        : _lockBaseline,
+                                    onRunFault: (fault) =>
+                                        _startRun(fault: fault),
+                                    onRerunSameSeed: _rerunSameSeed,
+                                    onJumpFirstError: _jumpToFirstError,
+                                    onEditorChanged: () => setState(() {}),
+                                    onDelete: _deleteSelected,
+                                    onClose: () =>
+                                        setState(() => _inspectorOpen = false),
+                                  ),
+                                )
+                              else
+                                _InspectorStrip(
+                                  onOpen: () =>
+                                      setState(() => _inspectorOpen = true),
+                                ),
+                            ],
+                          ),
+                        ),
+                        if (_drawerOpen)
+                          _EvidenceDrawer(
+                            tab: _drawerTab,
+                            onTab: (tab) => setState(() => _drawerTab = tab),
+                            onClose: () => setState(() => _drawerOpen = false),
+                            events: _events,
+                            logs: _logs,
+                            metrics: _metrics,
+                            requests: _requests,
+                            highlightRequestId: _firstErrorRequestId,
                           ),
                       ],
-                    ),
-                  ),
-                  if (_drawerOpen)
-                    _EvidenceDrawer(
-                      tab: _drawerTab,
-                      onTab: (tab) => setState(() => _drawerTab = tab),
-                      onClose: () => setState(() => _drawerOpen = false),
-                      events: _events,
-                      logs: _logs,
-                      metrics: _metrics,
-                      requests: _requests,
-                    ),
-                ],
-              );
-            },
+                    );
+                  },
+                ),
+              ),
+            ],
           ),
         );
       },
@@ -807,6 +1026,7 @@ class _TopologyWorkspaceScreenState
               PopupMenuItem(value: 'database', child: Text('Database latency')),
               PopupMenuItem(value: 'cache', child: Text('Cache flush')),
               PopupMenuItem(value: 'network', child: Text('Network deny')),
+              PopupMenuItem(value: 'tls', child: Text('TLS expiry')),
             ],
           ),
           const SizedBox(width: 8),
@@ -819,6 +1039,7 @@ class _TopologyWorkspaceScreenState
   }
 }
 
+// ignore: unused_element
 class _CanvasView extends StatelessWidget {
   const _CanvasView({
     required this.document,
@@ -1070,23 +1291,34 @@ class _ComposeBar extends StatelessWidget {
                     PopupMenuItem(value: 'node', child: Text('Node')),
                     PopupMenuItem(value: 'zone', child: Text('Zone')),
                     PopupMenuDivider(),
-                    PopupMenuItem(value: 'dns', child: Text('DNS')),
                     PopupMenuItem(
                       value: 'load_balancer',
                       child: Text('Load balancer'),
                     ),
                     PopupMenuItem(value: 'cache', child: Text('Cache')),
                     PopupMenuItem(value: 'database', child: Text('Database')),
-                    PopupMenuItem(value: 'queue', child: Text('Queue')),
+                    PopupMenuItem(value: 'firewall', child: Text('Firewall')),
+                    PopupMenuDivider(),
+                    PopupMenuItem(
+                      value: 'dns',
+                      enabled: false,
+                      child: Text('DNS · L2 preview'),
+                    ),
+                    PopupMenuItem(
+                      value: 'queue',
+                      enabled: false,
+                      child: Text('Queue · L2 preview'),
+                    ),
                     PopupMenuItem(
                       value: 'object_storage',
-                      child: Text('Object storage'),
+                      enabled: false,
+                      child: Text('Object storage · L2 preview'),
                     ),
                     PopupMenuItem(
                       value: 'observability',
-                      child: Text('Observability'),
+                      enabled: false,
+                      child: Text('Observability · L2 preview'),
                     ),
-                    PopupMenuItem(value: 'firewall', child: Text('Firewall')),
                   ],
                   child: const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -1422,6 +1654,18 @@ class _Inspector extends StatelessWidget {
     required this.onEditorChanged,
     required this.onDelete,
     required this.onClose,
+    required this.seed,
+    required this.lastAction,
+    required this.baseline,
+    required this.currentBaseline,
+    required this.running,
+    required this.busy,
+    required this.hasFirstError,
+    this.onRunBaseline,
+    this.onLockBaseline,
+    this.onRunFault,
+    this.onRerunSameSeed,
+    this.onJumpFirstError,
   });
 
   final TopologyDocument document;
@@ -1435,6 +1679,18 @@ class _Inspector extends StatelessWidget {
   final VoidCallback onEditorChanged;
   final VoidCallback onDelete;
   final VoidCallback onClose;
+  final String? seed;
+  final String? lastAction;
+  final RunBaseline? baseline;
+  final RunBaseline? currentBaseline;
+  final bool running;
+  final bool busy;
+  final bool hasFirstError;
+  final VoidCallback? onRunBaseline;
+  final VoidCallback? onLockBaseline;
+  final void Function(String fault)? onRunFault;
+  final VoidCallback? onRerunSameSeed;
+  final VoidCallback? onJumpFirstError;
 
   @override
   Widget build(BuildContext context) {
@@ -1487,6 +1743,21 @@ class _Inspector extends StatelessWidget {
                     _ObjectivesCard(report: objectives!),
                     const SizedBox(height: 12),
                   ],
+                  LearningLoopPanel(
+                    seed: seed,
+                    lastAction: lastAction,
+                    baseline: baseline,
+                    current: currentBaseline,
+                    running: running,
+                    busy: busy,
+                    hasFirstError: hasFirstError,
+                    onRunBaseline: onRunBaseline,
+                    onLockBaseline: onLockBaseline,
+                    onRunFault: onRunFault,
+                    onRerunSameSeed: onRerunSameSeed,
+                    onJumpFirstError: onJumpFirstError,
+                  ),
+                  const SizedBox(height: 12),
                   if (service != null)
                     _ServiceDetails(
                       service: service,
@@ -1767,6 +2038,34 @@ class _EntityEditorCard extends StatelessWidget {
               }
             },
           ),
+          _EditorField(
+            label: 'Rate limit (req/s)',
+            value: raw['rate_limit_rps']?.toString() ?? '',
+            numeric: true,
+            onChanged: (value) {
+              final trimmed = value.trim();
+              if (trimmed.isEmpty) {
+                _apply(
+                  context,
+                  () => editor.mutateEntity(
+                    id,
+                    (entity) => entity.remove('rate_limit_rps'),
+                  ),
+                );
+                return;
+              }
+              final parsed = int.tryParse(trimmed);
+              if (parsed != null && parsed > 0) {
+                _apply(
+                  context,
+                  () => editor.mutateEntity(
+                    id,
+                    (entity) => entity['rate_limit_rps'] = parsed,
+                  ),
+                );
+              }
+            },
+          ),
         ];
       case TopologyEntityKind.component:
         final type = raw['type'] as String? ?? '';
@@ -1884,6 +2183,82 @@ class _EntityEditorCard extends StatelessWidget {
                 );
               }
             },
+          ),
+        ];
+      case 'load_balancer':
+        final routes = config['routes'];
+        final route = routes is List && routes.isNotEmpty && routes.first is Map
+            ? routes.first as Map
+            : null;
+        if (route == null) return const [];
+        void editRoute(void Function(Map<String, dynamic> route) edit) {
+          editor.mutateEntity(id, (entity) {
+            final entityConfig = entity['config'];
+            if (entityConfig is! Map) return;
+            final entityRoutes = entityConfig['routes'];
+            if (entityRoutes is List &&
+                entityRoutes.isNotEmpty &&
+                entityRoutes.first is Map) {
+              edit(entityRoutes.first as Map<String, dynamic>);
+            }
+          });
+        }
+
+        return [
+          _EditorField(
+            label: 'Route host',
+            value: route['host']?.toString() ?? '',
+            onChanged: (value) {
+              final trimmed = value.trim();
+              if (trimmed.isEmpty) return;
+              _apply(context, () {
+                editRoute((route) => route['host'] = trimmed);
+              });
+            },
+          ),
+          _EditorField(
+            label: 'Route path',
+            value: route['path']?.toString() ?? '/',
+            onChanged: (value) {
+              final trimmed = value.trim();
+              if (trimmed.isEmpty || !trimmed.startsWith('/')) return;
+              _apply(context, () {
+                editRoute((route) => route['path'] = trimmed);
+              });
+            },
+          ),
+          Row(
+            children: [
+              Expanded(
+                child: _EditorField(
+                  label: 'Timeout (ms)',
+                  value: route['timeout_ms']?.toString() ?? '2000',
+                  numeric: true,
+                  onChanged: (value) {
+                    final parsed = int.tryParse(value.trim());
+                    if (parsed == null || parsed <= 0) return;
+                    _apply(context, () {
+                      editRoute((route) => route['timeout_ms'] = parsed);
+                    });
+                  },
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _EditorField(
+                  label: 'Retries',
+                  value: route['retries']?.toString() ?? '0',
+                  numeric: true,
+                  onChanged: (value) {
+                    final parsed = int.tryParse(value.trim());
+                    if (parsed == null || parsed < 0 || parsed > 10) return;
+                    _apply(context, () {
+                      editRoute((route) => route['retries'] = parsed);
+                    });
+                  },
+                ),
+              ),
+            ],
           ),
         ];
       default:
@@ -2426,6 +2801,20 @@ _Diagnosis? _diagnose(
       KoncetStatusTone.danger,
     );
   }
+  if (statuses.contains(429)) {
+    return const _Diagnosis(
+      'Requests throttled',
+      '429 responses indicate a service rate limit was reached. Check the service rate_limit_rps value.',
+      KoncetStatusTone.warning,
+    );
+  }
+  if (statuses.contains(495)) {
+    return const _Diagnosis(
+      'TLS handshake failed',
+      '495 responses indicate a certificate problem (expired, untrusted, or a TLS expiry fault).',
+      KoncetStatusTone.danger,
+    );
+  }
   if (statuses.contains(504)) {
     return const _Diagnosis(
       'Requests timed out',
@@ -2561,6 +2950,7 @@ class _EvidenceDrawer extends StatelessWidget {
     required this.logs,
     required this.metrics,
     required this.requests,
+    this.highlightRequestId,
   });
 
   final int tab;
@@ -2570,6 +2960,7 @@ class _EvidenceDrawer extends StatelessWidget {
   final List<LogDto> logs;
   final List<TopologyMetricDto> metrics;
   final List<TopologyRequestDto> requests;
+  final String? highlightRequestId;
 
   @override
   Widget build(BuildContext context) {
@@ -2691,19 +3082,30 @@ class _EvidenceDrawer extends StatelessWidget {
       itemCount: requests.length,
       itemBuilder: (context, index) {
         final request = requests[index];
-        return ListTile(
-          dense: true,
-          leading: Icon(
-            request.status == 200
-                ? Icons.check_circle_outline
-                : Icons.error_outline,
-            size: 16,
-            color: request.status == 200
-                ? context.statusColors.foreground(KoncetStatusTone.healthy)
-                : context.statusColors.foreground(KoncetStatusTone.danger),
+        final highlight = request.id == highlightRequestId;
+        return Container(
+          color: highlight
+              ? context.statusColors.container(KoncetStatusTone.danger)
+              : null,
+          child: ListTile(
+            dense: true,
+            leading: Icon(
+              request.status == 200
+                  ? Icons.check_circle_outline
+                  : Icons.error_outline,
+              size: 16,
+              color: request.status == 200
+                  ? context.statusColors.foreground(KoncetStatusTone.healthy)
+                  : context.statusColors.foreground(KoncetStatusTone.danger),
+            ),
+            title: Text(
+              '${request.status} ${request.host}${request.path}',
+              style: highlight
+                  ? const TextStyle(fontWeight: FontWeight.w700)
+                  : null,
+            ),
+            subtitle: Text('${request.outcome} · ${request.latencyMs} ms'),
           ),
-          title: Text('${request.status} ${request.host}${request.path}'),
-          subtitle: Text('${request.outcome} · ${request.latencyMs} ms'),
         );
       },
     );

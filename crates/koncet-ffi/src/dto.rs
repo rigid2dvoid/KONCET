@@ -761,6 +761,7 @@ pub enum TopologyFaultKindDto {
     DatabaseLatency,
     CacheFlush,
     NetworkDeny,
+    CertificateExpiry,
 }
 
 impl From<TopologyFaultKind> for TopologyFaultKindDto {
@@ -771,6 +772,7 @@ impl From<TopologyFaultKind> for TopologyFaultKindDto {
             TopologyFaultKind::DatabaseLatency => Self::DatabaseLatency,
             TopologyFaultKind::CacheFlush => Self::CacheFlush,
             TopologyFaultKind::NetworkDeny => Self::NetworkDeny,
+            TopologyFaultKind::CertificateExpiry => Self::CertificateExpiry,
         }
     }
 }
@@ -783,6 +785,7 @@ impl From<TopologyFaultKindDto> for TopologyFaultKind {
             TopologyFaultKindDto::DatabaseLatency => Self::DatabaseLatency,
             TopologyFaultKindDto::CacheFlush => Self::CacheFlush,
             TopologyFaultKindDto::NetworkDeny => Self::NetworkDeny,
+            TopologyFaultKindDto::CertificateExpiry => Self::CertificateExpiry,
         }
     }
 }

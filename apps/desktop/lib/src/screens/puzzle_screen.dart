@@ -60,7 +60,7 @@ class _PuzzleScreenState extends ConsumerState<PuzzleScreen> {
         KoncetPageHeader(
           title: 'Turn ${state.turn.meta.index} · ${state.turn.meta.title}',
           description:
-              'Simulator, bukan game. Susun kepingan ke soket, commit, lalu diagnosis. Seed ${state.turn.seed}.',
+              'A simulator, not a game. Place pieces into sockets, commit, then diagnose. Seed ${state.turn.seed}.',
           actions: [
             SegmentedButton<bool>(
               segments: const [
@@ -107,7 +107,7 @@ class _PuzzleScreenState extends ConsumerState<PuzzleScreen> {
                 child: _listView
                     ? KoncetSectionCard(
                         title: 'Bindings',
-                        description: 'Representasi aksesibel dari kanvas. Semua binding bisa dibuat dari sini.',
+                        description: 'Accessible representation of the canvas. Every binding can be made here.',
                         padding: const EdgeInsets.all(12),
                         child: Expanded(
                           child: PuzzleListView(
@@ -168,7 +168,7 @@ class _PuzzleScreenState extends ConsumerState<PuzzleScreen> {
                       ],
                       const SizedBox(height: 12),
                       Text(
-                        'Poin adalah jatah sesaat. Reset tiap turn, tanpa saldo permanen.',
+                        'Points are a per-turn allowance. They reset each turn; there is no permanent balance.',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
@@ -201,7 +201,7 @@ class _MeterRow extends StatelessWidget {
             label: 'Uptime',
             value: result == null ? '—' : formatBasisPoints(result.uptime),
             caption: result == null
-                ? 'Resolve untuk mengukur'
+                ? 'Resolve to measure'
                 : 'Target ≥ ${formatBasisPoints(targets.uptime)}',
             met: result == null ? null : result.uptime >= targets.uptime,
           ),
@@ -212,7 +212,7 @@ class _MeterRow extends StatelessWidget {
             label: 'Flow',
             value: result == null ? '—' : formatBasisPoints(result.flow),
             caption: result == null
-                ? 'Resolve untuk mengukur'
+                ? 'Resolve to measure'
                 : 'Target ≥ ${formatBasisPoints(targets.flow)}',
             met: result == null ? null : result.flow >= targets.flow,
           ),
@@ -220,11 +220,11 @@ class _MeterRow extends StatelessWidget {
         const SizedBox(width: 10),
         Expanded(
           child: _MeterCard(
-            label: 'Poin',
+            label: 'Points',
             value: '${state.pointsSpent}/${state.turn.pointAllowance}',
             caption: state.pointsLeft < 0
-                ? 'Kurang ${state.pointsLeft.abs()} poin'
-                : 'Sisa ${state.pointsLeft} · target ≥ ${targets.pointsLeft}',
+                ? '${state.pointsLeft.abs()} points short'
+                : 'Remaining ${state.pointsLeft} · target ≥ ${targets.pointsLeft}',
             met: state.pointsLeft >= targets.pointsLeft,
             danger: state.pointsLeft < 0,
           ),
@@ -302,7 +302,7 @@ class _BriefingCard extends StatelessWidget {
     final targets = state.turn.targets;
     return KoncetSectionCard(
       title: 'Briefing',
-      description: 'Semua event diumumkan. Tidak ada gotcha.',
+      description: 'Every event is announced. No gotchas.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -332,12 +332,12 @@ class _BriefingCard extends StatelessWidget {
             const SizedBox(height: 8),
           ],
           const Divider(height: 16),
-          Text('Target turn', style: theme.textTheme.labelMedium),
+          Text('Turn targets', style: theme.textTheme.labelMedium),
           const SizedBox(height: 4),
           Text(
             'Uptime ≥ ${formatBasisPoints(targets.uptime)} · '
             'Flow ≥ ${formatBasisPoints(targets.flow)} · '
-            'Sisa poin ≥ ${targets.pointsLeft}',
+            'Remaining points ≥ ${targets.pointsLeft}',
             style: theme.textTheme.bodySmall,
           ),
         ],
@@ -356,10 +356,10 @@ class _ValidationPanel extends StatelessWidget {
     final theme = Theme.of(context);
     final issues = state.validation.issues;
     return KoncetSectionCard(
-      title: 'Kontrak komposisi',
+      title: 'Composition contract',
       description: state.validation.isValid
-          ? 'Tidak ada konflik pemblokir.'
-          : 'Ada ${state.validation.errors.length} konflik pemblokir.',
+          ? 'No blocking conflicts.'
+          : '${state.validation.errors.length} blocking conflict${state.validation.errors.length == 1 ? '' : 's'}.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -372,7 +372,7 @@ class _ValidationPanel extends StatelessWidget {
                   color: context.statusColors.healthy,
                 ),
                 const SizedBox(width: 8),
-                const Text('Siap di-commit.'),
+                const Text('Ready to commit.'),
               ],
             )
           else
@@ -424,19 +424,19 @@ class _CommitCard extends StatelessWidget {
     return KoncetSectionCard(
       title: 'Commit turn',
       description:
-          'Resolusi deterministik ${state.turn.meta.resolveSeconds} detik simulasi.',
+          'Deterministic resolution: ${state.turn.meta.resolveSeconds} simulated seconds.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Poin ${state.pointsSpent} / ${state.turn.pointAllowance}',
+            'Points ${state.pointsSpent} / ${state.turn.pointAllowance}',
             style: theme.textTheme.titleSmall,
           ),
           const SizedBox(height: 4),
           Text(
             state.pointsLeft < 0
-                ? 'Kurang ${state.pointsLeft.abs()} poin. Lepas sesuatu atau batalkan instalasi.'
-                : 'Sisa ${state.pointsLeft} poin.',
+                ? '${state.pointsLeft.abs()} points short. Remove something or cancel an install.'
+                : '${state.pointsLeft} points remaining.',
             style: theme.textTheme.bodySmall,
           ),
           const SizedBox(height: 12),
@@ -449,7 +449,7 @@ class _CommitCard extends StatelessWidget {
           if (!state.validation.isValid) ...[
             const SizedBox(height: 8),
             Text(
-              'Selesaikan konflik pemblokir sebelum commit.',
+              'Resolve blocking conflicts before committing.',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: context.statusColors.danger,
               ),
@@ -488,9 +488,9 @@ class _ResultPanel extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         KoncetSectionCard(
-          title: 'Hasil turn',
+          title: 'Turn result',
           description:
-              '${result.targetsMet}/${result.targetsTotal} target terpenuhi.',
+              '${result.targetsMet}/${result.targetsTotal} targets met.',
           actions: [
             Icon(
               result.targetsMet == result.targetsTotal
@@ -516,14 +516,14 @@ class _ResultPanel extends StatelessWidget {
                 met: result.flow >= state.turn.targets.flow,
               ),
               _ResultRow(
-                label: 'Sisa poin',
+                label: 'Points left',
                 value: '${result.pointsLeft}',
                 met: result.pointsLeft >= state.turn.targets.pointsLeft,
               ),
               if (result.primaryReason != null) ...[
                 const SizedBox(height: 10),
                 Text(
-                  'Penyebab utama: ${result.primaryReason}',
+                  'Primary cause: ${result.primaryReason}',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],
@@ -665,10 +665,7 @@ class _DiagnosisPanel extends StatelessWidget {
             ),
           if (diagnosis.active) ...[
             const Divider(height: 20),
-            Text(
-              'Penyebab paling mungkin?',
-              style: theme.textTheme.labelMedium,
-            ),
+            Text('Most likely cause?', style: theme.textTheme.labelMedium),
             const SizedBox(height: 8),
             Wrap(
               spacing: 6,
@@ -688,8 +685,8 @@ class _DiagnosisPanel extends StatelessWidget {
             const SizedBox(height: 12),
             KoncetReasonCallout(
               title: outcome!.correct
-                  ? 'Diagnosis benar'
-                  : 'Bukan penyebab utamanya',
+                  ? 'Correct diagnosis'
+                  : 'Not the primary cause',
               message: outcome!.explanation,
               tone: outcome!.correct
                   ? KoncetStatusTone.healthy
@@ -700,7 +697,7 @@ class _DiagnosisPanel extends StatelessWidget {
             const SizedBox(height: 12),
             if (diagnosis.repairs.isEmpty)
               Text(
-                'Tidak ada perbaikan yang tersedia untuk konfigurasi ini. Recompose secara manual.',
+                'No repair is available for this configuration. Recompose manually.',
                 style: theme.textTheme.bodySmall,
               )
             else
@@ -727,7 +724,7 @@ class _DiagnosisPanel extends StatelessWidget {
                                 style: theme.textTheme.labelMedium,
                               ),
                             ),
-                            Text('${repair.points} poin'),
+                            Text('${repair.points} points'),
                           ],
                         ),
                         const SizedBox(height: 3),
