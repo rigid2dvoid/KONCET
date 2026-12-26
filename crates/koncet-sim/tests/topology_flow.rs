@@ -1,6 +1,8 @@
 //! Deterministic L1 request-flow tests for the topology engine.
 
-use koncet_domain::topology::{Component, NetworkAction, Topology};
+use koncet_domain::topology::{
+    Certificate, Component, Listener, ListenerProtocol, NetworkAction, Topology,
+};
 use koncet_domain::{ProjectId, RunId, TimestampUtc};
 use koncet_sim::{
     RequestOutcome, TopologyEngine, TopologyFault, TopologyFaultKind, TopologyInputs,
@@ -194,6 +196,54 @@ fn cache_flush_forces_a_miss() {
         .requests
         .iter()
         .any(|request| request.at_ms >= 1_500 && request.outcome == RequestOutcome::Served));
+}
+
+#[test]
+fn service_rate_limit_returns_429() {
+    let mut topology = topology();
+    topology.services[0].rate_limit_rps = Some(1);
+    let output = run(topology, short_config());
+    assert!(output
+        .requests
+        .iter()
+        .any(|request| request.status == 429 && request.outcome == RequestOutcome::RateLimited));
+}
+
+#[test]
+fn certificate_expiry_fault_returns_tls_failure() {
+    let mut topology = topology();
+    topology.certificates.push(Certificate {
+        id: "cert_starter".to_string(),
+        common_name: "api.test.koncet.local".to_string(),
+        sans: Vec::new(),
+        issued_at_s: 0,
+        expires_at_s: 86_400,
+        trusted: true,
+    });
+    for component in &mut topology.components {
+        if let Component::LoadBalancer { config, .. } = component {
+            config.listeners = vec![Listener {
+                port: 443,
+                protocol: ListenerProtocol::Https,
+                certificate_id: Some("cert_starter".to_string()),
+            }];
+        }
+    }
+    let mut config = short_config();
+    config.faults = vec![TopologyFault {
+        at_ms: 1_000,
+        duration_ms: 500,
+        kind: TopologyFaultKind::CertificateExpiry,
+        target: "cert_starter".to_string(),
+        value: None,
+    }];
+    let output = run(topology, config);
+    assert!(output.requests.iter().any(|request| {
+        request.at_ms >= 1_000
+            && request.at_ms < 1_500
+            && request.status == 495
+            && request.outcome == RequestOutcome::TlsFailure
+    }));
 }
 
 #[test]

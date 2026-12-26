@@ -2170,6 +2170,7 @@ enum TopologyFaultKindDto {
   databaseLatency,
   cacheFlush,
   networkDeny,
+  certificateExpiry,
 }
 
 class TopologyHopDto {

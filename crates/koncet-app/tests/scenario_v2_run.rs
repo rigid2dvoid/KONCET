@@ -52,11 +52,11 @@ fn open(temp: &TempDir) -> App {
 }
 
 #[test]
-fn catalog_lists_three_valid_scenarios() {
+fn catalog_lists_curated_scenarios() {
     let temp = TempDir::new("catalog");
     let app = open(&temp);
     let items = app.list_curated_scenarios().unwrap();
-    assert_eq!(items.len(), 3);
+    assert_eq!(items.len(), 4);
     for item in &items {
         assert!(!item.name.is_empty());
         assert!(!item.briefing.is_empty());

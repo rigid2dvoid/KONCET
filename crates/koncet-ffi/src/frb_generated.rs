@@ -5671,6 +5671,7 @@ impl SseDecode for crate::dto::TopologyFaultKindDto {
             2 => crate::dto::TopologyFaultKindDto::DatabaseLatency,
             3 => crate::dto::TopologyFaultKindDto::CacheFlush,
             4 => crate::dto::TopologyFaultKindDto::NetworkDeny,
+            5 => crate::dto::TopologyFaultKindDto::CertificateExpiry,
             _ => unreachable!("Invalid variant for TopologyFaultKindDto: {}", inner),
         };
     }
@@ -7676,6 +7677,7 @@ impl flutter_rust_bridge::IntoDart for crate::dto::TopologyFaultKindDto {
             Self::DatabaseLatency => 2.into_dart(),
             Self::CacheFlush => 3.into_dart(),
             Self::NetworkDeny => 4.into_dart(),
+            Self::CertificateExpiry => 5.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -9657,6 +9659,7 @@ impl SseEncode for crate::dto::TopologyFaultKindDto {
                 crate::dto::TopologyFaultKindDto::DatabaseLatency => 2,
                 crate::dto::TopologyFaultKindDto::CacheFlush => 3,
                 crate::dto::TopologyFaultKindDto::NetworkDeny => 4,
+                crate::dto::TopologyFaultKindDto::CertificateExpiry => 5,
                 _ => {
                     unimplemented!("");
                 }

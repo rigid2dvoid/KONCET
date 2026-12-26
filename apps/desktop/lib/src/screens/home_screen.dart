@@ -3,30 +3,68 @@ import 'package:go_router/go_router.dart';
 import 'package:koncet_ui/koncet_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../rust/dto.dart';
 import '../state/providers.dart';
+import '../topology/starter.dart';
+import '../widgets/lab_views.dart';
 
-class HomeScreen extends ConsumerWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  bool _openingSandbox = false;
+
+  Future<void> _openSandbox() async {
+    if (_openingSandbox) return;
+    setState(() => _openingSandbox = true);
+    try {
+      final api = ref.read(apiProvider);
+      final now = DateTime.now();
+      final stamp =
+          '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}:${now.second.toString().padLeft(2, '0')}';
+      final project = await api.createProject(
+        name: 'Sandbox $stamp',
+        description: 'Quick sandbox from Starter L1',
+        template: ProjectTemplateDto.staticWeb,
+      );
+      final topology = await api.createTopology(
+        projectId: project.id,
+        topologyJson: starterTopologyJson(),
+      );
+      ref.invalidate(projectsProvider(false));
+      if (!mounted) return;
+      context.go('/topologies/${topology.id}');
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text('$error')));
+      }
+    } finally {
+      if (mounted) setState(() => _openingSandbox = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final active = ref.watch(activeRunProvider);
     final projects = ref.watch(projectsProvider(false));
     return SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          KoncetPageHeader(
-            title: 'Start a simulation',
-            description: 'Compose a topology, run it live, and diagnose what fails. Everything stays on this machine.',
+          const KoncetPageHeader(
+            title: 'Lab',
+            description: 'Compose, run, and diagnose—everything stays local.',
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
           if (active != null) ...[
             KoncetSectionCard(
               title: 'Continue',
-              description: active.finalised
-                  ? 'The last run is finished. Review its evidence or start again.'
-                  : 'A run is active. Resume the workspace where you left it.',
               child: Row(
                 children: [
                   Icon(
@@ -48,48 +86,33 @@ class HomeScreen extends ConsumerWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
           ],
-          Wrap(
-            spacing: 16,
-            runSpacing: 16,
-            children: [
-              _ModeCard(
-                title: 'Sandbox',
-                description: 'Build a topology from a starter or template and run it live.',
-                icon: Icons.architecture,
-                action: 'Open sandbox',
-                onPressed: () => context.go('/projects'),
-              ),
-              _ModeCard(
-                title: 'Campaign',
-                description: 'A progression of scenarios from request flow to failure domains. Arriving with L3.',
-                icon: Icons.route_outlined,
-                action: 'Coming next',
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          const _ScenarioCatalog(),
-          const SizedBox(height: 16),
           KoncetSectionCard(
-            title: 'Tutorial: Shared Fate',
-            description: 'The M1 composition turn, kept as an introductory exercise about shared resources and correlated failure.',
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: KoncetButton(
-                label: 'Open tutorial',
-                icon: Icons.extension_outlined,
-                variant: KoncetButtonVariant.secondary,
-                onPressed: () => context.go('/puzzle'),
-              ),
+            title: 'Sandbox',
+            description:
+                'Open a ready-to-run Starter L1 topology in one click.',
+            child: Row(
+              children: [
+                Icon(
+                  Icons.architecture,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+                const Spacer(),
+                KoncetButton(
+                  label: 'Open sandbox',
+                  icon: Icons.play_arrow,
+                  busy: _openingSandbox,
+                  onPressed: _openingSandbox ? null : _openSandbox,
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
+          const _ScenarioCatalog(),
+          const SizedBox(height: 12),
           KoncetSectionCard(
             title: 'Recent projects',
-            description:
-                'Open a project to compose its topology or start a run.',
             child: projects.when(
               loading: () => const LinearProgressIndicator(),
               error: (error, stack) => KoncetErrorState(
@@ -99,16 +122,9 @@ class HomeScreen extends ConsumerWidget {
               ),
               data: (items) {
                 if (items.isEmpty) {
-                  return KoncetEmptyState(
-                    icon: Icons.folder_outlined,
-                    title: 'No projects yet',
-                    message:
-                        'Create a project, then open its topology workspace.',
-                    action: KoncetButton(
-                      label: 'Open Library',
-                      icon: Icons.folder_outlined,
-                      onPressed: () => context.go('/projects/new'),
-                    ),
+                  return Text(
+                    'No projects yet. Open sandbox or start a scenario.',
+                    style: Theme.of(context).textTheme.bodySmall,
                   );
                 }
                 return Column(
@@ -116,15 +132,16 @@ class HomeScreen extends ConsumerWidget {
                     for (final project in items.take(5))
                       ListTile(
                         dense: true,
+                        contentPadding: EdgeInsets.zero,
                         leading: const Icon(Icons.folder_outlined),
                         title: Text(project.name),
-                        subtitle: Text(
-                          project.description.isEmpty
-                              ? 'Project'
-                              : project.description,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                        subtitle: project.description.isEmpty
+                            ? null
+                            : Text(
+                                project.description,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () => context.go('/projects/${project.id}'),
                       ),
@@ -153,10 +170,9 @@ class _ScenarioCatalog extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final catalog = ref.watch(curatedScenariosProvider);
-    final theme = Theme.of(context);
     return KoncetSectionCard(
       title: 'Scenarios',
-      description: 'Curated v2 exercises: a briefing, a topology, a fault window, and objective targets. Starting one creates a new project.',
+      description: 'Briefing, fault, and objectives. Starting one creates a new project.',
       child: catalog.when(
         loading: () => const LinearProgressIndicator(),
         error: (error, stack) => KoncetErrorState(
@@ -165,65 +181,11 @@ class _ScenarioCatalog extends ConsumerWidget {
           onRetry: () => ref.invalidate(curatedScenariosProvider),
         ),
         data: (items) => Wrap(
-          spacing: 16,
-          runSpacing: 16,
+          spacing: 12,
+          runSpacing: 12,
           children: [
             for (final item in items)
-              SizedBox(
-                width: 320,
-                child: Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                item.name,
-                                style: theme.textTheme.titleSmall,
-                              ),
-                            ),
-                            KoncetStatusBadge(
-                              label: item.difficulty,
-                              tone: KoncetStatusTone.info,
-                              dense: true,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          item.description,
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          '${item.objectiveCount} objectives · ${item.faultCount} faults · ${item.serviceCount} services',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: KoncetButton(
-                            label: 'Open briefing',
-                            icon: Icons.menu_book_outlined,
-                            variant: KoncetButtonVariant.secondary,
-                            onPressed: () =>
-                                context.go('/scenarios/${item.key}'),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
+              SizedBox(width: 300, child: _ScenarioCard(item: item)),
           ],
         ),
       ),
@@ -231,41 +193,92 @@ class _ScenarioCatalog extends ConsumerWidget {
   }
 }
 
-class _ModeCard extends StatelessWidget {
-  const _ModeCard({
-    required this.title,
-    required this.description,
-    required this.icon,
-    required this.action,
-    this.onPressed,
-  });
+class _ScenarioCard extends StatelessWidget {
+  const _ScenarioCard({required this.item});
 
-  final String title;
-  final String description;
-  final IconData icon;
-  final String action;
-  final VoidCallback? onPressed;
+  final CuratedScenarioInfoDto item;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return SizedBox(
-      width: 320,
-      child: KoncetSectionCard(
-        title: title,
-        description: description,
-        child: Row(
+    final meta = curatedScenarioMeta[item.key];
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, color: theme.colorScheme.primary),
-            const Spacer(),
-            KoncetButton(
-              label: action,
-              variant: onPressed == null
-                  ? KoncetButtonVariant.tertiary
-                  : KoncetButtonVariant.secondary,
-              onPressed: onPressed,
+            Row(
+              children: [
+                Expanded(
+                  child: Text(item.name, style: theme.textTheme.titleSmall),
+                ),
+                KoncetStatusBadge(
+                  label: item.difficulty,
+                  tone: KoncetStatusTone.info,
+                  dense: true,
+                ),
+              ],
+            ),
+            const SizedBox(height: 5),
+            Text(
+              item.description,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                if (meta != null) _MiniBadge(label: 'Seed ${meta.seed}'),
+                if (meta != null) _MiniBadge(label: '${meta.durationSeconds}s'),
+                _MiniBadge(
+                  label:
+                      '${item.faultCount} fault${item.faultCount == 1 ? '' : 's'}',
+                ),
+                _MiniBadge(label: '${item.serviceCount} services'),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Align(
+              alignment: Alignment.centerRight,
+              child: KoncetButton(
+                label: 'Open briefing',
+                icon: Icons.menu_book_outlined,
+                variant: KoncetButtonVariant.secondary,
+                onPressed: () => context.go('/scenarios/${item.key}'),
+              ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MiniBadge extends StatelessWidget {
+  const _MiniBadge({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        style: theme.textTheme.labelSmall?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
         ),
       ),
     );

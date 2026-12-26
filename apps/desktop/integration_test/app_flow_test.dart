@@ -22,8 +22,12 @@ void main() {
     runApp(const ProviderScope(child: WindowLifecycle(child: KoncetApp())));
     await _settle(tester, const Duration(seconds: 5));
 
-    await _waitFor(tester, find.text('Start a simulation'));
-    await tester.tap(find.text('Open sandbox').first);
+    await _waitFor(
+      tester,
+      find.text('Lab'),
+      timeout: const Duration(seconds: 20),
+    );
+    await tester.tap(find.text('Library').first);
     await _waitFor(tester, find.text('Create your first project'));
 
     await tester.tap(find.text('Create project').first);
@@ -95,6 +99,9 @@ void main() {
     expect(find.text('Completed'), findsWidgets);
 
     await tester.tap(find.text('History').first);
+    await _waitFor(tester, find.text('Topology runs'));
+    await _waitFor(tester, find.text('No topology runs yet'));
+    await tester.tap(find.text('Deployment runs').first);
     await _waitFor(tester, find.text('Payments API'));
     await _capture(tester, '07-run-history');
 
@@ -117,6 +124,7 @@ void main() {
     await _capture(tester, '09-settings');
     await tester.tap(find.text('Library').first);
     await _waitFor(tester, find.text('Create project'));
+    await _waitFor(tester, find.text('Payments API'));
     await _capture(tester, '01-projects');
   });
 }

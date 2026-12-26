@@ -35,7 +35,7 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
       children: [
         KoncetPageHeader(
           title: 'Library',
-          description: 'Every project, topology, and scenario lives here. Open a project to compose or run it.',
+          description: 'Projects, topologies, and scenarios.',
           actions: [
             KoncetButton(
               label: 'Create project',

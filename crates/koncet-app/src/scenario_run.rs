@@ -17,6 +17,7 @@ const CURATED_SCENARIOS: &[&str] = &[
     include_str!("../assets/scenarios/zone_loss.json"),
     include_str!("../assets/scenarios/cache_storm.json"),
     include_str!("../assets/scenarios/locked_down.json"),
+    include_str!("../assets/scenarios/shared_db.json"),
 ];
 
 const BUNDLED_TOPOLOGY: &str = include_str!("../assets/scenarios/l1_topology.json");
@@ -323,6 +324,16 @@ fn map_faults(scenario: &ScenarioV2, topology: &Topology) -> AppResult<Vec<Topol
                     });
                 }
             }
+            koncet_domain::ScenarioFaultKind::CertExpiry => {
+                require_entity(topology, &fault.target_ref, "certificate")?;
+                faults.push(TopologyFault {
+                    at_ms,
+                    duration_ms,
+                    kind: TopologyFaultKind::CertificateExpiry,
+                    target: fault.target_ref.clone(),
+                    value: None,
+                });
+            }
             other => {
                 return Err(AppError::conflict(
                     "fault_not_supported",
@@ -347,6 +358,10 @@ fn require_entity<'a>(topology: &'a Topology, id: &'a str, kind: &str) -> AppRes
             .components
             .iter()
             .any(|component| component.id() == id && component.type_name() == "cache"),
+        "certificate" => topology
+            .certificates
+            .iter()
+            .any(|certificate| certificate.id == id),
         _ => false,
     };
     if exists {

@@ -26,34 +26,18 @@ void main() {
     runApp(const ProviderScope(child: WindowLifecycle(child: KoncetApp())));
     await _settle(tester, const Duration(seconds: 5));
 
-    await _waitFor(tester, find.text('Start a simulation'));
+    await _waitFor(
+      tester,
+      find.text('Lab'),
+      timeout: const Duration(seconds: 20),
+    );
+    await _waitFor(tester, find.text('Open sandbox'));
     await tester.tap(find.text('Open sandbox').first);
-    await _waitFor(tester, find.text('Create your first project'));
-
-    await tester.tap(find.text('Create project').first);
-    await _settle(tester, const Duration(milliseconds: 400));
-    await _waitFor(tester, find.text('HTTP service'));
-    await tester.tap(find.text('HTTP service'));
-    await _settle(tester, const Duration(milliseconds: 300));
-    await tester.enterText(find.byType(TextField).at(0), 'Authoring Lab');
-    await tester.enterText(
-      find.byType(TextField).at(1),
-      'Topology authoring fixture',
+    await _waitFor(
+      tester,
+      find.text('Starter topology'),
+      timeout: const Duration(seconds: 20),
     );
-    await _settle(tester, const Duration(milliseconds: 300));
-    await tester.tap(find.text('Create project').last);
-    await _waitFor(tester, find.text('Start a run'));
-
-    await tester.dragUntilVisible(
-      find.text('Topologies'),
-      find.byType(SingleChildScrollView).first,
-      const Offset(0, -300),
-    );
-    await _waitFor(tester, find.text('Create topology'));
-    await tester.tap(find.text('Create topology'));
-    await _waitFor(tester, find.text('Starter L1'));
-    await tester.tap(find.text('Starter L1'));
-    await _waitFor(tester, find.text('Starter topology'));
     await _waitFor(tester, find.text('Design'));
     await _capture(tester, '20-topology-design');
 

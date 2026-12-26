@@ -12,6 +12,7 @@ class TopologyDocument {
     required this.nodes,
     required this.services,
     required this.components,
+    required this.certificates,
     required this.edges,
     required this.zoneLayouts,
     required this.itemLayouts,
@@ -24,6 +25,7 @@ class TopologyDocument {
   final List<TopologyNode> nodes;
   final List<TopologyService> services;
   final List<TopologyComponent> components;
+  final List<TopologyCertificate> certificates;
   final List<TopologyEdge> edges;
   final Map<String, Rect> zoneLayouts;
   final Map<String, Offset> itemLayouts;
@@ -49,6 +51,10 @@ class TopologyDocument {
       components: [
         for (final item in _list(root['components']))
           TopologyComponent.fromJson(item as Map<String, dynamic>),
+      ],
+      certificates: [
+        for (final item in _list(root['certificates']))
+          TopologyCertificate.fromJson(item as Map<String, dynamic>),
       ],
       edges: [
         for (final item in _list(root['edges']))
@@ -142,6 +148,8 @@ class TopologyService {
     required this.replicas,
     required this.zoneId,
     required this.ports,
+    this.healthPath = '/health',
+    this.rateLimitRps,
   });
 
   final String id;
@@ -150,10 +158,13 @@ class TopologyService {
   final int replicas;
   final String zoneId;
   final List<int> ports;
+  final String healthPath;
+  final int? rateLimitRps;
 
   factory TopologyService.fromJson(Map<String, dynamic> json) {
     final placement = json['placement'] as Map<String, dynamic>? ?? const {};
     final zoneIds = _list(placement['zone_ids']);
+    final health = json['health'] as Map<String, dynamic>? ?? const {};
     return TopologyService(
       id: json['id'] as String? ?? '',
       name: json['name'] as String? ?? 'Service',
@@ -164,6 +175,8 @@ class TopologyService {
         for (final port in _list(json['ports']))
           (port as Map<String, dynamic>)['port'] as int? ?? 0,
       ],
+      healthPath: health['path'] as String? ?? '/health',
+      rateLimitRps: (json['rate_limit_rps'] as num?)?.toInt(),
     );
   }
 }
@@ -174,22 +187,48 @@ class TopologyComponent {
     required this.type,
     required this.name,
     required this.zoneId,
+    this.config = const {},
   });
 
   final String id;
   final String type;
   final String name;
   final String zoneId;
+  final Map<String, dynamic> config;
 
   factory TopologyComponent.fromJson(Map<String, dynamic> json) {
     final placement = json['placement'] as Map<String, dynamic>? ?? const {};
+    final config = json['config'];
     return TopologyComponent(
       id: json['id'] as String? ?? '',
       type: json['type'] as String? ?? 'component',
       name: json['name'] as String? ?? 'Component',
       zoneId: placement['zone_id'] as String? ?? '',
+      config: config is Map<String, dynamic> ? config : const {},
     );
   }
+}
+
+class TopologyCertificate {
+  const TopologyCertificate({
+    required this.id,
+    required this.commonName,
+    required this.trusted,
+    required this.expiresAtS,
+  });
+
+  final String id;
+  final String commonName;
+  final bool trusted;
+  final int expiresAtS;
+
+  factory TopologyCertificate.fromJson(Map<String, dynamic> json) =>
+      TopologyCertificate(
+        id: json['id'] as String? ?? '',
+        commonName: json['common_name'] as String? ?? '',
+        trusted: json['trusted'] as bool? ?? false,
+        expiresAtS: (json['expires_at_s'] as num?)?.toInt() ?? 0,
+      );
 }
 
 class TopologyEdge {

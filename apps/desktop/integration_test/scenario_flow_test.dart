@@ -24,7 +24,11 @@ void main() {
     runApp(const ProviderScope(child: WindowLifecycle(child: KoncetApp())));
     await _settle(tester, const Duration(seconds: 5));
 
-    await _waitFor(tester, find.text('Start a simulation'));
+    await _waitFor(
+      tester,
+      find.text('Lab'),
+      timeout: const Duration(seconds: 20),
+    );
     await _waitFor(tester, find.text('Zone Loss'));
     await _capture(tester, '23-home-scenarios');
     await tester.tap(find.text('Open briefing').first);

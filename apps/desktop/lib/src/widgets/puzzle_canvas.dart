@@ -364,8 +364,8 @@ class PuzzleListView extends StatelessWidget {
                     icon: const Icon(Icons.add_link, size: 16),
                     label: Text(
                       option.upgradeAvailable
-                          ? '${option.id} +${option.upgradeMb ?? 0} MB · ${option.points} poin'
-                          : '${option.id} · ${option.points} poin',
+                          ? '${option.id} +${option.upgradeMb ?? 0} MB · ${option.points} points'
+                          : '${option.id} · ${option.points} points',
                     ),
                   ),
           ],
@@ -582,11 +582,11 @@ class _SocketCard extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 option.upgradeAvailable
-                    ? '+${option.upgradeMb ?? 0} MB · ${option.points} poin'
+                    ? '+${option.upgradeMb ?? 0} MB · ${option.points} points'
                     : !active
                     ? (onInstall == null
                           ? 'inactive'
-                          : 'install · ${option.points} poin')
+                          : 'install · ${option.points} points')
                     : '${option.id} · $used/${option.capacity}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
